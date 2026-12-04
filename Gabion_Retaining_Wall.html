@@ -1,0 +1,1965 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BS EN 1997-1, BS 8002:2015 &amp; BS EN 10223-3 &middot; GABION GRAVITY RETAINING WALL SIMULATOR</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js (r128) & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        body {
+            background-color: #0b1120;
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+        .cad-grid-bg {
+            background-image:
+                linear-gradient(to right, rgba(30, 41, 59, 0.34) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(30, 41, 59, 0.34) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 17px;
+            width: 17px;
+            border-radius: 50%;
+            background: #38bdf8;
+            border: 2px solid #0b1120;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.65);
+            transition: transform 0.1s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 5px;
+            cursor: pointer;
+            background: #1e293b;
+            border-radius: 999px;
+            border: 1px solid #334155;
+        }
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            opacity: 0.75;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b1120;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-sky-500/30 selection:text-sky-200">
+
+    <!-- Top Engineering Header Bar -->
+    <header class="bg-[#111827]/95 border-b border-[#1e293b] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 sticky top-0 z-30 backdrop-blur-md">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-lg bg-sky-500/15 border border-sky-500/40 flex items-center justify-center text-sky-400 shadow-inner">
+                <!-- Stepped Gabion Gravity Retaining Wall SVG Icon -->
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                    <rect x="3" y="15" width="17" height="5" rx="0.6" />
+                    <rect x="6" y="10" width="14" height="5" rx="0.6" />
+                    <rect x="9" y="5" width="11" height="5" rx="0.6" />
+                    <path d="M9 15v5M14 10v10M15 5v5" stroke="#f59e0b" stroke-width="1.3" />
+                </svg>
+            </div>
+            <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <h1 class="text-xs sm:text-sm md:text-base font-bold tracking-tight text-slate-100">BS EN 1997-1, BS 8002:2015 &amp; BS EN 10223-3 &middot; GABION GRAVITY RETAINING WALL</h1>
+                    <span class="hidden sm:inline-block text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-400 border border-sky-500/30">UK NA DA1 &bull; BS EN 13383-1</span>
+                    <span id="header-util-badge" class="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 tabular-nums">
+                        PASS &bull; 0.0%
+                    </span>
+                </div>
+                <p class="text-[11px] text-slate-400">Stepped Double-Twisted 80&times;100 Hexagonal Wire Mesh Gabion Baskets, Armourstone Fill, Geotextile Filter &amp; Rankine Backfill Wedge FEA</p>
+            </div>
+        </div>
+
+        <!-- Six Failure Mode Navigation Tabs -->
+        <nav id="mode-tabs" class="flex flex-wrap items-center gap-1" aria-label="Gabion Gravity Retaining Wall Failure Modes">
+            <button data-mode="base_sliding" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-sky-500/50 bg-sky-500/15 text-sky-300 shadow-sm">
+                1. Base Sliding (GEO Cl. 6.5.3)
+            </button>
+            <button data-mode="overturning" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-[#1e293b] bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white">
+                2. Overturning (EQU/GEO Cl. 6.5.4)
+            </button>
+            <button data-mode="toe_bearing" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-[#1e293b] bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white">
+                3. Toe Bearing (GEO Cl. 6.5.2)
+            </button>
+            <button data-mode="inter_course" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-[#1e293b] bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white">
+                4. Inter-Course Sliding (BS 8002)
+            </button>
+            <button data-mode="mesh_bulging" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-[#1e293b] bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white">
+                5. Mesh Bulging &amp; Rupture (STR)
+            </button>
+            <button data-mode="global_slope" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-[#1e293b] bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white">
+                6. Global Slope (GEO Cl. 11)
+            </button>
+        </nav>
+    </header>
+
+    <!-- Main Workspace Layout -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-0 overflow-hidden">
+
+        <!-- Left/Center 3D Viewport Area (7 cols on lg) -->
+        <section class="lg:col-span-7 flex flex-col relative bg-[#070b14] border-b lg:border-b-0 lg:border-r border-[#1e293b] min-h-[490px] lg:min-h-[calc(100vh-58px)]">
+
+            <!-- Top Overlay HUD: Camera Presets & 3D Visibility Toggles -->
+            <div class="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+                <!-- 4 Instant Camera Presets -->
+                <div class="flex flex-wrap items-center gap-1 bg-[#111827]/90 backdrop-blur-md p-1 rounded-xl border border-[#1e293b] pointer-events-auto shadow-lg">
+                    <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 px-2">View:</span>
+                    <button data-cam="isometric" class="cam-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40 transition">3D Isometric</button>
+                    <button data-cam="section" class="cam-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition">Cross-Section Elevation</button>
+                    <button data-cam="front" class="cam-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition">Front Face</button>
+                    <button data-cam="plan" class="cam-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition">Top Plan</button>
+                </div>
+
+                <!-- 4 3D Visibility Toggles -->
+                <div class="flex flex-wrap items-center gap-1 bg-[#111827]/90 backdrop-blur-md p-1 rounded-xl border border-[#1e293b] pointer-events-auto shadow-lg">
+                    <button id="toggle-mesh" class="px-2 py-1 rounded-lg text-xs font-medium bg-slate-800 text-amber-300 border border-amber-500/40 transition flex items-center gap-1" title="Toggle Double-Twisted Hexagonal Wire Mesh & Internal Diaphragms">
+                        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        <span>Wire Mesh &amp; Diaphragms</span>
+                    </button>
+                    <button id="toggle-soil" class="px-2 py-1 rounded-lg text-xs font-medium bg-slate-800 text-emerald-300 border border-emerald-500/40 transition flex items-center gap-1" title="Toggle Backfill Soil & Rankine / Global Slip Wedge">
+                        <span>Soil &amp; Slip Wedge</span>
+                    </button>
+                    <button id="toggle-vectors" class="px-2 py-1 rounded-lg text-xs font-medium bg-slate-800 text-sky-300 border border-sky-500/40 transition" title="Toggle Active Earth, Water, Surcharge & Base Bearing Pressure Vectors">
+                        <span>Force Vectors</span>
+                    </button>
+                    <button id="toggle-ghost" class="px-2 py-1 rounded-lg text-xs font-medium bg-slate-800 text-slate-200 border border-slate-600/60 transition" title="Toggle Undeformed Ghost Reference">
+                        <span>Ghost Reference</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stress Heatmap Legend Overlay (Bottom Left of Canvas) -->
+            <div class="absolute bottom-24 left-3 z-20 bg-[#111827]/90 backdrop-blur-md p-2.5 rounded-xl border border-[#1e293b] pointer-events-none shadow-lg">
+                <div class="text-[10px] font-mono uppercase tracking-wider text-slate-300 mb-1 flex items-center justify-between gap-4">
+                    <span>Mesh Von Mises / Bearing Stress</span>
+                    <span id="stress-peak-badge" class="text-sky-400 font-bold tabular-nums">0.0 kN/m</span>
+                </div>
+                <div class="w-48 h-2.5 rounded-full" style="background: linear-gradient(90deg, #1d4ed8 0%, #06b6d4 22%, #22c55e 46%, #eab308 70%, #ef4444 88%, #ec4899 100%);"></div>
+                <div class="flex justify-between text-[9px] font-mono text-slate-400 mt-1 tabular-nums">
+                    <span>0</span>
+                    <span>0.5 R<sub>d</sub></span>
+                    <span>1.0 R<sub>d</sub></span>
+                    <span>1.25 R<sub>d</sub></span>
+                </div>
+            </div>
+
+            <!-- Real-Time Gabion Telemetry Overlay (Bottom Right of Canvas) -->
+            <div class="hidden sm:flex flex-col gap-1 absolute bottom-24 right-3 z-20 bg-[#111827]/90 backdrop-blur-md p-2.5 rounded-xl border border-[#1e293b] pointer-events-none shadow-lg font-mono text-[11px] tabular-nums">
+                <div class="flex justify-between gap-4">
+                    <span class="text-slate-400">H / Base B / Courses:</span>
+                    <span id="hud-dims" class="text-slate-200 font-semibold">4.00m / 2.50m / 4 tiers</span>
+                </div>
+                <div class="flex justify-between gap-4">
+                    <span class="text-slate-400">Batter &alpha; / &gamma;<sub>gabion</sub>:</span>
+                    <span id="hud-gabion" class="text-amber-300 font-semibold">3.0&deg; / 18.0 kN/m&sup3;</span>
+                </div>
+                <div class="flex justify-between gap-4">
+                    <span class="text-slate-400">Coulomb K<sub>a</sub> / &phi;&prime;<sub>k</sub>:</span>
+                    <span id="hud-soil" class="text-sky-400 font-semibold">0.278 / 32.0&deg;</span>
+                </div>
+                <div class="flex justify-between gap-4">
+                    <span class="text-slate-400">Crest &delta;<sub>top</sub> / Toe q<sub>Ed</sub>:</span>
+                    <span id="hud-disp-qmax" class="text-amber-400 font-semibold">0.0 mm / 0 kPa</span>
+                </div>
+                <div class="flex justify-between gap-4 pt-0.5 border-t border-slate-800">
+                    <span class="text-slate-400">Eurocode 7 / BS 8002:</span>
+                    <span id="hud-state" class="text-emerald-400 font-bold">ELASTIC SERVICE</span>
+                </div>
+            </div>
+
+            <!-- 3D WebGL Canvas Container -->
+            <div id="canvas-container" class="w-full h-full flex-1 cursor-grab active:cursor-grabbing relative"></div>
+
+            <!-- Bottom Simulation Playback & Load Ratio Controller Bar -->
+            <div class="bg-[#111827]/95 border-t border-[#1e293b] px-3.5 py-2.5 z-20 flex flex-wrap items-center gap-3">
+                <div class="flex items-center gap-1.5">
+                    <button id="btn-play-pause" class="px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs flex items-center gap-1.5 transition shadow-md shadow-sky-500/20">
+                        <svg id="icon-pause" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M5 4h3v12H5V4zm7 0h3v12h-3V4z"/></svg>
+                        <svg id="icon-play" class="w-3.5 h-3.5 hidden" fill="currentColor" viewBox="0 0 20 20"><path d="M6 4l10 6-10 6V4z"/></svg>
+                        <span id="play-pause-label">Pause</span>
+                    </button>
+                    <button id="btn-reset" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition">
+                        Reset
+                    </button>
+                    <button id="btn-speed" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 text-xs font-mono transition" title="Cycle Animation Speed">
+                        1.0&times;
+                    </button>
+                </div>
+
+                <div class="flex-1 min-w-[210px] flex items-center gap-2.5">
+                    <label for="load-slider" class="text-xs font-mono text-slate-300 whitespace-nowrap">
+                        Load / Surcharge Ratio (<span id="slider-action-label" class="text-sky-400">E<sub>d</sub> / R<sub>d</sub></span>):
+                    </label>
+                    <input id="load-slider" type="range" min="0" max="125" step="0.5" value="0" class="flex-1">
+                    <span id="load-value" class="font-mono text-sm font-bold text-sky-400 w-14 text-right tabular-nums">0.0%</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right BS EN 1997-1, BS 8002:2015 & BS EN 10223-3 Dashboard Panel (5 cols on lg) -->
+        <aside class="lg:col-span-5 bg-[#0b1120]/95 cad-grid-bg flex flex-col overflow-y-auto max-h-none lg:max-h-[calc(100vh-58px)] p-3.5 gap-3.5">
+
+            <!-- 1. Geometry, Geotechnical & Gabion Mesh Parameters -->
+            <div class="bg-[#111827]/95 border border-[#1e293b] rounded-xl p-3.5 shadow-lg space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#1e293b]">
+                    <span class="text-[11px] font-mono uppercase tracking-wider text-slate-300 font-semibold">BS EN 1997-1 / BS 8002 / BS EN 10223-3 PARAMETERS</span>
+                    <button id="toggle-drainage" class="px-2.5 py-0.5 rounded text-[11px] font-mono font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 transition" title="Toggle Backfill Drainage Condition (Free-Draining Perforated Pipe vs Blocked / Water Table Rise)">
+                        Drainage: FREE-DRAINING
+                    </button>
+                </div>
+
+                <!-- 8 Engineering Parameter Inputs (2 rows x 4 columns) -->
+                <div class="bg-slate-950/75 border border-[#1e293b] rounded-lg p-2.5 space-y-2">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono tabular-nums">
+                        <div>
+                            <label for="input-h" class="block text-[10px] text-slate-400 mb-0.5">Height H (m)</label>
+                            <input id="input-h" type="number" min="2.0" max="6.0" step="0.25" value="4.0"
+                                class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-md px-2 py-1 text-xs text-slate-100 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="input-b" class="block text-[10px] text-slate-400 mb-0.5">Base Width B (m)</label>
+                            <input id="input-b" type="number" min="1.2" max="4.0" step="0.1" value="2.5"
+                                class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-md px-2 py-1 text-xs text-amber-300 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="input-courses" class="block text-[10px] text-slate-400 mb-0.5">Courses N (2&ndash;6)</label>
+                            <input id="input-courses" type="number" min="2" max="6" step="1" value="4"
+                                class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-md px-2 py-1 text-xs text-slate-100 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="input-batter" class="block text-[10px] text-slate-400 mb-0.5">Batter &alpha; (0&ndash;6&deg;)</label>
+                            <input id="input-batter" type="number" min="0" max="6" step="0.5" value="3.0"
+                                class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-md px-2 py-1 text-xs text-sky-300 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono tabular-nums pt-1">
+                        <div>
+                            <label for="input-gamma-gab" class="block text-[10px] text-slate-400 mb-0.5">&gamma;<sub>gabion</sub> (kN/m&sup3;)</label>
+                            <input id="input-gamma-gab" type="number" min="16.5" max="19.5" step="0.25" value="18.0"
+                                class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-md px-2 py-1 text-xs text-amber-300 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="input-phi" class="block text-[10px] text-slate-400 mb-0.5">Soil &phi;&prime;<sub>k</sub> (&deg;)</label>
+                            <input id="input-phi" type="number" min="26" max="38" step="0.5" value="32"
+                                class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-md px-2 py-1 text-xs text-emerald-300 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="input-qk" class="block text-[10px] text-slate-400 mb-0.5">Surcharge q<sub>k</sub> (kPa)</label>
+                            <input id="input-qk" type="number" min="0" max="25" step="1" value="10"
+                                class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-md px-2 py-1 text-xs text-rose-300 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="input-mesh-spec" class="block text-[10px] text-slate-400 mb-0.5">EN 10223-3 Mesh</label>
+                            <select id="input-mesh-spec" class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-md px-1.5 py-1 text-xs text-sky-300 focus:outline-none">
+                                <option value="2.7">80&times;100 &Oslash;2.7mm (43 kN/m)</option>
+                                <option value="3.0" selected>80&times;100 &Oslash;3.0mm (50 kN/m)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-800/80 text-[10px] font-mono tabular-nums">
+                        <span class="text-slate-400">Course h<sub>c</sub>: <strong id="strip-course-h" class="text-sky-300">1.00 m</strong> | Stone Porosity n: <strong id="strip-porosity" class="text-amber-300">0.33</strong> (BS EN 13383-1)</span>
+                        <span class="text-slate-400">DA1-C1: <strong id="strip-da1c1" class="text-slate-200">0.0%</strong> | DA1-C2: <strong id="strip-da1c2" class="text-slate-200">0.0%</strong></span>
+                    </div>
+                </div>
+
+                <!-- Live Eurocode 7 & BS 8002 Parameters Readout (6 Cards) -->
+                <div class="grid grid-cols-3 gap-2 font-mono tabular-nums">
+                    <div class="bg-slate-950/90 border border-[#1e293b] rounded-lg p-2">
+                        <div class="text-[10px] text-slate-400" id="ec-label-1">Coulomb K<sub>a</sub> / &delta;<sub>wall</sub></div>
+                        <div id="ec-val-1" class="text-sm font-bold text-slate-100 mt-0.5">0.278 / 21.3&deg;</div>
+                    </div>
+                    <div class="bg-slate-950/90 border border-[#1e293b] rounded-lg p-2">
+                        <div class="text-[10px] text-slate-400" id="ec-label-2">W<sub>gabion</sub> / P<sub>a,k</sub></div>
+                        <div id="ec-val-2" class="text-sm font-bold text-sky-400 mt-0.5">140.4 / 52.1 kN/m</div>
+                    </div>
+                    <div class="bg-slate-950/90 border border-[#1e293b] rounded-lg p-2">
+                        <div class="text-[10px] text-slate-400" id="ec-label-3">Meyerhof B&prime; / e</div>
+                        <div id="ec-val-3" class="text-sm font-bold text-amber-400 mt-0.5">2.10m / 0.20m</div>
+                    </div>
+                    <div class="bg-slate-950/90 border border-[#1e293b] rounded-lg p-2">
+                        <div class="text-[10px] text-slate-400" id="ec-label-4">Design Resistance R<sub>d</sub></div>
+                        <div id="ec-val-4" class="text-sm font-bold text-emerald-400 mt-0.5">82.5 kN/m</div>
+                    </div>
+                    <div class="bg-slate-950/90 border border-[#1e293b] rounded-lg p-2">
+                        <div class="text-[10px] text-slate-400" id="ec-label-5">Design Action E<sub>d</sub></div>
+                        <div id="ec-val-5" class="text-sm font-bold text-slate-100 mt-0.5">0.0 kN/m</div>
+                    </div>
+                    <div class="bg-slate-950/90 border border-[#1e293b] rounded-lg p-2">
+                        <div class="text-[10px] text-slate-400" id="ec-label-6">Governing Util. %</div>
+                        <div id="ec-val-6" class="text-sm font-bold text-emerald-400 mt-0.5">0.0%</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Dual 2D HTML5 Canvas Analytical Charts -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <!-- Chart 1: Lateral Earth & Hydrostatic Pressure + Base Bearing Pressure Trapezoid/Triangle -->
+                <div class="bg-[#111827]/95 border border-[#1e293b] rounded-xl p-3 shadow-lg flex flex-col">
+                    <div class="flex items-center justify-between gap-1 mb-1.5">
+                        <div>
+                            <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-200">Lateral &amp; Base Pressures</h3>
+                            <p class="text-[10px] text-slate-400">Earth &sigma;<sub>a</sub>(z), Water u &amp; Base q(x)</p>
+                        </div>
+                        <span id="chart-pressure-badge" class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30 tabular-nums">
+                            Drained
+                        </span>
+                    </div>
+                    <div class="relative w-full h-36 bg-slate-950/95 rounded-lg border border-[#1e293b] p-1.5">
+                        <canvas id="chart-lateral-base" class="w-full h-full block"></canvas>
+                    </div>
+                    <div class="flex items-center justify-between text-[9px] font-mono text-slate-400 mt-1.5 tabular-nums">
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-amber-400 inline-block"></span> Soil &sigma;<sub>a</sub></span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-sky-400 inline-block"></span> Water u</span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-emerald-400 inline-block"></span> Base q</span>
+                    </div>
+                </div>
+
+                <!-- Chart 2: DA1-C1 & DA1-C2 Utilization Curve vs Load Ratio -->
+                <div class="bg-[#111827]/95 border border-[#1e293b] rounded-xl p-3 shadow-lg flex flex-col">
+                    <div class="flex items-center justify-between gap-1 mb-1.5">
+                        <div>
+                            <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-200">DA1-C1 &amp; DA1-C2 Utilization</h3>
+                            <p class="text-[10px] text-slate-400">Load / Surcharge Ratio vs 100% ULS</p>
+                        </div>
+                        <span id="chart-disp-badge" class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 tabular-nums">
+                            &delta; = 0.0 mm
+                        </span>
+                    </div>
+                    <div class="relative w-full h-36 bg-slate-950/95 rounded-lg border border-[#1e293b] p-1.5">
+                        <canvas id="chart-da1-util" class="w-full h-full block"></canvas>
+                    </div>
+                    <div class="flex items-center justify-between text-[9px] font-mono text-slate-400 mt-1.5">
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-amber-400 inline-block"></span> DA1-C1</span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-sky-400 inline-block"></span> DA1-C2</span>
+                        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500 inline-block"></span> 100% ULS</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Structured Engineering Verification & Guidance Cards -->
+            <div class="bg-[#111827]/95 border border-[#1e293b] rounded-xl p-3.5 shadow-lg space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#1e293b]">
+                    <div>
+                        <span id="info-clause" class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                            BS EN 1997-1 CL. 6.5.3 (DA1-C2) &amp; BS 8002:2015 — BASE SLIDING
+                        </span>
+                        <h2 id="info-title" class="text-sm sm:text-base font-bold text-white mt-1.5">Base Sliding Failure Along Crushed Stone Foundation Pad (GEO)</h2>
+                    </div>
+                    <div class="flex flex-col items-end gap-1">
+                        <span id="ec-pass-fail-badge" class="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 tabular-nums">
+                            PASS (0.0%)
+                        </span>
+                        <span id="info-ductility" class="text-[10px] font-mono text-rose-400 font-semibold">Basal Frictional Slip Translation</span>
+                    </div>
+                </div>
+
+                <!-- Live Eurocode Design Check Formulation with Dynamically Substituted Values -->
+                <div class="p-3 rounded-lg bg-slate-950/95 border border-[#1e293b] font-mono space-y-2">
+                    <div class="flex items-center justify-between text-[10px] uppercase tracking-wider text-slate-400">
+                        <span>BS EN 1997-1 / BS 8002:2015 / BS EN 10223-3 Check</span>
+                        <span class="text-sky-400">UK NA Live Substitution</span>
+                    </div>
+                    <div id="info-equation" class="text-xs text-sky-300 font-semibold leading-relaxed bg-slate-900/80 p-2 rounded border border-slate-800/80">
+                        H<sub>Ed</sub> &le; R<sub>d</sub> = V&prime;<sub>d,fav</sub> tan(&delta;<sub>d</sub>) &nbsp;|&nbsp; DA1-C2: &gamma;<sub>G</sub> = 1.00, &gamma;<sub>Q</sub> = 1.30, &gamma;<sub>&phi;&prime;</sub> = 1.25
+                    </div>
+                    <div id="info-live-calc" class="text-[11px] text-emerald-300 leading-relaxed bg-emerald-950/20 p-2 rounded border border-emerald-500/20 tabular-nums">
+                        Initializing live BS EN 1997-1 &amp; BS 8002 calculation...
+                    </div>
+                    <div id="info-eq-vars" class="text-[10px] text-slate-400 leading-snug">
+                        BS EN 1997-1 Cl. 6.5.3 Eq. (6.3a) &amp; BS 8002:2015 Cl. 4.3 | Interface friction &delta;<sub>d</sub> = &phi;&prime;<sub>d</sub> on compacted Type 1 crushed stone bedding
+                    </div>
+                </div>
+
+                <!-- Side-by-Side 'How It Occurs' & 'How to Avoid / Mitigate It' Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-0.5">
+                    <div class="p-2.5 rounded-lg bg-rose-950/15 border border-rose-500/25">
+                        <h4 class="text-[11px] font-bold uppercase tracking-wider text-rose-400 mb-1 flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+                            How It Occurs
+                        </h4>
+                        <p id="info-desc" class="text-xs text-slate-300 leading-relaxed">
+                            Horizontal active earth thrust P<sub>a,d</sub>, surcharge thrust, and pore-water pressure P<sub>w,d</sub> exceed the basal frictional resistance V&prime;<sub>d</sub> tan(&delta;<sub>d</sub>) beneath the lowest gabion course, translating the entire wall forward along the foundation bedding.
+                        </p>
+                    </div>
+
+                    <div class="p-2.5 rounded-lg bg-emerald-950/15 border border-emerald-500/25">
+                        <h4 class="text-[11px] font-bold uppercase tracking-wider text-emerald-400 mb-1 flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                            How to Avoid / Mitigate It
+                        </h4>
+                        <p id="info-mitigation" class="text-xs text-slate-300 leading-relaxed">
+                            Widen base course width B to increase gabion self-weight V&prime;<sub>d</sub>, apply a backward wall batter (&alpha; = 3&deg;&ndash;6&deg;) to lower K<sub>a</sub>, embed the base 0.5m into granular Type 1 bedding, and maintain clear perforated rear drainage.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+        </aside>
+    </main>
+
+    <script>
+        // =========================================================================
+        // 1. BS EN 1997-1, BS 8002:2015, BS EN 10223-3 & BS EN 13383-1 DATABASE
+        // =========================================================================
+        const UK_NA_CODES = {
+            // BS EN 1997-1 UK National Annex Partial Factors
+            gammaG_C1: 1.35,
+            gammaQ_C1: 1.50,
+            gammaPhi_C1: 1.00,
+
+            gammaG_C2: 1.00,
+            gammaQ_C2: 1.30,
+            gammaPhi_C2: 1.25,
+
+            gammaG_EQU_dst: 1.10,
+            gammaG_EQU_stb: 0.90,
+            gammaQ_EQU: 1.50,
+
+            // Soil & Water Unit Weights
+            gammaSoil: 19.0,       // kN/m3 compacted granular/select backfill
+            gammaWater: 9.81,      // kN/m3
+            gammaRockSolid: 26.8,  // kN/m3 BS EN 13383-1 dense granite/limestone particle density
+
+            // BS EN 10223-3 Double-Twisted 80x100 Hexagonal Wire Mesh Tensile Strengths (kN/m)
+            meshStrength: {
+                '2.7': 43.0,       // 80x100 mesh, 2.7mm wire (43 kN/m longitudinal tensile strength)
+                '3.0': 50.0        // 80x100 mesh, 3.0mm wire (50 kN/m longitudinal tensile strength)
+            },
+            gammaM_mesh: 1.25      // Partial material factor for galvanized/Zn-Al-PVC mesh
+        };
+
+        const GABION_FAILURE_MODES = {
+            base_sliding: {
+                id: 'base_sliding',
+                clause: 'BS EN 1997-1 CL. 6.5.3 (DA1-C2) &amp; BS 8002:2015 — BASE SLIDING',
+                ductility: 'Basal Frictional Slip Translation',
+                ductilityColor: 'text-rose-400',
+                title: 'Base Sliding Failure Along Crushed Stone Foundation Pad (GEO)',
+                sliderLabel: 'H<sub>Ed</sub> / R<sub>d</sub>',
+                equation: 'H<sub>Ed</sub> &le; R<sub>d</sub> = V&prime;<sub>d,fav</sub> tan(&delta;<sub>d</sub>) &nbsp;|&nbsp; DA1-C2: &gamma;<sub>G</sub> = 1.00, &gamma;<sub>Q</sub> = 1.30, &gamma;<sub>&phi;&prime;</sub> = 1.25',
+                eqVars: 'BS EN 1997-1 Cl. 6.5.3 Eq. (6.3a) &amp; BS 8002:2015 Cl. 4.3 | Interface friction &delta;<sub>d</sub> = &phi;&prime;<sub>d</sub> on compacted Type 1 crushed stone bedding',
+                desc: 'Horizontal active earth thrust P<sub>a,d</sub>, surcharge thrust, and pore-water pressure P<sub>w,d</sub> exceed the basal frictional resistance V&prime;<sub>d</sub> tan(&delta;<sub>d</sub>) beneath the lowest gabion course, translating the entire wall forward along the foundation bedding.',
+                mitigation: 'Widen base course width B to increase gabion self-weight V&prime;<sub>d</sub>, apply a backward wall batter (&alpha; = 3&deg;&ndash;6&deg;) to lower K<sub>a</sub>, embed the base 0.5m into granular Type 1 bedding, and maintain clear perforated rear drainage.'
+            },
+            overturning: {
+                id: 'overturning',
+                clause: 'BS EN 1997-1 CL. 6.5.4 (EQU &amp; GEO) &amp; BS 8002:2015 — OVERTURNING',
+                ductility: 'Forward Toppling About Toe &amp; Heel Lift-Off',
+                ductilityColor: 'text-amber-400',
+                title: 'Overturning / Toppling Equilibrium Failure About Front Toe (EQU / GEO)',
+                sliderLabel: 'M<sub>Ed,dst</sub> / M<sub>Rd,stb</sub>',
+                equation: 'M<sub>Ed,dst</sub> &le; M<sub>Rd,stb</sub> (EQU: 1.10 G<sub>dst</sub> + 1.50 Q &le; 0.90 G<sub>stb</sub>) &nbsp;|&nbsp; e = B/2 &minus; (M<sub>stb</sub> &minus; M<sub>dst</sub>)/V<sub>d</sub> &le; B/3',
+                eqVars: 'BS EN 1997-1 Cl. 6.5.4 &amp; BS 8002:2015 Cl. 4.4 | Kern limit e &le; B/6 maintains full base compression; e &gt; B/6 causes rear heel separation',
+                desc: 'Destabilizing overturning moments from active earth and water pressures exceed the stabilizing self-weight moment of the stepped gabion courses, pivoting the wall forward about the front toe edge with rear heel lift-off.',
+                mitigation: 'Increase base width B (typically 0.55H&ndash;0.65H), increase front step-backs per course, tilt wall backward with batter &alpha; = 3&deg;&ndash;6&deg;, and select dense armourstone fill (&gamma;<sub>gabion</sub> &ge; 18.5 kN/m&sup3;).'
+            },
+            toe_bearing: {
+                id: 'toe_bearing',
+                clause: 'BS EN 1997-1 CL. 6.5.2 (DA1-C2) &amp; ANNEX D — TOE BEARING CAPACITY',
+                ductility: 'Subgrade Bearing Shear &amp; Toe Settlement',
+                ductilityColor: 'text-rose-400',
+                title: 'Bearing Capacity Failure &amp; Ground Heave Beneath Gabion Toe (GEO)',
+                sliderLabel: 'q<sub>Ed</sub> / q<sub>Rd</sub>',
+                equation: 'q<sub>Ed</sub> = V<sub>d</sub> / B&prime; &le; q<sub>Rd</sub> = q&prime; N<sub>q</sub> i<sub>q</sub> + 0.5 &gamma;&prime; B&prime; N<sub>&gamma;</sub> i<sub>&gamma;</sub> &nbsp;|&nbsp; B&prime; = B &minus; 2e',
+                eqVars: 'BS EN 1997-1 Cl. 6.5.2.2 &amp; Annex D (DA1-C2: &gamma;<sub>&phi;&prime;</sub> = 1.25) | Meyerhof effective foundation width B&prime; and load inclination factors i<sub>q</sub>, i<sub>&gamma;</sub>',
+                desc: 'Resultant force eccentricity e concentrates trapezoidal or triangular bearing pressure beneath the front toe over effective width B&prime; = B &minus; 2e; when q<sub>Ed</sub> exceeds factored subgrade resistance q<sub>Rd</sub>, shear failure and toe settlement occur.',
+                mitigation: 'Widen base width B to reduce eccentricity e and increase B&prime;, embed foundation pad &ge; 0.50m below ground level to boost overburden q&prime;N<sub>q</sub>, or place a 300mm engineered crushed rock raft.'
+            },
+            inter_course: {
+                id: 'inter_course',
+                clause: 'BS 8002:2015 CL. 4.3 &amp; BS EN 10223-3 — INTER-COURSE SLIDING',
+                ductility: 'Horizontal Basket-on-Basket Joint Slip',
+                ductilityColor: 'text-amber-400',
+                title: 'Internal Inter-Course Sliding Along Horizontal Gabion Joint',
+                sliderLabel: 'H<sub>Ed,i</sub> / R<sub>d,i</sub>',
+                equation: 'H<sub>Ed,i</sub> &le; R<sub>d,i</sub> = W<sub>above,d</sub> tan(&delta;<sub>gab,d</sub>) + c<sub>mesh,d</sub> B<sub>i</sub> &nbsp;|&nbsp; &delta;<sub>gab</sub> &approx; 0.85 &phi;&prime;<sub>fill</sub>',
+                eqVars: 'BS 8002:2015 &amp; BS EN 10223-3 | Rock-to-rock stone interlock + double-twisted wire mesh friction and helicals/lacing wire between courses',
+                desc: 'At upper horizontal courses where overlying gabion weight W<sub>above</sub> is smaller, lateral earth thrust exceeds stone-to-stone frictional interlock and lacing wire shear capacity, causing upper gabion tiers to slide forward relative to lower tiers.',
+                mitigation: 'Provide 150&ndash;300mm front step-backs at each course, lace adjacent courses continuously with 2.2mm helical binders or C-rings at 100mm centres, and hand-pack flat stones at course interfaces.'
+            },
+            mesh_bulging: {
+                id: 'mesh_bulging',
+                clause: 'BS EN 10223-3 &amp; BS EN 13383-1 (STR) — WIRE MESH BULGING &amp; RUPTURE',
+                ductility: 'Ductile Hexagonal Mesh Yielding &amp; Rupture',
+                ductilityColor: 'text-rose-400',
+                title: 'Wire Mesh Cage Front-Face Outward Bulging &amp; Strand Rupture (STR)',
+                sliderLabel: 'T<sub>Ed,mesh</sub> / T<sub>Rd,mesh</sub>',
+                equation: 'T<sub>Ed,mesh</sub> = (&sigma;<sub>h,d</sub> &middot; s<sub>diaph</sub>) / (8 &Delta;/s<sub>diaph</sub>) + T<sub>vert</sub> &le; T<sub>Rd,mesh</sub> = T<sub>k,10223</sub> / &gamma;<sub>M</sub>',
+                eqVars: 'BS EN 10223-3 Table 2 (80&times;100 mesh: T<sub>k</sub> = 43 or 50 kN/m) &amp; BS EN 13383-1 (100&ndash;200mm armourstone) | Internal diaphragms at 1.0m centres',
+                desc: 'High vertical compressive stress and lateral earth thrust induce outward stone confinement pressure on the front gabion face; if internal cross-ties/diaphragms are omitted or wire gauge is undersized, the hexagonal mesh bulges and ruptures.',
+                mitigation: 'Use 3.0mm heavy Zn-Al-PVC wire (T<sub>k</sub> = 50 kN/m to BS EN 10223-3), install internal diaphragms every 1.0m plus horizontal windlass bracing wires at 1/3 and 2/3 heights, and compact angular 100&ndash;200mm stone.'
+            },
+            global_slope: {
+                id: 'global_slope',
+                clause: 'BS EN 1997-1 CL. 11 (DA1-C2) &amp; BS 8002:2015 — GLOBAL SLOPE STABILITY',
+                ductility: 'Deep-Seated Circular Rotational Slip',
+                ductilityColor: 'text-rose-400',
+                title: 'Deep-Seated Global Rotational Slope Instability Through Foundation (GEO)',
+                sliderLabel: 'E<sub>d,slip</sub> / R<sub>d,slip</sub>',
+                equation: '&Sigma; (W<sub>i,d</sub> sin&alpha;<sub>i</sub> + Q<sub>i,d</sub> sin&alpha;<sub>i</sub>) &le; &Sigma; [ (W&prime;<sub>i,d</sub> cos&alpha;<sub>i</sub> &minus; u<sub>i</sub> l<sub>i</sub>) tan&phi;&prime;<sub>d</sub> ] / m<sub>&alpha;i</sub>',
+                eqVars: 'BS EN 1997-1 Cl. 11.5.1 (DA1-C2: &gamma;<sub>&phi;&prime;</sub> = 1.25) | Simplified Bishop method of slices for deep slip circle passing beneath the gabion base',
+                desc: 'A deep-seated circular slip surface passes behind the retained backfill and beneath the gabion foundation pad; factored driving slice moments exceed factored soil shear strength along the circular arc, causing mass rotational failure.',
+                mitigation: 'Embed the gabion base deeper into competent founding strata, widen the base B, bench into sloping ground, install deep toe/backfill drainage, or reinforce the retained backfill with geogrids.'
+            }
+        };
+
+        // =========================================================================
+        // 2. APPLICATION STATE & LIVE BS EN 1997-1 / BS 8002 / BS EN 10223-3 SOLVER
+        // =========================================================================
+        const state = {
+            currentMode: 'base_sliding',
+            H: 4.0,
+            B: 2.5,
+            courses: 4,
+            batterDeg: 3.0,
+            gammaGabion: 18.0,
+            phiK: 32.0,
+            qk: 10.0,
+            meshDia: '3.0',
+            isDrained: true,    // Free-draining (true) vs Blocked / Water Table Rise (false)
+            loadPercent: 0,     // 0% to 125%
+            isPlaying: true,
+            speedMultiplier: 1.0,
+            showMesh: true,
+            showSoil: true,
+            showVectors: true,
+            showGhost: true,
+            activeCam: 'isometric'
+        };
+
+        // Coulomb Active Earth Pressure Coefficient Ka
+        function computeCoulombKa(phiDeg, batterDeg, deltaDeg) {
+            const phi = (phiDeg * Math.PI) / 180.0;
+            // Backward batter reduces wall back-face inclination angle psi from 90 deg
+            const theta = (batterDeg * Math.PI) / 180.0; // backward lean angle from vertical
+            const delta = (deltaDeg * Math.PI) / 180.0;
+            const num = Math.pow(Math.cos(phi - theta), 2);
+            const term = Math.sqrt((Math.sin(phi + delta) * Math.sin(phi)) / (Math.cos(theta + delta) * Math.cos(theta)));
+            const den = Math.pow(Math.cos(theta), 2) * Math.cos(theta + delta) * Math.pow(1.0 + term, 2);
+            return Math.max(0.14, Math.min(0.65, num / den));
+        }
+
+        function getGabionCalculations() {
+            const H = Math.max(2.0, Math.min(6.0, state.H));
+            const B = Math.max(1.2, Math.min(4.0, state.B));
+            const N = Math.max(2, Math.min(6, Math.round(state.courses)));
+            const batterDeg = Math.max(0, Math.min(6, state.batterDeg));
+            const gammaGab = Math.max(16.5, Math.min(19.5, state.gammaGabion));
+            const phiK = Math.max(26, Math.min(38, state.phiK));
+            const qk = Math.max(0, Math.min(25, state.qk));
+
+            const courseH = H / N;
+            const porosity = Math.max(0.26, Math.min(0.40, 1.0 - gammaGab / UK_NA_CODES.gammaRockSolid));
+
+            // Stepped geometry: bottom width B, top width B_top = max(0.85, B - (N-1)*stepBack)
+            const stepBack = N > 1 ? Math.min(0.32, Math.max(0.12, (B - 0.90) / (N - 1))) : 0;
+            let totalArea = 0;
+            let momentAreaAboutToe = 0;
+            const batterRad = (batterDeg * Math.PI) / 180.0;
+
+            for (let i = 0; i < N; i++) {
+                const wi = Math.max(0.80, B - i * stepBack);
+                const yMid = (i + 0.5) * courseH;
+                // Stepped front face shifts back by i * stepBack, plus backward batter lean yMid * sin(batter)
+                const xFront = i * stepBack + yMid * Math.sin(batterRad);
+                const xCentroid = xFront + wi * 0.5;
+                const areaI = wi * courseH;
+                totalArea += areaI;
+                momentAreaAboutToe += areaI * xCentroid;
+            }
+
+            const Wgabion = totalArea * gammaGab; // kN/m
+            const xCentroidWall = momentAreaAboutToe / totalArea;
+
+            // Design friction angles (DA1-C1 and DA1-C2)
+            const phiKRad = (phiK * Math.PI) / 180.0;
+            const phiDRad = Math.atan(Math.tan(phiKRad) / UK_NA_CODES.gammaPhi_C2);
+            const phiDDeg = (phiDRad * 180.0) / Math.PI;
+
+            // Wall-backfill interface friction delta = 2/3 phi' (BS 8002:2015)
+            const deltaK = (2.0 / 3.0) * phiK;
+            const deltaD = (2.0 / 3.0) * phiDDeg;
+
+            const KaC1 = computeCoulombKa(phiK, batterDeg, deltaK);
+            const KaC2 = computeCoulombKa(phiDDeg, batterDeg, deltaD);
+
+            // Pore-water height if drainage blocked (0.55 H)
+            const hw = state.isDrained ? 0.0 : 0.55 * H;
+            const PwChar = 0.5 * UK_NA_CODES.gammaWater * hw * hw; // kN/m
+
+            // Characteristic Earth Thrusts
+            const PaSoilChar = 0.5 * UK_NA_CODES.gammaSoil * KaC1 * H * H;
+            const PaSurChar = qk * KaC1 * H;
+            const PaTotalChar = PaSoilChar + PaSurChar;
+
+            // DA1-C1 Horizontal & Vertical Components (including wall friction vertical component Pa * sin(delta + batter))
+            const inclWallC1 = ((deltaK + batterDeg) * Math.PI) / 180.0;
+            const PaSoilC1 = 0.5 * UK_NA_CODES.gammaG_C1 * UK_NA_CODES.gammaSoil * KaC1 * H * H;
+            const PaSurC1 = UK_NA_CODES.gammaQ_C1 * qk * KaC1 * H;
+            const PwC1 = UK_NA_CODES.gammaG_C1 * PwChar;
+            const HdC1 = (PaSoilC1 + PaSurC1) * Math.cos(inclWallC1) + PwC1;
+
+            // DA1-C2 Horizontal & Vertical Components
+            const inclWallC2 = ((deltaD + batterDeg) * Math.PI) / 180.0;
+            const PaSoilC2 = 0.5 * UK_NA_CODES.gammaG_C2 * UK_NA_CODES.gammaSoil * KaC2 * H * H;
+            const PaSurC2 = UK_NA_CODES.gammaQ_C2 * qk * KaC2 * H;
+            const PwC2 = UK_NA_CODES.gammaG_C2 * PwChar;
+            const HdC2 = (PaSoilC2 + PaSurC2) * Math.cos(inclWallC2) + PwC2;
+
+            const upliftWater = state.isDrained ? 0.0 : 0.5 * UK_NA_CODES.gammaWater * hw * B;
+            const VdC2 = Math.max(25.0, UK_NA_CODES.gammaG_C2 * Wgabion + (PaSoilC2 + PaSurC2) * Math.sin(inclWallC2) - upliftWater);
+            const VdC1 = Math.max(25.0, 1.00 * Wgabion + (PaSoilC1 + PaSurC1) * Math.sin(inclWallC1) - upliftWater);
+
+            // -----------------------------------------------------------------
+            // MODE 1: BASE SLIDING (GEO, BS EN 1997-1 Cl. 6.5.3 & BS 8002)
+            // -----------------------------------------------------------------
+            const RdSlideC2 = VdC2 * Math.tan(phiDRad);
+            const RdSlideC1 = VdC1 * Math.tan(phiKRad);
+            const baseSlideUtilC2 = HdC2 / RdSlideC2;
+            const baseSlideUtilC1 = HdC1 / RdSlideC1;
+
+            // -----------------------------------------------------------------
+            // MODE 2: OVERTURNING / TOPPLING (EQU / GEO, BS EN 1997-1 Cl. 6.5.4)
+            // -----------------------------------------------------------------
+            const MdstEQU = UK_NA_CODES.gammaG_EQU_dst * (PaSoilChar * Math.cos(inclWallC1) * (H / 3.0) + PwChar * (hw / 3.0))
+                          + UK_NA_CODES.gammaQ_EQU * (PaSurChar * Math.cos(inclWallC1) * (H / 2.0));
+            const MstbEQU = UK_NA_CODES.gammaG_EQU_stb * (Wgabion * xCentroidWall + PaSoilChar * Math.sin(inclWallC1) * (B - 0.25));
+            const overturnUtilEQU = MdstEQU / Math.max(10.0, MstbEQU);
+
+            const MdstC2 = PaSoilC2 * Math.cos(inclWallC2) * (H / 3.0) + PaSurC2 * Math.cos(inclWallC2) * (H / 2.0) + PwC2 * (hw / 3.0);
+            const MstbC2 = UK_NA_CODES.gammaG_C2 * Wgabion * xCentroidWall + (PaSoilC2 + PaSurC2) * Math.sin(inclWallC2) * (B - 0.25);
+            const xResBase = Math.max(0.05 * B, (MstbC2 - MdstC2) / VdC2);
+            const eccBaseM = Math.max(0, B / 2.0 - xResBase);
+            const overturnUtilC2 = eccBaseM / (B / 3.0);
+
+            // -----------------------------------------------------------------
+            // MODE 3: BEARING CAPACITY AT TOE (GEO, BS EN 1997-1 Cl. 6.5.2)
+            // -----------------------------------------------------------------
+            const bPrime = Math.max(0.28 * B, B - 2.0 * eccBaseM);
+            const Nq = Math.exp(Math.PI * Math.tan(phiDRad)) * Math.pow(Math.tan(Math.PI / 4.0 + phiDRad / 2.0), 2);
+            const Ngamma = 2.0 * (Nq - 1.0) * Math.tan(phiDRad);
+            const incl = Math.min(0.45, HdC2 / VdC2);
+            const iq = Math.pow(1.0 - 0.7 * incl, 3);
+            const igamma = Math.pow(1.0 - incl, 3);
+            const embedDf = 0.50; // 0.50m embedment on crushed stone leveling pad
+            const qRdC2 = Math.max(150.0, UK_NA_CODES.gammaSoil * embedDf * Nq * iq + 0.5 * UK_NA_CODES.gammaSoil * bPrime * Ngamma * igamma);
+            const qEdC2 = VdC2 / bPrime;
+            const bearingUtilC2 = qEdC2 / qRdC2;
+
+            const NqK = Math.exp(Math.PI * Math.tan(phiKRad)) * Math.pow(Math.tan(Math.PI / 4.0 + phiKRad / 2.0), 2);
+            const NgammaK = 2.0 * (NqK - 1.0) * Math.tan(phiKRad);
+            const qRdC1 = Math.max(180.0, UK_NA_CODES.gammaSoil * embedDf * NqK * iq + 0.5 * UK_NA_CODES.gammaSoil * bPrime * NgammaK * igamma);
+            const qEdC1 = VdC1 / bPrime;
+            const bearingUtilC1 = qEdC1 / qRdC1;
+
+            // -----------------------------------------------------------------
+            // MODE 4: INTERNAL INTER-COURSE SLIDING (BS 8002 & BS EN 10223-3)
+            // -----------------------------------------------------------------
+            // Critical joint typically at bottom-most inter-course interface (above course 1, depth H - courseH)
+            const hUpper = Math.max(0.5, H - courseH);
+            const wUpper = Math.max(12.0, Wgabion - B * courseH * gammaGab);
+            const wUpperWidth = Math.max(0.85, B - stepBack);
+            const deltaGabD = Math.atan(0.85 * Math.tan(phiDRad));
+            const hwUpper = Math.max(0, hw - courseH);
+            const HdUpperC2 = 0.5 * UK_NA_CODES.gammaG_C2 * UK_NA_CODES.gammaSoil * KaC2 * hUpper * hUpper * Math.cos(inclWallC2)
+                            + UK_NA_CODES.gammaQ_C2 * qk * KaC2 * hUpper * Math.cos(inclWallC2)
+                            + 0.5 * UK_NA_CODES.gammaG_C2 * UK_NA_CODES.gammaWater * hwUpper * hwUpper;
+            // Mesh lacing wire + stone interlock cohesion c_mesh = 4.5 kPa
+            const RdInterCourse = wUpper * Math.tan(deltaGabD) + 4.5 * wUpperWidth;
+            const interUtilC2 = HdUpperC2 / Math.max(12.0, RdInterCourse);
+
+            // -----------------------------------------------------------------
+            // MODE 5: WIRE MESH CAGE BULGING & RUPTURE (STR, BS EN 10223-3)
+            // -----------------------------------------------------------------
+            const TkMesh = UK_NA_CODES.meshStrength[state.meshDia] || 50.0; // kN/m
+            const TRdMesh = TkMesh / UK_NA_CODES.gammaM_mesh; // 34.4 or 40.0 kN/m
+            // Lateral confinement & earth pressure at lower course mid-height
+            const sigmaH_C1 = UK_NA_CODES.gammaG_C1 * (0.38 * gammaGab * (H - 0.5 * courseH) + UK_NA_CODES.gammaSoil * KaC1 * (H - 0.5 * courseH))
+                            + UK_NA_CODES.gammaQ_C1 * KaC1 * qk
+                            + (state.isDrained ? 0 : UK_NA_CODES.gammaG_C1 * UK_NA_CODES.gammaWater * Math.max(0, hw - 0.5 * courseH));
+            // Membrane catenary tension across 1.0m diaphragm spacing (s_diaph = 1.0m, sag delta/s = 0.06)
+            const sDiaph = 1.0;
+            const sagRatio = 0.065;
+            const TEdMeshC1 = (sigmaH_C1 * sDiaph) / (8.0 * sagRatio) * 0.24;
+            const meshUtilC1 = TEdMeshC1 / TRdMesh;
+
+            // -----------------------------------------------------------------
+            // MODE 6: DEEP-SEATED GLOBAL SLOPE INSTABILITY (GEO, BS EN 1997-1 Cl. 11)
+            // -----------------------------------------------------------------
+            // Simplified Bishop global circular slip equilibrium factor
+            const slipRadius = 1.45 * H;
+            const drivingMoment = 0.42 * (UK_NA_CODES.gammaSoil * H * H + 2.0 * UK_NA_CODES.gammaQ_C2 * qk * H + 1.4 * PwC2) * slipRadius;
+            const resistingMoment = (0.62 * UK_NA_CODES.gammaSoil * H * H * Math.tan(phiDRad) + 0.52 * Wgabion * B * Math.tan(phiDRad)) * slipRadius;
+            const globalUtilC2 = drivingMoment / Math.max(20.0, resistingMoment);
+
+            // Active Simulation Load Ratio from Slider (0% to 125%)
+            const util = state.loadPercent / 100.0;
+
+            // Active Bearing Trapezoid / Triangle qMax & qMin along Base Width B
+            const activeEccM = state.currentMode === 'overturning'
+                ? (B / 3.0) * util
+                : Math.min(B / 3.0, eccBaseM * (0.30 + 0.80 * util));
+            const baseAvgQ = (VdC2 / B) * (0.45 + 0.65 * util);
+            let qMaxKPa = 0;
+            let qMinKPa = 0;
+            let contactRatio = 1.0;
+
+            if (activeEccM <= B / 6.0) {
+                qMaxKPa = baseAvgQ * (1.0 + (6.0 * activeEccM) / B);
+                qMinKPa = Math.max(0, baseAvgQ * (1.0 - (6.0 * activeEccM) / B));
+                contactRatio = 1.0;
+            } else {
+                const effB = Math.max(0.20 * B, 3.0 * (B / 2.0 - activeEccM));
+                contactRatio = Math.min(1.0, effB / B);
+                qMaxKPa = (2.0 * Math.max(70, baseAvgQ * B)) / effB;
+                qMinKPa = 0.0;
+            }
+            if (state.currentMode === 'toe_bearing') {
+                qMaxKPa = qRdC2 * util;
+            }
+
+            const crestDispMm = (14.0 * (H / 4.0) * util) + (util > 0.90 ? 42.0 * Math.pow((util - 0.90) / 0.35, 1.35) : 0);
+
+            // Compute mode-specific DA1-C1 / DA1-C2 curves for Chart 2 and live substituted formulas
+            let da1c1At100 = 0.85;
+            let da1c2At100 = 1.00;
+            let label4 = 'Design Resistance R_d';
+            let val4 = '';
+            let label5 = 'Design Action E_d';
+            let val5 = '';
+            let peakBadgeStr = '';
+            let liveHtml = '';
+
+            if (state.currentMode === 'base_sliding') {
+                const demandH = RdSlideC2 * util;
+                da1c1At100 = Math.max(0.55, Math.min(1.15, baseSlideUtilC1 / Math.max(0.2, baseSlideUtilC2)));
+                da1c2At100 = 1.00;
+                val4 = `${RdSlideC2.toFixed(1)} kN/m`;
+                val5 = `${demandH.toFixed(1)} kN/m`;
+                peakBadgeStr = `${Math.round(qMaxKPa)} kPa`;
+                liveHtml = `R<sub>d</sub> = V&prime;<sub>d</sub> tan(&delta;<sub>d</sub>) = ${VdC2.toFixed(1)} &times; tan(${phiDDeg.toFixed(1)}&deg;) = <strong>${RdSlideC2.toFixed(1)} kN/m</strong> | H<sub>Ed</sub> (DA1-C2) = <strong>${demandH.toFixed(1)} kN/m</strong> (${state.isDrained ? 'Drained' : 'Water 0.55H'})`;
+
+            } else if (state.currentMode === 'overturning') {
+                const demandM = MstbEQU * util;
+                da1c1At100 = 1.00;
+                da1c2At100 = Math.max(0.60, Math.min(1.15, overturnUtilC2 / Math.max(0.2, overturnUtilEQU)));
+                val4 = `${MstbEQU.toFixed(1)} kNm/m`;
+                val5 = `${demandM.toFixed(1)} kNm/m`;
+                peakBadgeStr = `e = ${Math.round(activeEccM * 1000)} mm`;
+                liveHtml = `M<sub>Rd,stb</sub> (0.90 G) = <strong>${MstbEQU.toFixed(1)} kNm/m</strong> | M<sub>Ed,dst</sub> (EQU) = <strong>${demandM.toFixed(1)} kNm/m</strong> | e = <strong>${Math.round(activeEccM * 1000)} mm</strong> (B/3 = ${Math.round((B / 3) * 1000)} mm)`;
+
+            } else if (state.currentMode === 'toe_bearing') {
+                const demandQ = qRdC2 * util;
+                da1c1At100 = Math.max(0.55, Math.min(1.10, bearingUtilC1 / Math.max(0.2, bearingUtilC2)));
+                da1c2At100 = 1.00;
+                val4 = `${qRdC2.toFixed(0)} kPa`;
+                val5 = `${demandQ.toFixed(0)} kPa`;
+                peakBadgeStr = `${Math.round(demandQ)} kPa`;
+                liveHtml = `B&prime; = ${B.toFixed(2)} &minus; 2(${eccBaseM.toFixed(2)}) = <strong>${bPrime.toFixed(2)} m</strong> | q<sub>Rd</sub> (DA1-C2) = <strong>${qRdC2.toFixed(0)} kPa</strong> | q<sub>Ed</sub> = V<sub>d</sub>/B&prime; = <strong>${demandQ.toFixed(0)} kPa</strong>`;
+
+            } else if (state.currentMode === 'inter_course') {
+                const demandHi = RdInterCourse * util;
+                da1c1At100 = 0.82;
+                da1c2At100 = 1.00;
+                val4 = `${RdInterCourse.toFixed(1)} kN/m`;
+                val5 = `${demandHi.toFixed(1)} kN/m`;
+                peakBadgeStr = `${(demandHi / wUpperWidth).toFixed(1)} kPa`;
+                liveHtml = `R<sub>d,i</sub> = ${wUpper.toFixed(1)} &times; tan(${((deltaGabD * 180) / Math.PI).toFixed(1)}&deg;) + 4.5&times;${wUpperWidth.toFixed(2)} = <strong>${RdInterCourse.toFixed(1)} kN/m</strong> | H<sub>Ed,i</sub> = <strong>${demandHi.toFixed(1)} kN/m</strong>`;
+
+            } else if (state.currentMode === 'mesh_bulging') {
+                const demandT = TRdMesh * util;
+                da1c1At100 = 1.00;
+                da1c2At100 = 0.78;
+                val4 = `${TRdMesh.toFixed(1)} kN/m`;
+                val5 = `${demandT.toFixed(1)} kN/m`;
+                peakBadgeStr = `${demandT.toFixed(1)} kN/m`;
+                liveHtml = `BS EN 10223-3 &Oslash;${state.meshDia}mm: T<sub>Rd</sub> = ${TkMesh.toFixed(0)}/1.25 = <strong>${TRdMesh.toFixed(1)} kN/m</strong> | T<sub>Ed,mesh</sub> = <strong>${demandT.toFixed(1)} kN/m</strong> (s<sub>diaph</sub> = 1.0 m)`;
+
+            } else if (state.currentMode === 'global_slope') {
+                const demandG = resistingMoment * util;
+                da1c1At100 = 0.76;
+                da1c2At100 = 1.00;
+                val4 = `${resistingMoment.toFixed(0)} kNm/m`;
+                val5 = `${demandG.toFixed(0)} kNm/m`;
+                peakBadgeStr = `FoS = ${(1.0 / Math.max(0.25, util)).toFixed(2)}`;
+                liveHtml = `Bishop DA1-C2 (&gamma;<sub>&phi;&prime;</sub>=1.25): M<sub>R,d</sub> = <strong>${resistingMoment.toFixed(0)} kNm/m</strong> | M<sub>E,d</sub> = <strong>${demandG.toFixed(0)} kNm/m</strong> | R<sub>slip</sub> = ${slipRadius.toFixed(2)} m`;
+            }
+
+            return {
+                H, B, N, batterDeg, gammaGab, phiK, phiDDeg, qk, courseH, porosity, stepBack,
+                KaC1, KaC2, deltaK, Wgabion, PaTotalChar, bPrime, eccBaseM, activeEccM,
+                qMaxKPa, qMinKPa, contactRatio, qRdC2, crestDispMm, util,
+                da1c1At100, da1c2At100, label4, val4, label5, val5, peakBadgeStr, liveHtml
+            };
+        }
+
+        // =========================================================================
+        // 3. PROCEDURAL ARMOURSTONE FILL TEXTURE & DOUBLE-TWISTED HEX WIRE MESH
+        // =========================================================================
+        function createArmourstoneTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#334155';
+            ctx.fillRect(0, 0, 256, 256);
+
+            // Angular granite/limestone cobbles (BS EN 13383-1 100-200mm)
+            const palette = ['#64748b', '#94a3b8', '#78716c', '#57534e', '#cbd5e1', '#475569'];
+            for (let i = 0; i < 160; i++) {
+                const cx = Math.random() * 256;
+                const cy = Math.random() * 256;
+                const rx = 10 + Math.random() * 14;
+                const ry = 8 + Math.random() * 11;
+                const sides = 5 + Math.floor(Math.random() * 3);
+                const rot = Math.random() * Math.PI * 2;
+
+                ctx.fillStyle = palette[i % palette.length];
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                for (let s = 0; s < sides; s++) {
+                    const ang = rot + (s / sides) * Math.PI * 2;
+                    const jitter = 0.78 + 0.34 * Math.sin(s * 2.1 + i);
+                    const px = cx + Math.cos(ang) * rx * jitter;
+                    const py = cy + Math.sin(ang) * ry * jitter;
+                    if (s === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            }
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(3, 2);
+            return tex;
+        }
+
+        const armourstoneTex = createArmourstoneTexture();
+
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x070b14);
+        scene.fog = new THREE.FogExp2(0x070b14, 0.013);
+
+        const camera = new THREE.PerspectiveCamera(42, Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight), 0.1, 130);
+        camera.position.set(5.4, 3.6, 5.8);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(Math.max(1, container.clientWidth), Math.max(1, container.clientHeight));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.target.set(0.2, 1.8, 0);
+        controls.minDistance = 2.0;
+        controls.maxDistance = 24;
+
+        scene.add(new THREE.AmbientLight(0xdbeafe, 0.76));
+
+        const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.92);
+        dirLight1.position.set(7, 13, 8);
+        dirLight1.castShadow = true;
+        dirLight1.shadow.mapSize.width = 1024;
+        dirLight1.shadow.mapSize.height = 1024;
+        scene.add(dirLight1);
+
+        const dirLight2 = new THREE.DirectionalLight(0x38bdf8, 0.44);
+        dirLight2.position.set(-7, 5, -6);
+        scene.add(dirLight2);
+
+        const gridHelper = new THREE.GridHelper(22, 44, 0x1e3a5f, 0x111d33);
+        gridHelper.position.y = 0;
+        scene.add(gridHelper);
+
+        // =========================================================================
+        // 4. PARAMETRIC 3D STEPPED GABION BASKETS, WIRE MESH, SOIL & SLIP SURFACES
+        // =========================================================================
+        const gabionGroup = new THREE.Group();
+        scene.add(gabionGroup);
+
+        const wireMeshGroup = new THREE.Group();
+        scene.add(wireMeshGroup);
+
+        const soilAndWedgeGroup = new THREE.Group();
+        scene.add(soilAndWedgeGroup);
+
+        const forceVectorsGroup = new THREE.Group();
+        scene.add(forceVectorsGroup);
+
+        const ghostGroup = new THREE.Group();
+        scene.add(ghostGroup);
+
+        let basketEntries = [];  // { mesh, wireLines, basePos, wireBasePos, courseIdx, yBot, yTop, xFront, xBack, width }
+        let foundationMesh = null;
+        let foundationBasePos = null;
+        let visualMeta = { H: 3.4, B: 2.1, wallLenZ: 2.8, baseY: 0.48, padH: 0.14 };
+
+        function clearGroup(grp) {
+            while (grp.children.length > 0) {
+                const obj = grp.children[0];
+                if (obj.geometry) obj.geometry.dispose();
+                if (obj.material) obj.material.dispose();
+                grp.remove(obj);
+            }
+        }
+
+        // Builds double-twisted hexagonal wire mesh grid lines & internal diaphragms for a gabion basket
+        function createHexagonalBasketWireGeometry(w, h, d, xCenter, yCenter, zCenter, batterRad) {
+            const pts = [];
+            const numCellsX = Math.max(4, Math.round(w / 0.16));
+            const numCellsY = Math.max(3, Math.round(h / 0.14));
+            const numCellsZ = Math.max(8, Math.round(d / 0.16));
+
+            const addSeg = (x1, y1, z1, x2, y2, z2) => {
+                // Apply backward batter shear around basket base
+                const dy1 = y1 - (yCenter - h / 2);
+                const dy2 = y2 - (yCenter - h / 2);
+                pts.push(
+                    x1 + dy1 * Math.sin(batterRad), y1, z1,
+                    x2 + dy2 * Math.sin(batterRad), y2, z2
+                );
+            };
+
+            // Front & Back Hexagonal Double-Twisted Mesh Faces
+            [-d / 2, d / 2].forEach(zOff => {
+                // Left/Right side faces
+            });
+            [xCenter - w / 2, xCenter + w / 2].forEach(xFace => {
+                for (let r = 0; r < numCellsY; r++) {
+                    const y0 = yCenter - h / 2 + (r / numCellsY) * h;
+                    const y1 = yCenter - h / 2 + ((r + 1) / numCellsY) * h;
+                    const yMid = 0.5 * (y0 + y1);
+                    for (let c = 0; c < numCellsZ; c++) {
+                        const z0 = zCenter - d / 2 + (c / numCellsZ) * d;
+                        const z1 = zCenter - d / 2 + ((c + 1) / numCellsZ) * d;
+                        const zMid = 0.5 * (z0 + z1);
+                        // Diamond / Hexagonal double-twisted cell outline
+                        addSeg(xFace, y0, zMid, xFace, yMid, z0);
+                        addSeg(xFace, yMid, z0, xFace, y1, zMid);
+                        addSeg(xFace, y1, zMid, xFace, yMid, z1);
+                        addSeg(xFace, yMid, z1, xFace, y0, zMid);
+                    }
+                }
+            });
+
+            // Internal Diaphragm Partitions at 1.0m longitudinal spacing (BS EN 10223-3)
+            const diaphragmZ = [-d * 0.25, 0, d * 0.25];
+            diaphragmZ.forEach(zD => {
+                for (let r = 0; r <= numCellsY; r++) {
+                    const yL = yCenter - h / 2 + (r / numCellsY) * h;
+                    addSeg(xCenter - w / 2, yL, zD, xCenter + w / 2, yL, zD);
+                }
+                for (let c = 0; c <= numCellsX; c++) {
+                    const xL = xCenter - w / 2 + (c / numCellsX) * w;
+                    addSeg(xL, yCenter - h / 2, zD, xL, yCenter + h / 2, zD);
+                }
+            });
+
+            // Heavy Selvedge Edge Perimeter Frame
+            const x0 = xCenter - w / 2, x1 = xCenter + w / 2;
+            const y0 = yCenter - h / 2, y1 = yCenter + h / 2;
+            const z0 = zCenter - d / 2, z1 = zCenter + d / 2;
+            [
+                [x0, y0, z0, x1, y0, z0], [x1, y0, z0, x1, y0, z1], [x1, y0, z1, x0, y0, z1], [x0, y0, z1, x0, y0, z0],
+                [x0, y1, z0, x1, y1, z0], [x1, y1, z0, x1, y1, z1], [x1, y1, z1, x0, y1, z1], [x0, y1, z1, x0, y1, z0],
+                [x0, y0, z0, x0, y1, z0], [x1, y0, z0, x1, y1, z0], [x1, y0, z1, x1, y1, z1], [x0, y0, z1, x0, y1, z1]
+            ].forEach(s => addSeg(s[0], s[1], s[2], s[3], s[4], s[5]));
+
+            const geom = new THREE.BufferGeometry();
+            geom.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+            const cols = new Float32Array((pts.length / 3) * 3);
+            for (let i = 0; i < pts.length / 3; i++) {
+                cols[i * 3] = 0.85;
+                cols[i * 3 + 1] = 0.72;
+                cols[i * 3 + 2] = 0.25;
+            }
+            geom.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+            return geom;
+        }
+
+        function buildSteppedGabionWall() {
+            clearGroup(gabionGroup);
+            clearGroup(wireMeshGroup);
+            clearGroup(soilAndWedgeGroup);
+            clearGroup(forceVectorsGroup);
+            clearGroup(ghostGroup);
+            basketEntries = [];
+
+            const calc = getGabionCalculations();
+            const scale = 0.82;
+            const vH = calc.H * scale;
+            const vB = calc.B * scale;
+            const N = calc.N;
+            const vCourseH = vH / N;
+            const vStepBack = calc.stepBack * scale;
+            const batterRad = (calc.batterDeg * Math.PI) / 180.0;
+            const wallLenZ = 2.8;
+            const baseY = 0.48;
+            const padH = 0.14;
+
+            visualMeta = { H: vH, B: vB, wallLenZ, baseY, padH, batterRad };
+
+            // 1. Subgrade Founding Soil Block
+            const subGeom = new THREE.BoxGeometry(vB * 2.5, baseY, wallLenZ * 1.55, 36, 4, 16);
+            subGeom.translate(0.35, baseY / 2, 0);
+            const subMesh = new THREE.Mesh(subGeom, new THREE.MeshStandardMaterial({
+                color: 0x3b2f24, roughness: 0.92, metalness: 0.04, transparent: true, opacity: 0.82
+            }));
+            subMesh.receiveShadow = true;
+            soilAndWedgeGroup.add(subMesh);
+
+            // 2. Crushed Stone Leveling Foundation Pad (Type 1 Granular Bedding)
+            const padW = vB + 0.30;
+            const padGeom = new THREE.BoxGeometry(padW, padH, wallLenZ * 1.06, 28, 3, 14);
+            padGeom.translate(0, baseY + padH / 2, 0);
+            const pPos = padGeom.attributes.position;
+            const pCols = new Float32Array(pPos.count * 3);
+            for (let i = 0; i < pPos.count; i++) {
+                pCols[i * 3] = 0.35;
+                pCols[i * 3 + 1] = 0.42;
+                pCols[i * 3 + 2] = 0.52;
+            }
+            padGeom.setAttribute('color', new THREE.BufferAttribute(pCols, 3));
+            foundationBasePos = new Float32Array(pPos.array.length);
+            foundationBasePos.set(pPos.array);
+
+            foundationMesh = new THREE.Mesh(padGeom, new THREE.MeshStandardMaterial({
+                vertexColors: true, roughness: 0.9, metalness: 0.05
+            }));
+            foundationMesh.receiveShadow = true;
+            gabionGroup.add(foundationMesh);
+
+            // 3. Stepped Tiers of Double-Twisted Hexagonal Wire Mesh Gabion Baskets
+            const xToeTip = -vB / 2;
+            const wallStartY = baseY + padH;
+            let rearProfilePts = [];
+
+            for (let i = 0; i < N; i++) {
+                const wi = Math.max(0.75, vB - i * vStepBack);
+                const yBot = wallStartY + i * vCourseH;
+                const yTop = yBot + vCourseH;
+                const yMid = 0.5 * (yBot + yTop);
+                const xFrontBase = xToeTip + i * vStepBack + (i * vCourseH) * Math.sin(batterRad);
+                const xCenter = xFrontBase + wi / 2;
+
+                const boxGeom = new THREE.BoxGeometry(wi, vCourseH * 0.985, wallLenZ, 12, 8, 18);
+                // Shear box vertices for backward batter angle
+                const pos = boxGeom.attributes.position;
+                for (let v = 0; v < pos.count; v++) {
+                    const vx = pos.getX(v);
+                    const vy = pos.getY(v);
+                    const vz = pos.getZ(v);
+                    const localDy = vy + vCourseH * 0.4925;
+                    pos.setXYZ(v, xCenter + vx + localDy * Math.sin(batterRad), yMid + vy, vz);
+                }
+                boxGeom.computeVertexNormals();
+
+                const cols = new Float32Array(pos.count * 3);
+                for (let v = 0; v < pos.count; v++) {
+                    cols[v * 3] = 0.72;
+                    cols[v * 3 + 1] = 0.75;
+                    cols[v * 3 + 2] = 0.79;
+                }
+                boxGeom.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+
+                const basePos = new Float32Array(pos.array.length);
+                basePos.set(pos.array);
+
+                const stoneMat = new THREE.MeshStandardMaterial({
+                    map: armourstoneTex,
+                    vertexColors: true,
+                    roughness: 0.88,
+                    metalness: 0.06
+                });
+                const stoneMesh = new THREE.Mesh(boxGeom, stoneMat);
+                stoneMesh.castShadow = true;
+                stoneMesh.receiveShadow = true;
+                gabionGroup.add(stoneMesh);
+
+                // Double-Twisted Hexagonal Wire Mesh Cage & Internal Diaphragms
+                const wireGeom = createHexagonalBasketWireGeometry(wi, vCourseH * 0.99, wallLenZ * 1.003, xCenter, yMid, 0, batterRad);
+                const wireBasePos = new Float32Array(wireGeom.attributes.position.array.length);
+                wireBasePos.set(wireGeom.attributes.position.array);
+                const wireLines = new THREE.LineSegments(wireGeom, new THREE.LineBasicMaterial({
+                    vertexColors: true, transparent: true, opacity: 0.88
+                }));
+                wireMeshGroup.add(wireLines);
+
+                // Undeformed Ghost Reference Wireframe
+                const ghostWire = new THREE.Mesh(boxGeom.clone(), new THREE.MeshBasicMaterial({
+                    color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.08
+                }));
+                ghostGroup.add(ghostWire);
+
+                const xBackBot = xFrontBase + wi;
+                const xBackTop = xBackBot + vCourseH * Math.sin(batterRad);
+                rearProfilePts.push({ xBot: xBackBot, yBot, xTop: xBackTop, yTop });
+
+                basketEntries.push({
+                    mesh: stoneMesh,
+                    wireLines,
+                    basePos,
+                    wireBasePos,
+                    courseIdx: i,
+                    yBot,
+                    yTop,
+                    xFront: xFrontBase,
+                    xBack: xBackBot,
+                    width: wi
+                });
+            }
+
+            wireMeshGroup.visible = state.showMesh;
+            ghostGroup.visible = state.showGhost;
+
+            buildSoilWedgeDrainageAndVectors(rearProfilePts, wallStartY, vH, vB, wallLenZ);
+        }
+
+        function buildSoilWedgeDrainageAndVectors(rearProfilePts, wallStartY, vH, vB, wallLenZ) {
+            const calc = getGabionCalculations();
+            const firstRear = rearProfilePts[0];
+            const lastRear = rearProfilePts[rearProfilePts.length - 1];
+            const xHeelBot = firstRear.xBot;
+            const yCrest = lastRear.yTop;
+
+            // 1. Rear Non-Woven Geotextile Filter Separator Sheet
+            const geoPts = [];
+            rearProfilePts.forEach(p => {
+                geoPts.push(new THREE.Vector3(p.xBot + 0.015, p.yBot, wallLenZ * 0.49));
+                geoPts.push(new THREE.Vector3(p.xTop + 0.015, p.yTop, wallLenZ * 0.49));
+            });
+            const geoLine = new THREE.Line(
+                new THREE.BufferGeometry().setFromPoints(geoPts),
+                new THREE.LineBasicMaterial({ color: 0x38bdf8 })
+            );
+            soilAndWedgeGroup.add(geoLine);
+
+            // 2. Perforated 150mm Rear Drainage Pipe at Heel
+            const drainPipe = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.06, 0.06, wallLenZ * 1.04, 16),
+                new THREE.MeshStandardMaterial({
+                    color: state.isDrained ? 0x10b981 : 0xf43f5e,
+                    emissive: state.isDrained ? 0x059669 : 0xe11d48,
+                    emissiveIntensity: 0.35,
+                    roughness: 0.4
+                })
+            );
+            drainPipe.rotation.x = Math.PI / 2;
+            drainPipe.position.set(xHeelBot + 0.12, wallStartY + 0.07, 0);
+            soilAndWedgeGroup.add(drainPipe);
+
+            // 3. Retained Backfill Soil Block & Rankine Active Failure Wedge (45 + phi'/2)
+            const wedgeAlphaRad = ((45.0 + calc.phiK / 2.0) * Math.PI) / 180.0;
+            const wedgeRunX = Math.min(2.4, vH / Math.tan(wedgeAlphaRad));
+            const topBackX = Math.max(lastRear.xTop + 0.5, xHeelBot + wedgeRunX);
+
+            const soilShape = new THREE.Shape();
+            soilShape.moveTo(xHeelBot + 0.02, wallStartY);
+            rearProfilePts.forEach(p => {
+                soilShape.lineTo(p.xBot + 0.02, p.yBot);
+                soilShape.lineTo(p.xTop + 0.02, p.yTop);
+            });
+            soilShape.lineTo(topBackX, yCrest);
+            soilShape.lineTo(xHeelBot + 0.02, wallStartY);
+            soilShape.closePath();
+
+            const soilGeom = new THREE.ExtrudeGeometry(soilShape, { depth: wallLenZ * 0.98, bevelEnabled: false });
+            soilGeom.translate(0, 0, -(wallLenZ * 0.98) / 2);
+            const soilMesh = new THREE.Mesh(soilGeom, new THREE.MeshStandardMaterial({
+                color: 0x92400e, roughness: 0.92, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false
+            }));
+            soilAndWedgeGroup.add(soilMesh);
+
+            // Rankine Slip Plane Highlight Line
+            const slipLine = new THREE.Line(
+                new THREE.BufferGeometry().setFromPoints([
+                    new THREE.Vector3(xHeelBot + 0.02, wallStartY, wallLenZ * 0.50),
+                    new THREE.Vector3(topBackX, yCrest, wallLenZ * 0.50)
+                ]),
+                new THREE.LineBasicMaterial({ color: 0xf59e0b })
+            );
+            soilAndWedgeGroup.add(slipLine);
+
+            // 4. Deep-Seated Bishop Global Circular Slip Arc (Highlighted in Mode 6)
+            const circleCenter = new THREE.Vector3(-vB * 0.15, wallStartY + vH * 1.15, wallLenZ * 0.51);
+            const circleRadius = vH * 1.38;
+            const arcPts = [];
+            for (let a = 0; a <= 40; a++) {
+                const ang = (-0.78 * Math.PI) + (a / 40) * (0.72 * Math.PI);
+                arcPts.push(new THREE.Vector3(
+                    circleCenter.x + Math.cos(ang) * circleRadius,
+                    circleCenter.y + Math.sin(ang) * circleRadius,
+                    wallLenZ * 0.51
+                ));
+            }
+            const globalSlipArc = new THREE.Line(
+                new THREE.BufferGeometry().setFromPoints(arcPts),
+                new THREE.LineBasicMaterial({
+                    color: state.currentMode === 'global_slope' ? 0xf43f5e : 0x64748b,
+                    transparent: true,
+                    opacity: state.currentMode === 'global_slope' ? 0.95 : 0.35
+                })
+            );
+            soilAndWedgeGroup.add(globalSlipArc);
+
+            // 5. Water Table Overlay if Drainage Blocked (0.55H)
+            if (!state.isDrained) {
+                const hw = 0.55 * vH;
+                const wGeom = new THREE.BoxGeometry(topBackX - xHeelBot, hw, wallLenZ * 0.97);
+                const wMesh = new THREE.Mesh(wGeom, new THREE.MeshBasicMaterial({
+                    color: 0x0ea5e9, transparent: true, opacity: 0.25, depthWrite: false
+                }));
+                wMesh.position.set((xHeelBot + topBackX) / 2, wallStartY + hw / 2, 0);
+                soilAndWedgeGroup.add(wMesh);
+            }
+
+            soilAndWedgeGroup.visible = state.showSoil;
+
+            // 6. Active Earth Pressure Arrows & Surcharge Vectors
+            const arrowMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.35 });
+            const nArrows = 5;
+            for (let i = 0; i < nArrows; i++) {
+                const frac = (i + 0.5) / nArrows;
+                const yPos = yCrest - frac * vH;
+                const xRearAtY = lastRear.xTop + frac * (xHeelBot - lastRear.xTop);
+                const len = 0.22 + frac * 0.65 + (calc.qk / 25.0) * 0.22;
+
+                const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, len, 8), arrowMat);
+                shaft.rotation.z = Math.PI / 2;
+                shaft.position.set(xRearAtY + 0.06 + len / 2, yPos, 0);
+
+                const head = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.10, 10), arrowMat);
+                head.rotation.z = Math.PI / 2;
+                head.position.set(xRearAtY + 0.05, yPos, 0);
+                forceVectorsGroup.add(shaft, head);
+            }
+
+            // Surcharge Vectors on Top of Backfill
+            if (calc.qk > 0) {
+                const surMat = new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xe11d48, emissiveIntensity: 0.32 });
+                for (let j = 0; j < 4; j++) {
+                    const xS = lastRear.xTop + 0.16 + (j / 3) * Math.max(0.4, topBackX - lastRear.xTop - 0.26);
+                    const sShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.32, 8), surMat);
+                    sShaft.position.set(xS, yCrest + 0.24, 0);
+                    const sHead = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.09, 10), surMat);
+                    sHead.rotation.x = Math.PI;
+                    sHead.position.set(xS, yCrest + 0.06, 0);
+                    forceVectorsGroup.add(sShaft, sHead);
+                }
+            }
+
+            forceVectorsGroup.visible = state.showVectors;
+        }
+
+        // =========================================================================
+        // 5. STRESS COLORMAPPER & REAL-TIME 3D KINEMATICS UPDATE
+        // =========================================================================
+        const tmpColor = new THREE.Color();
+        function stressToRGB(ratio, targetArray, idx) {
+            const t = Math.max(0, Math.min(1.25, ratio));
+            if (t < 0.22) {
+                const k = t / 0.22;
+                tmpColor.setRGB(0.11 + k * (0.02 - 0.11), 0.31 + k * (0.71 - 0.31), 0.85 + k * (0.83 - 0.85));
+            } else if (t < 0.46) {
+                const k = (t - 0.22) / 0.24;
+                tmpColor.setRGB(0.02 + k * (0.13 - 0.02), 0.71 + k * (0.77 - 0.71), 0.83 + k * (0.37 - 0.83));
+            } else if (t < 0.72) {
+                const k = (t - 0.46) / 0.26;
+                tmpColor.setRGB(0.13 + k * (0.92 - 0.13), 0.77 + k * (0.70 - 0.77), 0.37 + k * (0.03 - 0.37));
+            } else if (t <= 0.98) {
+                const k = (t - 0.72) / 0.26;
+                tmpColor.setRGB(0.92 + k * (0.96 - 0.92), 0.70 - k * 0.52, 0.03 + k * 0.15);
+            } else {
+                const k = (t - 0.98) / 0.27;
+                tmpColor.setRGB(0.96 + k * 0.02, 0.18 - k * 0.10, 0.18 + k * 0.38);
+            }
+            targetArray[idx] = tmpColor.r;
+            targetArray[idx + 1] = tmpColor.g;
+            targetArray[idx + 2] = tmpColor.b;
+        }
+
+        function updateGabionDeformation() {
+            if (basketEntries.length === 0) return;
+
+            const calc = getGabionCalculations();
+            const util = calc.util; // 0.0 to 1.25
+            const mode = state.currentMode;
+            const postCrit = Math.max(0, (util - 0.90) / 0.35);
+            const postAmp = Math.pow(postCrit, 1.3);
+            const { H, B, wallLenZ, baseY, padH } = visualMeta;
+            const wallStartY = baseY + padH;
+            const xToeTip = -B / 2;
+
+            let slideDx = 0;
+            let settleDy = -0.014 * util;
+            let overturnAngle = 0;
+
+            if (mode === 'base_sliding') {
+                slideDx = -(0.08 * util + 0.42 * postAmp);
+            } else if (mode === 'overturning') {
+                overturnAngle = 0.06 * util + 0.24 * postAmp;
+            } else if (mode === 'toe_bearing') {
+                overturnAngle = 0.04 * util + 0.11 * postAmp;
+                settleDy = -(0.05 * util + 0.22 * postAmp);
+            } else if (mode === 'global_slope') {
+                overturnAngle = 0.05 * util + 0.20 * postAmp;
+                slideDx = -(0.05 * util + 0.28 * postAmp);
+                settleDy = -(0.04 * util + 0.16 * postAmp);
+            }
+
+            // Update Foundation Pad Bearing Stress Heatmap & Toe Settlement
+            if (foundationMesh && foundationBasePos) {
+                const fPos = foundationMesh.geometry.attributes.position;
+                const fCol = foundationMesh.geometry.attributes.color;
+                const arr = fPos.array;
+                const cols = fCol.array;
+
+                for (let i = 0; i < fPos.count; i++) {
+                    const idx = i * 3;
+                    const x0 = foundationBasePos[idx];
+                    const y0 = foundationBasePos[idx + 1];
+                    const z0 = foundationBasePos[idx + 2];
+                    const toeProximity = Math.max(0, 1.0 - (x0 - xToeTip) / (B * 0.72));
+                    const padDy = mode === 'toe_bearing' ? -(0.04 * util + 0.18 * postAmp) * toeProximity : settleDy * 0.5;
+                    arr[idx] = x0;
+                    arr[idx + 1] = y0 + padDy;
+                    arr[idx + 2] = z0;
+
+                    const padStress = (mode === 'toe_bearing' || mode === 'overturning')
+                        ? (1.02 * util + 0.23 * postAmp) * toeProximity
+                        : (0.45 * util) * toeProximity;
+                    stressToRGB(padStress, cols, idx);
+                }
+                fPos.needsUpdate = true;
+                fCol.needsUpdate = true;
+            }
+
+            // Update Stepped Gabion Courses & Double-Twisted Wire Mesh Cages
+            basketEntries.forEach(entry => {
+                const { mesh, wireLines, basePos, wireBasePos, courseIdx, yBot, yTop, xFront, width } = entry;
+                const posAttr = mesh.geometry.attributes.position;
+                const colAttr = mesh.geometry.attributes.color;
+                const arr = posAttr.array;
+                const cols = colAttr.array;
+
+                // Mode 4: Inter-course slip above Course 0
+                const interCourseSlip = (mode === 'inter_course' && courseIdx >= 1)
+                    ? -(0.05 * util + 0.34 * postAmp) * (0.7 + 0.3 * (courseIdx / Math.max(1, calc.N - 1)))
+                    : 0;
+
+                const evalVertex = (x0, y0, z0) => {
+                    const relY = Math.max(0, y0 - wallStartY);
+                    let dx = slideDx + interCourseSlip;
+                    let dy = settleDy;
+
+                    if (overturnAngle > 0) {
+                        const rx = x0 - xToeTip;
+                        const ry = relY;
+                        dx += (rx * Math.cos(overturnAngle) - ry * Math.sin(overturnAngle)) - rx;
+                        dy += (rx * Math.sin(overturnAngle) + ry * Math.cos(overturnAngle)) - ry;
+                    }
+
+                    // Mode 5: Mid-course front-face outward mesh bulging between 1.0m diaphragms
+                    let bulgeStress = 0;
+                    if (mode === 'mesh_bulging' && courseIdx <= 1) {
+                        const localYFrac = (y0 - yBot) / Math.max(0.1, yTop - yBot);
+                        const frontProx = Math.max(0, 1.0 - (x0 - xFront) / (width * 0.45));
+                        // Sinusoidal bulge between internal diaphragms at z = -0.7, 0, +0.7
+                        const cellWave = Math.abs(Math.sin((z0 / (wallLenZ * 0.25)) * Math.PI));
+                        const vertArch = Math.sin(Math.max(0, Math.min(1, localYFrac)) * Math.PI);
+                        const bulgeMag = (0.04 * util + 0.22 * postAmp) * frontProx * vertArch * (0.35 + 0.65 * cellWave);
+                        dx -= bulgeMag;
+                        bulgeStress = (1.00 * util + 0.25 * postAmp) * frontProx * vertArch * (0.4 + 0.6 * cellWave);
+                    }
+
+                    let stressRatio = 0.18 * util;
+                    if (mode === 'base_sliding') {
+                        stressRatio = courseIdx === 0 ? (0.98 * util + 0.25 * postAmp) : (0.35 * util);
+                    } else if (mode === 'overturning' || mode === 'toe_bearing') {
+                        const toeBias = Math.max(0, 1.0 - (x0 - xToeTip) / (B * 0.65));
+                        stressRatio = (1.00 * util + 0.25 * postAmp) * toeBias * (courseIdx <= 1 ? 1.0 : 0.35);
+                    } else if (mode === 'inter_course') {
+                        stressRatio = courseIdx === 1 ? (1.00 * util + 0.25 * postAmp) : (0.30 * util);
+                    } else if (mode === 'mesh_bulging') {
+                        stressRatio = bulgeStress;
+                    } else if (mode === 'global_slope') {
+                        stressRatio = (0.95 * util + 0.25 * postAmp) * (1.0 - relY / (H * 1.3));
+                    }
+
+                    return { dx, dy, stressRatio };
+                };
+
+                for (let i = 0; i < posAttr.count; i++) {
+                    const idx = i * 3;
+                    const res = evalVertex(basePos[idx], basePos[idx + 1], basePos[idx + 2]);
+                    arr[idx] = basePos[idx] + res.dx;
+                    arr[idx + 1] = basePos[idx + 1] + res.dy;
+                    arr[idx + 2] = basePos[idx + 2];
+                    stressToRGB(res.stressRatio, cols, idx);
+                }
+                posAttr.needsUpdate = true;
+                colAttr.needsUpdate = true;
+                mesh.geometry.computeVertexNormals();
+
+                // Update Hexagonal Wire Mesh Cage Vertices & Von Mises Tensile Stress Colors
+                const wPos = wireLines.geometry.attributes.position;
+                const wCol = wireLines.geometry.attributes.color;
+                const wArr = wPos.array;
+                const wCols = wCol.array;
+                for (let j = 0; j < wPos.count; j++) {
+                    const idx = j * 3;
+                    const res = evalVertex(wireBasePos[idx], wireBasePos[idx + 1], wireBasePos[idx + 2]);
+                    wArr[idx] = wireBasePos[idx] + res.dx;
+                    wArr[idx + 1] = wireBasePos[idx + 1] + res.dy;
+                    wArr[idx + 2] = wireBasePos[idx + 2];
+                    if (mode === 'mesh_bulging') {
+                        stressToRGB(res.stressRatio, wCols, idx);
+                    } else {
+                        // Galvanized / Zn-Al metallic wire tint with subtle load highlight
+                        wCols[idx] = 0.82 + 0.14 * util;
+                        wCols[idx + 1] = 0.72 - 0.25 * util;
+                        wCols[idx + 2] = 0.28;
+                    }
+                }
+                wPos.needsUpdate = true;
+                wCol.needsUpdate = true;
+            });
+
+            // Update HUD & Right Verification Dashboard
+            document.getElementById('stress-peak-badge').textContent = calc.peakBadgeStr;
+            document.getElementById('hud-dims').textContent = `${calc.H.toFixed(2)}m / ${calc.B.toFixed(2)}m / ${calc.N} tiers`;
+            document.getElementById('hud-gabion').textContent = `${calc.batterDeg.toFixed(1)}° / ${calc.gammaGab.toFixed(1)} kN/m³`;
+            document.getElementById('hud-soil').textContent = `${calc.KaC1.toFixed(3)} / ${calc.phiK.toFixed(1)}°`;
+            document.getElementById('hud-disp-qmax').textContent = `${calc.crestDispMm.toFixed(1)} mm / ${Math.round(calc.qMaxKPa)} kPa`;
+
+            document.getElementById('strip-course-h').textContent = `${calc.courseH.toFixed(2)} m`;
+            document.getElementById('strip-porosity').textContent = calc.porosity.toFixed(2);
+            document.getElementById('strip-da1c1').textContent = `${(state.loadPercent * calc.da1c1At100).toFixed(1)}%`;
+            document.getElementById('strip-da1c2').textContent = `${(state.loadPercent * calc.da1c2At100).toFixed(1)}%`;
+
+            document.getElementById('ec-val-1').textContent = `${calc.KaC1.toFixed(3)} / ${calc.deltaK.toFixed(1)}°`;
+            document.getElementById('ec-val-2').textContent = `${calc.Wgabion.toFixed(1)} / ${calc.PaTotalChar.toFixed(1)} kN/m`;
+            document.getElementById('ec-val-3').textContent = `${calc.bPrime.toFixed(2)}m / ${calc.activeEccM.toFixed(2)}m`;
+            document.getElementById('ec-val-4').textContent = calc.val4;
+            document.getElementById('ec-val-5').textContent = calc.val5;
+
+            const utilValEl = document.getElementById('ec-val-6');
+            utilValEl.textContent = `${state.loadPercent.toFixed(1)}%`;
+            utilValEl.className = util <= 1.00 ? 'text-sm font-bold text-emerald-400 mt-0.5' : 'text-sm font-bold text-rose-400 mt-0.5';
+
+            document.getElementById('chart-pressure-badge').textContent = state.isDrained ? 'Drained' : 'Water 0.55H';
+            document.getElementById('chart-disp-badge').textContent = `δ = ${calc.crestDispMm.toFixed(1)} mm`;
+
+            const liveCalcEl = document.getElementById('info-live-calc');
+            liveCalcEl.innerHTML = calc.liveHtml;
+
+            const headerBadge = document.getElementById('header-util-badge');
+            const cardBadge = document.getElementById('ec-pass-fail-badge');
+            const hudState = document.getElementById('hud-state');
+
+            if (util <= 1.00) {
+                headerBadge.textContent = `PASS • ${state.loadPercent.toFixed(1)}%`;
+                headerBadge.className = 'text-[11px] font-mono font-bold px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 tabular-nums';
+                cardBadge.textContent = `PASS (${state.loadPercent.toFixed(0)}%)`;
+                cardBadge.className = 'text-[11px] font-mono font-bold px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 tabular-nums';
+                liveCalcEl.className = 'text-[11px] text-emerald-300 leading-relaxed bg-emerald-950/20 p-2 rounded border border-emerald-500/20 tabular-nums';
+                hudState.textContent = util < 0.35 ? 'ELASTIC SERVICE' : 'GEO / STR SAFE';
+                hudState.className = 'text-emerald-400 font-bold';
+            } else {
+                headerBadge.textContent = `FAIL • ${state.loadPercent.toFixed(1)}%`;
+                headerBadge.className = 'text-[11px] font-mono font-bold px-2.5 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/50 tabular-nums';
+                cardBadge.textContent = `FAIL (${state.loadPercent.toFixed(0)}%)`;
+                cardBadge.className = 'text-[11px] font-mono font-bold px-2.5 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/50 tabular-nums';
+                liveCalcEl.className = 'text-[11px] text-rose-300 leading-relaxed bg-rose-950/25 p-2 rounded border border-rose-500/30 tabular-nums';
+                hudState.textContent = 'ULS LIMIT EXCEEDED';
+                hudState.className = 'text-rose-400 font-bold';
+            }
+        }
+
+        // =========================================================================
+        // 6. DUAL 2D HTML5 CANVAS ANALYTICAL CHARTS
+        // =========================================================================
+        const canvasLB = document.getElementById('chart-lateral-base');
+        const ctxLB = canvasLB.getContext('2d');
+        const canvasDA1 = document.getElementById('chart-da1-util');
+        const ctxDA1 = canvasDA1.getContext('2d');
+
+        function drawLateralAndBaseChart() {
+            const rect = canvasLB.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            const w = rect.width - 12;
+            const h = rect.height - 12;
+            if (w <= 0 || h <= 0) return;
+
+            canvasLB.width = w * dpr;
+            canvasLB.height = h * dpr;
+            ctxLB.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctxLB.clearRect(0, 0, w, h);
+
+            const calc = getGabionCalculations();
+            const toeX = w * 0.24;
+            const baseY = h * 0.66;
+            const topY = 12;
+            const baseW = w * 0.36;
+            const wallH = baseY - topY;
+            const cH = wallH / calc.N;
+
+            // Draw Stepped Gabion Wall Cross-Section
+            for (let i = 0; i < calc.N; i++) {
+                const wFrac = Math.max(0.35, 1.0 - (i * calc.stepBack) / calc.B);
+                const cw = baseW * wFrac;
+                const xLeft = toeX + (baseW - cw);
+                const yTopCourse = baseY - (i + 1) * cH;
+
+                ctxLB.fillStyle = '#334155';
+                ctxLB.strokeStyle = '#f59e0b';
+                ctxLB.lineWidth = 1.0;
+                ctxLB.fillRect(xLeft, yTopCourse, cw, cH - 1);
+                ctxLB.strokeRect(xLeft, yTopCourse, cw, cH - 1);
+            }
+
+            // Lateral Earth Pressure Trapezoid along Back Face
+            const utilScale = 0.25 + 0.75 * Math.min(1.2, calc.util);
+            const topPressW = (calc.qk / 25.0) * 18 * utilScale;
+            const botPressW = 16 + 34 * utilScale;
+            const pX0 = toeX + baseW + 3;
+
+            ctxLB.fillStyle = 'rgba(245, 158, 11, 0.24)';
+            ctxLB.strokeStyle = '#f59e0b';
+            ctxLB.lineWidth = 1.4;
+            ctxLB.beginPath();
+            ctxLB.moveTo(pX0, topY);
+            ctxLB.lineTo(pX0 + topPressW, topY);
+            ctxLB.lineTo(pX0 + botPressW, baseY);
+            ctxLB.lineTo(pX0, baseY);
+            ctxLB.closePath();
+            ctxLB.fill();
+            ctxLB.stroke();
+
+            // Hydrostatic Water Triangle if Blocked
+            if (!state.isDrained) {
+                const waterTopY = topY + wallH * 0.45;
+                ctxLB.fillStyle = 'rgba(56, 189, 248, 0.28)';
+                ctxLB.strokeStyle = '#38bdf8';
+                ctxLB.beginPath();
+                ctxLB.moveTo(pX0, waterTopY);
+                ctxLB.lineTo(pX0 + botPressW * 0.72, baseY);
+                ctxLB.lineTo(pX0, baseY);
+                ctxLB.closePath();
+                ctxLB.fill();
+                ctxLB.stroke();
+            }
+
+            // Base Bearing Pressure Trapezoid / Triangle beneath Base Width B
+            const maxBarH = h - baseY - 12;
+            const qScale = Math.max(calc.qRdC2 * 1.35, calc.qMaxKPa * 1.1);
+            const hToe = (calc.qMaxKPa / qScale) * maxBarH;
+            const hHeel = (calc.qMinKPa / qScale) * maxBarH;
+            const bEnd = toeX + baseW * calc.contactRatio;
+
+            ctxLB.fillStyle = state.loadPercent > 100 ? 'rgba(244, 63, 94, 0.24)' : 'rgba(16, 185, 129, 0.24)';
+            ctxLB.strokeStyle = state.loadPercent > 100 ? '#f43f5e' : '#10b981';
+            ctxLB.lineWidth = 1.5;
+            ctxLB.beginPath();
+            ctxLB.moveTo(toeX, baseY + 2);
+            ctxLB.lineTo(toeX, baseY + 2 + hToe);
+            ctxLB.lineTo(bEnd, baseY + 2 + hHeel);
+            ctxLB.lineTo(bEnd, baseY + 2);
+            ctxLB.closePath();
+            ctxLB.fill();
+            ctxLB.stroke();
+
+            ctxLB.fillStyle = '#94a3b8';
+            ctxLB.font = '8px "JetBrains Mono", monospace';
+            ctxLB.fillText(`q_toe=${Math.round(calc.qMaxKPa)} kPa`, 6, h - 3);
+        }
+
+        function drawDA1UtilizationChart() {
+            const rect = canvasDA1.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            const w = rect.width - 12;
+            const h = rect.height - 12;
+            if (w <= 0 || h <= 0) return;
+
+            canvasDA1.width = w * dpr;
+            canvasDA1.height = h * dpr;
+            ctxDA1.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctxDA1.clearRect(0, 0, w, h);
+
+            const calc = getGabionCalculations();
+            const padL = 30, padR = 10, padT = 10, padB = 18;
+            const plotW = w - padL - padR;
+            const plotH = h - padT - padB;
+
+            ctxDA1.strokeStyle = 'rgba(51, 65, 85, 0.45)';
+            ctxDA1.lineWidth = 1;
+            for (let i = 0; i <= 4; i++) {
+                const y = padT + (plotH * i) / 4;
+                ctxDA1.beginPath();
+                ctxDA1.moveTo(padL, y);
+                ctxDA1.lineTo(padL + plotW, y);
+                ctxDA1.stroke();
+            }
+
+            ctxDA1.strokeStyle = '#64748b';
+            ctxDA1.lineWidth = 1.2;
+            ctxDA1.beginPath();
+            ctxDA1.moveTo(padL, padT);
+            ctxDA1.lineTo(padL, padT + plotH);
+            ctxDA1.lineTo(padL + plotW, padT + plotH);
+            ctxDA1.stroke();
+
+            ctxDA1.fillStyle = '#94a3b8';
+            ctxDA1.font = '8px "JetBrains Mono", monospace';
+            ctxDA1.fillText('125%', 2, padT + 5);
+            ctxDA1.fillText('100%', 2, padT + plotH * 0.20 + 3);
+            ctxDA1.fillText('0%', 12, padT + plotH + 3);
+            ctxDA1.fillText('Load / Surcharge Ratio →', padL + plotW * 0.14, h - 4);
+
+            // 100% ULS Limit Dashed Line
+            const yLimit = padT + plotH * (1 - 100.0 / 125.0);
+            ctxDA1.save();
+            ctxDA1.setLineDash([3, 3]);
+            ctxDA1.strokeStyle = 'rgba(244, 63, 94, 0.65)';
+            ctxDA1.beginPath();
+            ctxDA1.moveTo(padL, yLimit);
+            ctxDA1.lineTo(padL + plotW, yLimit);
+            ctxDA1.stroke();
+            ctxDA1.restore();
+
+            // Plot DA1-C1 (Amber) and DA1-C2 (Sky Blue) Utilization Curves
+            const plotCurve = (mult, strokeColor) => {
+                ctxDA1.strokeStyle = strokeColor;
+                ctxDA1.lineWidth = 2.0;
+                ctxDA1.beginPath();
+                for (let s = 0; s <= 40; s++) {
+                    const t = s / 40;
+                    const loadPct = t * 125.0;
+                    const uVal = Math.min(125.0, loadPct * mult);
+                    const px = padL + t * plotW;
+                    const py = padT + plotH * (1 - uVal / 125.0);
+                    if (s === 0) ctxDA1.moveTo(px, py);
+                    else ctxDA1.lineTo(px, py);
+                }
+                ctxDA1.stroke();
+            };
+
+            plotCurve(calc.da1c1At100, '#f59e0b');
+            plotCurve(calc.da1c2At100, '#38bdf8');
+
+            // Active State Marker
+            const tCur = state.loadPercent / 125.0;
+            const govMult = Math.max(calc.da1c1At100, calc.da1c2At100);
+            const curU = Math.min(125.0, state.loadPercent * govMult);
+            const mx = padL + tCur * plotW;
+            const my = padT + plotH * (1 - curU / 125.0);
+
+            ctxDA1.fillStyle = '#ffffff';
+            ctxDA1.strokeStyle = state.loadPercent > 100 ? '#f43f5e' : '#38bdf8';
+            ctxDA1.lineWidth = 2;
+            ctxDA1.beginPath();
+            ctxDA1.arc(mx, my, 4.0, 0, Math.PI * 2);
+            ctxDA1.fill();
+            ctxDA1.stroke();
+        }
+
+        // =========================================================================
+        // 7. CAMERA PRESETS & UI EVENT BINDINGS
+        // =========================================================================
+        const CAMERA_PRESETS = {
+            isometric: { pos: new THREE.Vector3(5.4, 3.6, 5.8),   target: new THREE.Vector3(0.2, 1.8, 0) },
+            section:   { pos: new THREE.Vector3(0.25, 1.9, 6.8),  target: new THREE.Vector3(0.25, 1.8, 0) },
+            front:     { pos: new THREE.Vector3(-6.8, 2.3, 0.0),  target: new THREE.Vector3(0.2, 1.8, 0) },
+            plan:      { pos: new THREE.Vector3(0.25, 7.6, 0.01), target: new THREE.Vector3(0.25, 1.6, 0) }
+        };
+
+        let cameraTransition = null;
+
+        function setCameraPreset(camName) {
+            const preset = CAMERA_PRESETS[camName];
+            if (!preset) return;
+            state.activeCam = camName;
+            document.querySelectorAll('.cam-btn').forEach(btn => {
+                const active = btn.dataset.cam === camName;
+                btn.className = active
+                    ? 'cam-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40 transition'
+                    : 'cam-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition';
+            });
+            cameraTransition = {
+                startPos: camera.position.clone(),
+                endPos: preset.pos.clone(),
+                startTarget: controls.target.clone(),
+                endTarget: preset.target.clone(),
+                progress: 0
+            };
+        }
+
+        function syncModeInfoCard() {
+            const modeObj = GABION_FAILURE_MODES[state.currentMode];
+            document.getElementById('info-clause').innerHTML = modeObj.clause;
+            document.getElementById('info-title').innerHTML = modeObj.title;
+            const ductEl = document.getElementById('info-ductility');
+            ductEl.innerHTML = modeObj.ductility;
+            ductEl.className = `text-[10px] font-mono font-semibold ${modeObj.ductilityColor}`;
+            document.getElementById('info-equation').innerHTML = modeObj.equation;
+            document.getElementById('info-eq-vars').innerHTML = modeObj.eqVars;
+            document.getElementById('info-desc').innerHTML = modeObj.desc;
+            document.getElementById('info-mitigation').innerHTML = modeObj.mitigation;
+            document.getElementById('slider-action-label').innerHTML = modeObj.sliderLabel;
+
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                const active = btn.dataset.mode === state.currentMode;
+                btn.className = active
+                    ? 'mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-sky-500/50 bg-sky-500/15 text-sky-300 shadow-sm'
+                    : 'mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-[#1e293b] bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white';
+            });
+        }
+
+        function readInputsAndRebuild() {
+            const hVal = parseFloat(document.getElementById('input-h').value);
+            const bVal = parseFloat(document.getElementById('input-b').value);
+            const cVal = parseInt(document.getElementById('input-courses').value, 10);
+            const batVal = parseFloat(document.getElementById('input-batter').value);
+            const gamVal = parseFloat(document.getElementById('input-gamma-gab').value);
+            const phiVal = parseFloat(document.getElementById('input-phi').value);
+            const qVal = parseFloat(document.getElementById('input-qk').value);
+
+            if (!Number.isNaN(hVal)) state.H = Math.max(2.0, Math.min(6.0, hVal));
+            if (!Number.isNaN(bVal)) state.B = Math.max(1.2, Math.min(4.0, bVal));
+            if (!Number.isNaN(cVal)) state.courses = Math.max(2, Math.min(6, cVal));
+            if (!Number.isNaN(batVal)) state.batterDeg = Math.max(0, Math.min(6, batVal));
+            if (!Number.isNaN(gamVal)) state.gammaGabion = Math.max(16.5, Math.min(19.5, gamVal));
+            if (!Number.isNaN(phiVal)) state.phiK = Math.max(26, Math.min(38, phiVal));
+            if (!Number.isNaN(qVal)) state.qk = Math.max(0, Math.min(25, qVal));
+
+            state.meshDia = document.getElementById('input-mesh-spec').value;
+
+            buildSteppedGabionWall();
+            updateGabionDeformation();
+            drawLateralAndBaseChart();
+            drawDA1UtilizationChart();
+        }
+
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.currentMode = btn.dataset.mode;
+                syncModeInfoCard();
+                readInputsAndRebuild();
+            });
+        });
+
+        document.querySelectorAll('.cam-btn').forEach(btn => {
+            btn.addEventListener('click', () => setCameraPreset(btn.dataset.cam));
+        });
+
+        ['input-h', 'input-b', 'input-courses', 'input-batter', 'input-gamma-gab', 'input-phi', 'input-qk', 'input-mesh-spec'].forEach(id => {
+            document.getElementById(id).addEventListener('input', readInputsAndRebuild);
+            document.getElementById(id).addEventListener('change', readInputsAndRebuild);
+        });
+
+        document.getElementById('toggle-drainage').addEventListener('click', (e) => {
+            state.isDrained = !state.isDrained;
+            e.currentTarget.textContent = state.isDrained ? 'Drainage: FREE-DRAINING' : 'Drainage: BLOCKED (0.55H)';
+            e.currentTarget.className = state.isDrained
+                ? 'px-2.5 py-0.5 rounded text-[11px] font-mono font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 transition'
+                : 'px-2.5 py-0.5 rounded text-[11px] font-mono font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40 transition';
+            readInputsAndRebuild();
+        });
+
+        document.getElementById('toggle-mesh').addEventListener('click', (e) => {
+            state.showMesh = !state.showMesh;
+            wireMeshGroup.visible = state.showMesh;
+            e.currentTarget.className = state.showMesh
+                ? 'px-2 py-1 rounded-lg text-xs font-medium bg-slate-800 text-amber-300 border border-amber-500/40 transition flex items-center gap-1'
+                : 'px-2 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 border border-transparent transition flex items-center gap-1';
+        });
+
+        document.getElementById('toggle-soil').addEventListener('click', (e) => {
+            state.showSoil = !state.showSoil;
+            soilAndWedgeGroup.visible = state.showSoil;
+            e.currentTarget.className = state.showSoil
+                ? 'px-2 py-1 rounded-lg text-xs font-medium bg-slate-800 text-emerald-300 border border-emerald-500/40 transition flex items-center gap-1'
+                : 'px-2 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 border border-transparent transition flex items-center gap-1';
+        });
+
+        document.getElementById('toggle-vectors').addEventListener('click', (e) => {
+            state.showVectors = !state.showVectors;
+            forceVectorsGroup.visible = state.showVectors;
+            e.currentTarget.className = state.showVectors
+                ? 'px-2 py-1 rounded-lg text-xs font-medium bg-slate-800 text-sky-300 border border-sky-500/40 transition'
+                : 'px-2 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 border border-transparent transition';
+        });
+
+        document.getElementById('toggle-ghost').addEventListener('click', (e) => {
+            state.showGhost = !state.showGhost;
+            ghostGroup.visible = state.showGhost;
+            e.currentTarget.className = state.showGhost
+                ? 'px-2 py-1 rounded-lg text-xs font-medium bg-slate-800 text-slate-200 border border-slate-600/60 transition'
+                : 'px-2 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 border border-transparent transition';
+        });
+
+        const btnPlayPause = document.getElementById('btn-play-pause');
+        const iconPlay = document.getElementById('icon-play');
+        const iconPause = document.getElementById('icon-pause');
+        const playPauseLabel = document.getElementById('play-pause-label');
+
+        function setPlayingState(playing) {
+            state.isPlaying = playing;
+            iconPause.classList.toggle('hidden', !playing);
+            iconPlay.classList.toggle('hidden', playing);
+            playPauseLabel.textContent = playing ? 'Pause' : 'Play';
+        }
+
+        btnPlayPause.addEventListener('click', () => {
+            if (!state.isPlaying && state.loadPercent >= 125) state.loadPercent = 0;
+            setPlayingState(!state.isPlaying);
+        });
+
+        const loadSlider = document.getElementById('load-slider');
+        const loadValueEl = document.getElementById('load-value');
+
+        document.getElementById('btn-reset').addEventListener('click', () => {
+            state.loadPercent = 0;
+            loadSlider.value = 0;
+            loadValueEl.textContent = '0.0%';
+            updateGabionDeformation();
+            drawLateralAndBaseChart();
+            drawDA1UtilizationChart();
+        });
+
+        const speeds = [1.0, 1.5, 2.0, 0.5];
+        let speedIdx = 0;
+        const btnSpeed = document.getElementById('btn-speed');
+        btnSpeed.addEventListener('click', () => {
+            speedIdx = (speedIdx + 1) % speeds.length;
+            state.speedMultiplier = speeds[speedIdx];
+            btnSpeed.textContent = `${state.speedMultiplier.toFixed(1)}×`;
+        });
+
+        loadSlider.addEventListener('input', (e) => {
+            setPlayingState(false);
+            state.loadPercent = parseFloat(e.target.value);
+            loadValueEl.textContent = `${state.loadPercent.toFixed(1)}%`;
+            updateGabionDeformation();
+            drawLateralAndBaseChart();
+            drawDA1UtilizationChart();
+        });
+
+        function handleResize() {
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            if (width > 0 && height > 0) {
+                camera.aspect = width / height;
+                camera.updateProjectionMatrix();
+                renderer.setSize(width, height);
+            }
+            drawLateralAndBaseChart();
+            drawDA1UtilizationChart();
+        }
+        window.addEventListener('resize', handleResize);
+
+        // =========================================================================
+        // 8. MAIN 60FPS ANIMATION LOOP
+        // =========================================================================
+        let lastFrameTime = performance.now();
+        let pauseHoldTimer = 0;
+
+        function animate(now) {
+            requestAnimationFrame(animate);
+            const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+            lastFrameTime = now;
+
+            if (cameraTransition) {
+                cameraTransition.progress += dt * 2.6;
+                const t = Math.min(1, cameraTransition.progress);
+                const ease = 1 - Math.pow(1 - t, 3);
+                camera.position.lerpVectors(cameraTransition.startPos, cameraTransition.endPos, ease);
+                controls.target.lerpVectors(cameraTransition.startTarget, cameraTransition.endTarget, ease);
+                if (t >= 1) cameraTransition = null;
+            }
+
+            if (state.isPlaying) {
+                if (state.loadPercent < 125) {
+                    const baseSpeed = state.loadPercent > 88 ? 14.0 : 24.0;
+                    state.loadPercent = Math.min(125, state.loadPercent + baseSpeed * state.speedMultiplier * dt);
+                    loadSlider.value = state.loadPercent;
+                    loadValueEl.textContent = `${state.loadPercent.toFixed(1)}%`;
+                    updateGabionDeformation();
+                    drawLateralAndBaseChart();
+                    drawDA1UtilizationChart();
+                    pauseHoldTimer = 0;
+                } else {
+                    pauseHoldTimer += dt;
+                    if (pauseHoldTimer > 1.5) {
+                        state.loadPercent = 0;
+                        pauseHoldTimer = 0;
+                    }
+                }
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        window.onload = function () {
+            syncModeInfoCard();
+            readInputsAndRebuild();
+            handleResize();
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html>
