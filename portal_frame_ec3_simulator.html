@@ -1,0 +1,2487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BS EN 1993-1-1 &middot; Steel Portal Frame Failure Mechanisms Simulator</title>
+    <style>
+        :root {
+            --bg-app: #0b1120;
+            --bg-panel: #111827;
+            --bg-card: #0f172a;
+            --border-subtle: #1e293b;
+            --border-strong: #334155;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent-cyan: #38bdf8;
+            --accent-amber: #f59e0b;
+            --accent-emerald: #10b981;
+            --accent-rose: #f43f5e;
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+            --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-app);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            line-height: 1.4;
+        }
+
+        /* Header Bar */
+        header {
+            background: rgba(17, 24, 39, 0.96);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 10px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            position: sticky;
+            top: 0;
+            z-index: 30;
+        }
+
+        .header-top {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            background: rgba(56, 189, 248, 0.14);
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .brand-title-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .brand-title-row h1 {
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            color: #f8fafc;
+        }
+
+        .code-pill {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            padding: 2px 7px;
+            border-radius: 5px;
+            background: rgba(56, 189, 248, 0.14);
+            color: var(--accent-cyan);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+        }
+
+        .status-badge {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 9px;
+            border-radius: 5px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .status-pass {
+            background: rgba(16, 185, 129, 0.16);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.45);
+        }
+
+        .status-fail {
+            background: rgba(244, 63, 94, 0.20);
+            color: #fb7185;
+            border: 1px solid rgba(244, 63, 94, 0.50);
+        }
+
+        .brand-sub {
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        .preset-group {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .preset-label {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            margin-right: 2px;
+        }
+
+        /* Failure Mode Tabs */
+        .mode-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding-top: 8px;
+            border-top: 1px solid var(--border-subtle);
+        }
+
+        .mode-btn {
+            background: rgba(30, 41, 59, 0.65);
+            color: #cbd5e1;
+            border: 1px solid var(--border-subtle);
+            border-radius: 7px;
+            padding: 5px 10px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .mode-btn:hover {
+            background: #1e293b;
+            color: #ffffff;
+        }
+
+        .mode-btn.active {
+            background: rgba(56, 189, 248, 0.16);
+            color: var(--accent-cyan);
+            border-color: rgba(56, 189, 248, 0.55);
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.12);
+        }
+
+        /* Main Workspace Grid */
+        .workspace {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1.35fr 1fr;
+            min-height: calc(100vh - 96px);
+        }
+
+        @media (max-width: 1080px) {
+            .workspace {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Left 3D Viewport Section */
+        .viewport-section {
+            position: relative;
+            background: radial-gradient(circle at 50% 42%, #0f1b33 0%, #070b14 82%);
+            border-right: 1px solid var(--border-subtle);
+            display: flex;
+            flex-direction: column;
+            min-height: 540px;
+        }
+
+        .hud-top {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            right: 12px;
+            z-index: 15;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 8px;
+            pointer-events: none;
+        }
+
+        .hud-bar {
+            pointer-events: auto;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 4px;
+            background: rgba(17, 24, 39, 0.88);
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            padding: 4px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+        }
+
+        .hud-tag {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            padding: 0 6px;
+        }
+
+        .pill-btn {
+            background: transparent;
+            color: #cbd5e1;
+            border: 1px solid transparent;
+            border-radius: 7px;
+            padding: 4px 8px;
+            font-size: 11px;
+            font-weight: 500;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.12s ease;
+        }
+
+        .pill-btn:hover {
+            background: #1e293b;
+            color: #fff;
+        }
+
+        .pill-btn.active-cyan {
+            background: rgba(56, 189, 248, 0.18);
+            color: var(--accent-cyan);
+            border-color: rgba(56, 189, 248, 0.45);
+        }
+
+        .pill-btn.active-rose {
+            background: rgba(244, 63, 94, 0.18);
+            color: #fda4af;
+            border-color: rgba(244, 63, 94, 0.45);
+        }
+
+        .pill-btn.active-amber {
+            background: rgba(245, 158, 11, 0.18);
+            color: #fcd34d;
+            border-color: rgba(245, 158, 11, 0.45);
+        }
+
+        .pill-btn.active-emerald {
+            background: rgba(16, 185, 129, 0.18);
+            color: #6ee7b7;
+            border-color: rgba(16, 185, 129, 0.45);
+        }
+
+        .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        #viewport-wrap {
+            flex: 1;
+            width: 100%;
+            height: 100%;
+            position: relative;
+            cursor: grab;
+            touch-action: none;
+        }
+
+        #viewport-wrap:active {
+            cursor: grabbing;
+        }
+
+        #canvas-3d {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Bottom-Left Von Mises Legend */
+        .legend-box {
+            position: absolute;
+            bottom: 66px;
+            left: 12px;
+            z-index: 15;
+            background: rgba(17, 24, 39, 0.90);
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            padding: 8px 10px;
+            pointer-events: none;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+        }
+
+        .legend-head {
+            display: flex;
+            justify-content: space-between;
+            gap: 14px;
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: #cbd5e1;
+            margin-bottom: 5px;
+        }
+
+        .legend-bar {
+            width: 185px;
+            height: 8px;
+            border-radius: 99px;
+            background: linear-gradient(90deg, #1d4ed8 0%, #06b6d4 24%, #22c55e 48%, #eab308 72%, #ef4444 90%, #ec4899 100%);
+        }
+
+        .legend-ticks {
+            display: flex;
+            justify-content: space-between;
+            font-family: var(--font-mono);
+            font-size: 9px;
+            color: var(--text-secondary);
+            margin-top: 3px;
+        }
+
+        /* Bottom-Right Telemetry HUD */
+        .telemetry-box {
+            position: absolute;
+            bottom: 66px;
+            right: 12px;
+            z-index: 15;
+            background: rgba(17, 24, 39, 0.90);
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            padding: 8px 11px;
+            pointer-events: none;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            font-variant-numeric: tabular-nums;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+        }
+
+        @media (max-width: 640px) {
+            .telemetry-box {
+                display: none;
+            }
+        }
+
+        .tel-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 14px;
+        }
+
+        .tel-label {
+            color: var(--text-secondary);
+        }
+
+        /* Bottom Playback & Load Scrubber Bar */
+        .playback-bar {
+            background: rgba(17, 24, 39, 0.96);
+            border-top: 1px solid var(--border-subtle);
+            padding: 9px 14px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+            z-index: 20;
+        }
+
+        .btn-primary {
+            background: var(--accent-cyan);
+            color: #09101f;
+            border: none;
+            border-radius: 7px;
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: background 0.15s ease;
+        }
+
+        .btn-primary:hover {
+            background: #7dd3fc;
+        }
+
+        .btn-secondary {
+            background: #1e293b;
+            color: #e2e8f0;
+            border: 1px solid var(--border-strong);
+            border-radius: 7px;
+            padding: 6px 10px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+
+        .btn-secondary:hover {
+            background: #334155;
+        }
+
+        .slider-group {
+            flex: 1;
+            min-width: 210px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .slider-label {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: #cbd5e1;
+            white-space: nowrap;
+        }
+
+        input[type=range] {
+            -webkit-appearance: none;
+            appearance: none;
+            flex: 1;
+            height: 6px;
+            background: #1e293b;
+            border-radius: 99px;
+            border: 1px solid var(--border-strong);
+            cursor: pointer;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--accent-cyan);
+            border: 2px solid #0b1120;
+            box-shadow: 0 0 8px rgba(56, 189, 248, 0.7);
+        }
+
+        .slider-val {
+            font-family: var(--font-mono);
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--accent-cyan);
+            width: 52px;
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Right Engineering Dashboard */
+        .dashboard-section {
+            background-color: var(--bg-app);
+            background-image:
+                linear-gradient(to right, rgba(30, 41, 59, 0.32) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(30, 41, 59, 0.32) 1px, transparent 1px);
+            background-size: 20px 20px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            overflow-y: auto;
+            max-height: calc(100vh - 96px);
+        }
+
+        @media (max-width: 1080px) {
+            .dashboard-section {
+                max-height: none;
+            }
+        }
+
+        .card {
+            background: rgba(17, 24, 39, 0.95);
+            border: 1px solid var(--border-subtle);
+            border-radius: 11px;
+            padding: 12px 14px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+        }
+
+        .card-header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .card-title-mono {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #cbd5e1;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .grid-4 {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        @media (max-width: 540px) {
+            .grid-4, .grid-3, .grid-2 {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        .field-label {
+            display: block;
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: var(--text-secondary);
+            margin-bottom: 3px;
+        }
+
+        select, input[type=number] {
+            width: 100%;
+            background: #090e1a;
+            border: 1px solid var(--border-strong);
+            border-radius: 6px;
+            padding: 5px 7px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: #f1f5f9;
+            outline: none;
+        }
+
+        select:focus, input[type=number]:focus {
+            border-color: var(--accent-cyan);
+        }
+
+        .kpi-box {
+            background: #090e1a;
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            padding: 8px 9px;
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .kpi-name {
+            font-size: 10px;
+            color: var(--text-secondary);
+        }
+
+        .kpi-val {
+            font-size: 13px;
+            font-weight: 700;
+            margin-top: 2px;
+        }
+
+        .chart-box {
+            background: #090e1a;
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            padding: 6px;
+            height: 142px;
+            position: relative;
+        }
+
+        .chart-box canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .chart-legend {
+            display: flex;
+            justify-content: space-between;
+            font-family: var(--font-mono);
+            font-size: 9px;
+            color: var(--text-secondary);
+            margin-top: 6px;
+        }
+
+        .formula-panel {
+            background: #090e1a;
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            padding: 10px;
+            font-family: var(--font-mono);
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .eq-box {
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid #1e293b;
+            border-radius: 6px;
+            padding: 7px 9px;
+            font-size: 12px;
+            color: var(--accent-cyan);
+            font-weight: 600;
+        }
+
+        .live-sub-box {
+            border-radius: 6px;
+            padding: 7px 9px;
+            font-size: 11px;
+            line-height: 1.45;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .live-sub-pass {
+            background: rgba(16, 185, 129, 0.10);
+            border: 1px solid rgba(16, 185, 129, 0.28);
+            color: #6ee7b7;
+        }
+
+        .live-sub-fail {
+            background: rgba(244, 63, 94, 0.12);
+            border: 1px solid rgba(244, 63, 94, 0.35);
+            color: #fda4af;
+        }
+
+        .guide-card-risk {
+            background: rgba(244, 63, 94, 0.08);
+            border: 1px solid rgba(244, 63, 94, 0.26);
+            border-radius: 8px;
+            padding: 10px;
+        }
+
+        .guide-card-safe {
+            background: rgba(16, 185, 129, 0.08);
+            border: 1px solid rgba(16, 185, 129, 0.26);
+            border-radius: 8px;
+            padding: 10px;
+        }
+
+        .guide-heading {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .guide-text {
+            font-size: 12px;
+            color: #cbd5e1;
+            line-height: 1.48;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top Engineering Header Bar -->
+    <header>
+        <div class="header-top">
+            <div class="brand">
+                <div class="brand-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                        <path d="M4 20V9L12 4L20 9V20" stroke="#38bdf8" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M4 11L7.5 8.8M20 11L16.5 8.8" stroke="#94a3b8" stroke-width="1.6"/>
+                        <circle cx="20" cy="9.2" r="2.2" fill="#f43f5e"/>
+                        <circle cx="13.4" cy="4.9" r="2.2" fill="#f43f5e"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="brand-title-row">
+                        <h1>BS EN 1993-1-1 &middot; Steel Portal Frame Failure Mechanisms Simulator</h1>
+                        <span class="code-pill">EC3-1-1 &bull; EC3-1-8 &bull; UK NA &bull; SCI P399</span>
+                        <span id="header-util-badge" class="status-badge status-pass">PASS &bull; 0.0%</span>
+                    </div>
+                    <p class="brand-sub">Eurocode 3 &amp; UK National Annex &mdash; Combined Plastic Hinges, Global Sway Buckling, Out-of-Plane LTB, Haunch/Apex Joints, Snap-Through &amp; Base Uplift</p>
+                </div>
+            </div>
+
+            <!-- Quick Load Ratio Presets -->
+            <div class="preset-group">
+                <span class="preset-label">Load Ratio:</span>
+                <button class="btn-secondary load-preset-btn" data-val="0" style="padding:4px 8px;font-family:var(--font-mono);font-size:11px;">0%</button>
+                <button class="btn-secondary load-preset-btn" data-val="55" style="padding:4px 8px;font-family:var(--font-mono);font-size:11px;">55%</button>
+                <button class="btn-secondary load-preset-btn" data-val="88" style="padding:4px 8px;font-family:var(--font-mono);font-size:11px;color:#fcd34d;">88%</button>
+                <button class="btn-secondary load-preset-btn" data-val="100" style="padding:4px 8px;font-family:var(--font-mono);font-size:11px;color:#38bdf8;">100%</button>
+                <button class="btn-secondary load-preset-btn" data-val="122" style="padding:4px 8px;font-family:var(--font-mono);font-size:11px;color:#fb7185;">122%</button>
+            </div>
+        </div>
+
+        <!-- Six Selectable EC3 Failure Mechanism Tabs -->
+        <nav class="mode-tabs" id="mode-tabs" aria-label="EC3 Portal Frame Failure Mechanisms">
+            <button class="mode-btn active" data-mode="plastic_hinge">1. Combined Plastic Hinge Mechanism</button>
+            <button class="mode-btn" data-mode="sway_buckling">2. Global In-Plane Sway Buckling</button>
+            <button class="mode-btn" data-mode="ltb_buckling">3. Out-of-Plane Rafter/Column LTB</button>
+            <button class="mode-btn" data-mode="haunch_connection">4. Eaves Haunch &amp; Apex Connection Failure</button>
+            <button class="mode-btn" data-mode="snap_through">5. Shallow-Pitch Roof Snap-Through</button>
+            <button class="mode-btn" data-mode="base_uplift">6. Column Base &amp; Foundation Uplift/Hinge</button>
+        </nav>
+    </header>
+
+    <!-- Main Split Workspace -->
+    <main class="workspace">
+
+        <!-- Left 3D Interactive Canvas Viewport -->
+        <section class="viewport-section">
+
+            <!-- Top Camera Presets & 3D Visibility Toggles -->
+            <div class="hud-top">
+                <div class="hud-bar">
+                    <span class="hud-tag">Camera:</span>
+                    <button class="pill-btn cam-btn active-cyan" data-cam="isometric">3D Isometric</button>
+                    <button class="pill-btn cam-btn" data-cam="elevation">Front Elevation</button>
+                    <button class="pill-btn cam-btn" data-cam="haunch">Eaves Haunch Zoom</button>
+                    <button class="pill-btn cam-btn" data-cam="plan">Top Roof Plan</button>
+                </div>
+
+                <div class="hud-bar">
+                    <button class="pill-btn active-emerald" id="toggle-stress" title="Toggle Von Mises Stress Heatmap">
+                        <span class="dot" style="background:#34d399;"></span> Stress Heatmap
+                    </button>
+                    <button class="pill-btn active-rose" id="toggle-hinges" title="Toggle Plastic Hinge Yield Spheres">
+                        <span class="dot" style="background:#f43f5e;"></span> Plastic Hinges
+                    </button>
+                    <button class="pill-btn active-amber" id="toggle-flybraces" title="Toggle Torsional Fly-Braces">
+                        <span class="dot" style="background:#f59e0b;"></span> Fly-Braces
+                    </button>
+                    <button class="pill-btn active-cyan" id="toggle-purlins" title="Toggle Cold-Formed Z-Purlins & Side Rails">
+                        Purlins/Rails
+                    </button>
+                    <button class="pill-btn active-amber" id="toggle-loads" title="Toggle 3D Gravity & Wind Load Vectors">
+                        Load Arrows
+                    </button>
+                    <button class="pill-btn active-cyan" id="toggle-ghost" title="Toggle Undeformed Wireframe Ghost Outline">
+                        Ghost Outline
+                    </button>
+                </div>
+            </div>
+
+            <!-- Pure HTML5 3D Canvas Container -->
+            <div id="viewport-wrap">
+                <canvas id="canvas-3d"></canvas>
+            </div>
+
+            <!-- Von Mises Stress Heatmap Legend -->
+            <div class="legend-box">
+                <div class="legend-head">
+                    <span>Von Mises Stress &sigma;<sub>vM</sub></span>
+                    <span id="stress-peak-badge" style="color:var(--accent-cyan);font-weight:700;">0.0 MPa</span>
+                </div>
+                <div class="legend-bar"></div>
+                <div class="legend-ticks">
+                    <span>0</span>
+                    <span>0.5 f<sub>y</sub></span>
+                    <span>1.0 f<sub>y</sub></span>
+                    <span>f<sub>u</sub></span>
+                </div>
+            </div>
+
+            <!-- Real-Time Portal Frame Telemetry HUD -->
+            <div class="telemetry-box">
+                <div class="tel-row">
+                    <span class="tel-label">Span L / Eaves h / Pitch &theta;:</span>
+                    <span id="hud-dims" style="color:#f8fafc;font-weight:600;">24.0m / 7.5m / 6.0&deg;</span>
+                </div>
+                <div class="tel-row">
+                    <span class="tel-label">Active Combo / Line Loads:</span>
+                    <span id="hud-loads" style="color:var(--accent-cyan);font-weight:600;">Dead+Imposed | w=8.2 kN/m</span>
+                </div>
+                <div class="tel-row">
+                    <span class="tel-label">&alpha;<sub>cr</sub> (Horne) / &alpha;<sub>p</sub> / &alpha;<sub>MR</sub>:</span>
+                    <span id="hud-factors" style="color:var(--accent-amber);font-weight:600;">6.42 / 1.32 / 1.10</span>
+                </div>
+                <div class="tel-row">
+                    <span class="tel-label">Eaves &delta;<sub>h</sub> / Apex &delta;<sub>v</sub>:</span>
+                    <span id="hud-disp" style="color:#34d399;font-weight:600;">0.0 mm / 0.0 mm</span>
+                </div>
+                <div class="tel-row" style="padding-top:3px;border-top:1px solid #1e293b;">
+                    <span class="tel-label">BS EN 1993-1-1 Status:</span>
+                    <span id="hud-state" style="color:#34d399;font-weight:700;">PASS &bull; 0.0%</span>
+                </div>
+            </div>
+
+            <!-- Bottom Simulation Playback & Load Scrubber Bar -->
+            <div class="playback-bar">
+                <div style="display:flex;align-items:center;gap:6px;">
+                    <button class="btn-primary" id="btn-play-pause">
+                        <span id="play-pause-icon">&#9646;&#9646;</span>
+                        <span id="play-pause-label">Pause</span>
+                    </button>
+                    <button class="btn-secondary" id="btn-reset">Reset</button>
+                    <button class="btn-secondary" id="btn-speed" style="font-family:var(--font-mono);color:var(--accent-cyan);">1.0&times;</button>
+                </div>
+
+                <div class="slider-group">
+                    <label for="load-slider" class="slider-label">
+                        Load Factor Ratio (<span id="slider-action-label" style="color:var(--accent-cyan);">&alpha; / &alpha;<sub>p</sub></span>):
+                    </label>
+                    <input id="load-slider" type="range" min="0" max="130" step="0.5" value="0">
+                    <span id="load-value" class="slider-val">0.0%</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right BS EN 1993-1-1 & SCI P399 Engineering Dashboard -->
+        <aside class="dashboard-section">
+
+            <!-- Card 1: BS EN 1993-1-1 & SCI P399 Input Controls + Live KPI Readouts -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title-mono">BS EN 1990 / 1991 / 1993-1-1 &amp; SCI P399 Parameters</span>
+                    <span id="steel-grade-pill" class="code-pill">S355 &bull; &epsilon;=0.81 &bull; &gamma;<sub>M0</sub>=1.00</span>
+                </div>
+
+                <!-- Eurocode 0 Load Combination & Area Loads (kN/m²) -->
+                <div style="background:#090e1a;border:1px solid var(--border-subtle);border-radius:8px;padding:8px;margin-bottom:8px;">
+                    <div class="grid-2" style="margin-bottom:7px;">
+                        <div>
+                            <label for="input-combo" class="field-label" style="color:var(--accent-cyan);">BS EN 1990 (UK NA) Load Combination</label>
+                            <select id="input-combo">
+                                <option value="dead_imposed" selected>Combo 1: Dead + Imposed (1.35 g_k + 1.50 q_k)</option>
+                                <option value="dead_wind">Combo 2: Dead + Wind (1.35 g_k + 1.50 w_k)</option>
+                                <option value="envelope">Combo 3: Governing Envelope (Max / 1.35g + 1.5q + 0.75w)</option>
+                            </select>
+                        </div>
+                        <div style="display:flex;flex-direction:column;justify-content:flex-end;">
+                            <div id="line-load-summary" style="font-family:var(--font-mono);font-size:10px;color:#cbd5e1;background:#0f172a;border:1px solid #1e293b;border-radius:6px;padding:5px 7px;font-variant-numeric:tabular-nums;">
+                                w<sub>Ed,roof</sub> = 8.24 kN/m &bull; H<sub>Ed,wind</sub> = 0.0 kN
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid-4">
+                        <div>
+                            <label for="input-gk" class="field-label">Roof Dead g<sub>k</sub> (kN/m&sup2;)</label>
+                            <input id="input-gk" type="number" min="0.10" max="2.50" step="0.05" value="0.35">
+                        </div>
+                        <div>
+                            <label for="input-qk" class="field-label">Roof Imposed q<sub>k</sub> (kN/m&sup2;)</label>
+                            <input id="input-qk" type="number" min="0.00" max="3.00" step="0.05" value="0.60">
+                        </div>
+                        <div>
+                            <label for="input-qp" class="field-label">Wind Pressure q<sub>p</sub> (kN/m&sup2;)</label>
+                            <input id="input-qp" type="number" min="0.00" max="3.00" step="0.05" value="1.00">
+                        </div>
+                        <div>
+                            <label for="input-spacing" class="field-label">Bay Spacing s (m)</label>
+                            <input id="input-spacing" type="number" min="4.0" max="9.0" step="0.5" value="6.0">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Eaves Haunch Geometry & Stiffness Controls (SCI P399) -->
+                <div style="background:#090e1a;border:1px solid rgba(245,158,11,0.32);border-radius:8px;padding:8px;margin-bottom:8px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                        <span class="field-label" style="color:var(--accent-amber);margin:0;font-weight:700;">Eaves Haunch Geometry &amp; Variable-Depth Stiffness (SCI P399)</span>
+                        <span id="haunch-stiffness-pill" style="font-family:var(--font-mono);font-size:10px;color:#fcd34d;font-variant-numeric:tabular-nums;">L_h=2.40m &bull; k_haunch=2.45&times;</span>
+                    </div>
+                    <div class="grid-2">
+                        <div>
+                            <label for="input-haunch-len" class="field-label">Haunch Length Ratio L<sub>h</sub>/L (%)</label>
+                            <input id="input-haunch-len" type="number" min="0" max="18" step="1" value="10">
+                        </div>
+                        <div>
+                            <label for="input-haunch-depth" class="field-label">Haunch Depth Ratio h<sub>h</sub>/h<sub>r</sub></label>
+                            <input id="input-haunch-depth" type="number" min="0.00" max="1.50" step="0.10" value="1.00">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid-3" style="margin-bottom:8px;">
+                    <div>
+                        <label for="input-grade" class="field-label">Steel Grade (EN 10025)</label>
+                        <select id="input-grade">
+                            <option value="275">S275 (f_y = 275 MPa)</option>
+                            <option value="355" selected>S355 (f_y = 355 MPa)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="input-col" class="field-label">Column UKB Section</label>
+                        <select id="input-col">
+                            <option value="457x191x67">457x191x67 UKB</option>
+                            <option value="533x210x82" selected>533x210x82 UKB</option>
+                            <option value="610x229x101">610x229x101 UKB</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="input-raf" class="field-label">Rafter UKB Section</label>
+                        <select id="input-raf">
+                            <option value="406x178x54">406x178x54 UKB</option>
+                            <option value="457x191x67" selected>457x191x67 UKB</option>
+                            <option value="533x210x82">533x210x82 UKB</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid-2" style="margin-bottom:8px;">
+                    <div>
+                        <label for="input-base" class="field-label">Column Base Fixity (SCI P399)</label>
+                        <select id="input-base">
+                            <option value="pinned" selected>Nominal Pinned (10% Column Stiffness)</option>
+                            <option value="semirigid">Semi-Rigid (20% Column Stiffness)</option>
+                            <option value="fixed">Rigid Fixed (100% Base Moment)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="input-flybrace" class="field-label">Torsional Fly-Brace Spacing (BB.3)</label>
+                        <select id="input-flybrace">
+                            <option value="every">Every Purlin (1.8 m)</option>
+                            <option value="alternate" selected>Alternate Purlins (3.6 m)</option>
+                            <option value="unbraced">Unbraced Haunch / Column</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid-3" style="margin-bottom:10px;">
+                    <div>
+                        <label for="input-span" class="field-label">Span L (m)</label>
+                        <input id="input-span" type="number" min="15" max="36" step="1" value="24">
+                    </div>
+                    <div>
+                        <label for="input-height" class="field-label">Eaves h (m)</label>
+                        <input id="input-height" type="number" min="5" max="10" step="0.5" value="7.5">
+                    </div>
+                    <div>
+                        <label for="input-pitch" class="field-label">Pitch &theta; (&deg;)</label>
+                        <input id="input-pitch" type="number" min="4" max="20" step="0.5" value="6">
+                    </div>
+                </div>
+
+                <!-- 6 Live Eurocode 3 & SCI P399 KPI Readout Cards -->
+                <div class="grid-3">
+                    <div class="kpi-box">
+                        <div class="kpi-name">&alpha;<sub>cr</sub> (Haunched Horne)</div>
+                        <div id="kpi-alpha-cr" class="kpi-val" style="color:var(--accent-cyan);">6.42</div>
+                    </div>
+                    <div class="kpi-box">
+                        <div class="kpi-name">&alpha;<sub>p</sub> (Virtual Work)</div>
+                        <div id="kpi-alpha-p" class="kpi-val" style="color:var(--accent-amber);">1.32</div>
+                    </div>
+                    <div class="kpi-box">
+                        <div class="kpi-name">&alpha;<sub>MR</sub> (Merchant-Rankine)</div>
+                        <div id="kpi-alpha-mr" class="kpi-val" style="color:#34d399;">1.10</div>
+                    </div>
+                    <div class="kpi-box">
+                        <div class="kpi-name">Rafter / Haunch M<sub>pl,Rd</sub></div>
+                        <div id="kpi-mpl" class="kpi-val" style="color:#f8fafc;">522 / 966 kNm</div>
+                    </div>
+                    <div class="kpi-box">
+                        <div class="kpi-name" id="kpi-action-name">Applied Factor &alpha; / &alpha;<sub>p</sub></div>
+                        <div id="kpi-action-val" class="kpi-val" style="color:#cbd5e1;">0.00 / 1.32</div>
+                    </div>
+                    <div class="kpi-box">
+                        <div class="kpi-name">Utilization Ratio</div>
+                        <div id="kpi-util" class="kpi-val" style="color:#34d399;">0.0%</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 2: Dual 2D HTML5 Canvas Engineering Diagrams -->
+            <div class="grid-2">
+                <!-- Canvas 1: Live Bending Moment Diagram (BMD) with Haunch Capacity Step -->
+                <div class="card" style="padding:10px;">
+                    <div class="card-header" style="margin-bottom:6px;padding-bottom:6px;">
+                        <div>
+                            <div class="card-title-mono" style="font-size:10px;">Frame Bending Moment (BMD)</div>
+                            <div style="font-size:10px;color:var(--text-secondary);">M<sub>Ed</sub> vs M<sub>pl,Rd</sub> &amp; Haunch Step</div>
+                        </div>
+                        <span id="chart-bmd-badge" class="code-pill" style="font-size:9px;">M_sharp = 0 kNm</span>
+                    </div>
+                    <div class="chart-box">
+                        <canvas id="canvas-bmd"></canvas>
+                    </div>
+                    <div class="chart-legend">
+                        <span style="color:var(--accent-cyan);">&#9473; M<sub>Ed</sub></span>
+                        <span style="color:var(--accent-amber);">&#9473; Haunch Cap</span>
+                        <span style="color:#fb7185;">&#9679; Sharp-End Hinge</span>
+                    </div>
+                </div>
+
+                <!-- Canvas 2: Equilibrium Load Factor (alpha) vs Deflection Curve -->
+                <div class="card" style="padding:10px;">
+                    <div class="card-header" style="margin-bottom:6px;padding-bottom:6px;">
+                        <div>
+                            <div class="card-title-mono" style="font-size:10px;">Load Factor &alpha; vs. Deflection</div>
+                            <div style="font-size:10px;color:var(--text-secondary);">&alpha;<sub>p</sub>, &alpha;<sub>cr</sub>, &alpha;<sub>MR</sub> &amp; 2nd-Order Path</div>
+                        </div>
+                        <span id="chart-eq-badge" class="code-pill" style="font-size:9px;">&alpha;/&alpha;_ult = 0%</span>
+                    </div>
+                    <div class="chart-box">
+                        <canvas id="canvas-eq"></canvas>
+                    </div>
+                    <div class="chart-legend">
+                        <span style="color:var(--accent-cyan);">&#9473; 2nd-Order</span>
+                        <span style="color:var(--accent-amber);">&#9476; &alpha;<sub>p</sub></span>
+                        <span style="color:#fb7185;">&#9476; &alpha;<sub>MR</sub></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 3: Structured Eurocode 3 & SCI P399 Design Formulation & Mitigation Guidance -->
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <span id="info-clause" class="code-pill">BS EN 1993-1-1 CL. 5.4.3 &amp; SCI P399 — COMBINED PLASTIC HINGE MECHANISM</span>
+                        <h2 id="info-title" style="font-size:14px;font-weight:700;color:#fff;margin-top:6px;">Combined Sway &amp; Beam 4-Hinge Plastic Collapse Mechanism</h2>
+                    </div>
+                    <div style="text-align:right;">
+                        <span id="ec-pass-fail-badge" class="status-badge status-pass">PASS (0%)</span>
+                        <div id="info-ductility" style="font-family:var(--font-mono);font-size:10px;color:var(--accent-amber);margin-top:4px;font-weight:600;">
+                            Class 1 Ductile Plastic Redistribution
+                        </div>
+                    </div>
+                </div>
+
+                <div class="formula-panel" style="margin-bottom:10px;">
+                    <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-secondary);text-transform:uppercase;">
+                        <span>BS EN 1993-1-1 / EN 1993-1-8 &amp; SCI P399 Formulation</span>
+                        <span style="color:var(--accent-cyan);">Live Substituted Values</span>
+                    </div>
+                    <div id="info-equation" class="eq-box">
+                        &alpha;<sub>p</sub> = W<sub>int</sub> / W<sub>ext</sub> = &Sigma;(M<sub>pl,Rd,i</sub> &theta;<sub>i</sub>) / (&Sigma; F<sub>k</sub> &delta;<sub>k</sub>) &ge; 1.0 &nbsp;|&nbsp; M<sub>sharp,Ed</sub> &le; M<sub>pl,Rd,rafter</sub> (Haunch Elastic)
+                    </div>
+                    <div id="info-live-calc" class="live-sub-box live-sub-pass">
+                        Initializing live BS EN 1993-1-1 &amp; SCI P399 portal frame verification...
+                    </div>
+                    <div id="info-eq-vars" style="font-size:10px;color:var(--text-secondary);">
+                        BS EN 1993-1-1 Cl. 5.4.3 &amp; SCI P399 Sec. 4.2 | Tapered haunch stiffens eaves &amp; shifts plastic hinge to sharp end of haunch
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="guide-card-risk">
+                        <div class="guide-heading" style="color:#fb7185;">
+                            <span class="dot" style="background:#f43f5e;"></span>
+                            How It Occurs
+                        </div>
+                        <p id="info-desc" class="guide-text">
+                            Under combined gravity and horizontal wind/imperfection actions, the stiffened haunch attracts high eaves moments while plastic hinges form at the sharp end of the haunch (x = L_h), underside of the column haunch, and near the ridge, transforming the frame into a kinematic mechanism.
+                        </p>
+                    </div>
+
+                    <div class="guide-card-safe">
+                        <div class="guide-heading" style="color:#34d399;">
+                            <span class="dot" style="background:#10b981;"></span>
+                            How to Avoid / Mitigate It
+                        </div>
+                        <p id="info-mitigation" class="guide-text">
+                            Per SCI P399, size the haunch (typically L_h &approx; 0.10L, h_h &approx; h_r) so the tapered haunch remains elastic while the plastic hinge forms in the plain rafter/column section with Class 1 proportions and lateral-torsional restraint within L<sub>m</sub>.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+        </aside>
+    </main>
+
+    <script>
+        // =========================================================================
+        // 1. UKB STEEL SECTION PROPERTIES & EUROCODE 3 / SCI P399 MODE DATABASE
+        // =========================================================================
+        const UKB_SECTIONS = {
+            '406x178x54': { name: '406x178x54 UKB', hMm: 402.6, bMm: 177.7, tfMm: 10.9, twMm: 7.7,  WplCm3: 1055, IyCm4: 18720, IzCm4: 1021, areaCm2: 69.0, massKgM: 54.1 },
+            '457x191x67': { name: '457x191x67 UKB', hMm: 453.4, bMm: 189.9, tfMm: 12.7, twMm: 8.5,  WplCm3: 1471, IyCm4: 29380, IzCm4: 1452, areaCm2: 85.5, massKgM: 67.1 },
+            '533x210x82': { name: '533x210x82 UKB', hMm: 528.3, bMm: 208.8, tfMm: 13.2, twMm: 9.6,  WplCm3: 2059, IyCm4: 47540, IzCm4: 2007, areaCm2: 105.0, massKgM: 82.2 },
+            '610x229x101':{ name: '610x229x101 UKB',hMm: 602.6, bMm: 227.6, tfMm: 14.8, twMm: 10.5, WplCm3: 2881, IyCm4: 75780, IzCm4: 2915, areaCm2: 129.0, massKgM: 101.2 }
+        };
+
+        const FAILURE_MODES = {
+            plastic_hinge: {
+                clause: 'BS EN 1993-1-1 CL. 5.4.3 &amp; SCI P399 — COMBINED PLASTIC HINGE MECHANISM',
+                ductility: 'Class 1 Ductile Plastic Redistribution',
+                ductilityColor: '#fcd34d',
+                title: 'Combined Sway &amp; Beam 4-Hinge Plastic Collapse Mechanism',
+                sliderLabel: '&alpha; / &alpha;<sub>p</sub>',
+                equation: '&alpha;<sub>p</sub> = W<sub>int</sub> / W<sub>ext</sub> = &Sigma;(M<sub>pl,Rd,i</sub> &theta;<sub>i</sub>) / (&Sigma; F<sub>k</sub> &delta;<sub>k</sub>) &ge; 1.0 &nbsp;|&nbsp; M<sub>sharp,Ed</sub> &le; M<sub>pl,Rd,rafter</sub> (Haunch Elastic)',
+                eqVars: 'BS EN 1993-1-1 Cl. 5.4.3 &amp; SCI P399 Sec. 4.2 | Tapered haunch stiffens eaves &amp; shifts hinge to sharp end of haunch',
+                desc: 'Under combined gravity and wind/imperfection actions, the tapered eaves haunch stiffens the corner and attracts high moments while plastic hinges form at the sharp end of the haunch (x = L_h), underside of the column haunch, and near the ridge, creating a kinematic collapse mechanism.',
+                mitigation: 'Per SCI P399, size the haunch (typically L_h &approx; 0.10L, h_h &approx; h_r) so the tapered haunch remains elastic while the hinge forms in the uniform rafter/column with Class 1 cross-section proportions and lateral restraint within L<sub>m</sub>.'
+            },
+            sway_buckling: {
+                clause: 'BS EN 1993-1-1 CL. 5.2.1 &amp; SCI P399 — GLOBAL IN-PLANE SWAY BUCKLING',
+                ductility: 'Second-Order P-&Delta; Sidesway Instability',
+                ductilityColor: '#fb7185',
+                title: 'Global In-Plane Sidesway Buckling &amp; Merchant-Rankine Amplification',
+                sliderLabel: '&alpha; / &alpha;<sub>MR</sub>',
+                equation: '&alpha;<sub>cr</sub> = (h / &delta;<sub>H,Ed</sub>) &middot; (H<sub>Ed</sub> / V<sub>Ed</sub>) &nbsp;|&nbsp; &alpha;<sub>MR</sub> = &alpha;<sub>p</sub> / (1 + &alpha;<sub>p</sub> / &alpha;<sub>cr</sub>) &nbsp;(Haunched k<sub>haunch</sub>)',
+                eqVars: 'BS EN 1993-1-1 Cl. 5.2.1(4)B (Horne\'s Method) &amp; SCI P399 Sec. 4.3 | Haunch stiffness increases eaves rotational restraint and &alpha;<sub>cr</sub>',
+                desc: 'Axial compression in rafters and columns amplifies initial frame imperfections (&phi;<sub>0</sub> = 1/200) and horizontal sway via P-&Delta; effects; increasing haunch length L_h and depth h_h stiffens the eaves corner and raises &alpha;<sub>cr</sub> and &alpha;<sub>MR</sub>.',
+                mitigation: 'Increase haunch length ratio L_h/L (e.g. 10%&ndash;12%) and haunch depth h_h, upgrade column base rotational stiffness, or increase column/rafter I<sub>y</sub> to achieve &alpha;<sub>cr</sub> &ge; 10 (or satisfy &alpha;<sub>MR</sub> &ge; 1.0 when 4 &le; &alpha;<sub>cr</sub> &lt; 10).'
+            },
+            ltb_buckling: {
+                clause: 'BS EN 1993-1-1 CL. 6.3.2 &amp; ANNEX BB.3 — OUT-OF-PLANE RAFTER / COLUMN LTB',
+                ductility: 'Lateral-Torsional Compression Flange Buckling',
+                ductilityColor: '#fb7185',
+                title: 'Out-of-Plane Lateral-Torsional Buckling (LTB) of Unrestrained Flange',
+                sliderLabel: 'M<sub>Ed</sub> / M<sub>b,Rd</sub>',
+                equation: 'M<sub>b,Rd</sub> = &chi;<sub>LT</sub> W<sub>pl,y</sub> f<sub>y</sub> / &gamma;<sub>M1</sub> &nbsp;|&nbsp; L<sub>m</sub> = (38 i<sub>z</sub>) / &radic;[(1/57.4)(N<sub>Ed</sub>/A) + (1/756 C<sub>1</sub>&sup2;)(W<sub>pl,y</sub>&sup2;/A I<sub>t</sub>)(f<sub>y</sub>/235)&sup2;]',
+                eqVars: 'BS EN 1993-1-1 Cl. 6.3.2.3 &amp; Annex BB.3.1.1 | Deep haunches have higher depth-to-breadth ratio and require torsional fly-braces',
+                desc: 'Under hogging moment at the haunch, the bottom rafter/haunch flange is in compression; although a deeper haunch has higher in-plane bending capacity, its deeper web increases lateral-torsional sensitivity if unbraced out-of-plane.',
+                mitigation: 'Provide torsional fly-braces at the sharp end of the haunch (the critical plastic hinge location per SCI P399), along the tapered haunch soffit, and within distance L<sub>m</sub> along the rafter.'
+            },
+            haunch_connection: {
+                clause: 'BS EN 1993-1-8 CL. 6.2 &amp; SCI P398 / P399 — EAVES HAUNCH &amp; CONNECTION FAILURE',
+                ductility: 'Bolt Row Yielding / Haunch &amp; Web Shear',
+                ductilityColor: '#fb7185',
+                title: 'Eaves End-Plate Bolt Row Yielding, Column Web Panel Shear &amp; Haunch Buckling',
+                sliderLabel: 'M<sub>j,Ed</sub> / M<sub>j,Rd</sub>',
+                equation: 'M<sub>j,Rd</sub> = &Sigma; (F<sub>tr,Rd</sub> &middot; h<sub>r</sub>) &nbsp;|&nbsp; V<sub>wp,Rd</sub> = 0.9 f<sub>y,wc</sub> A<sub>vc</sub> / (&radic;3 &gamma;<sub>M0</sub>)',
+                eqVars: 'BS EN 1993-1-8 Cl. 6.2.6.1 &amp; Cl. 6.2.7 | Deeper haunch increases internal lever arm z but increases joint moment demand M<sub>j,Ed</sub>',
+                desc: 'Because a stiffer, deeper haunch attracts a larger proportion of the frame bending moment to the eaves, bolt row tension forces, column web panel shear V<sub>wp,Ed</sub>, and inclined haunch flange buckling must all be checked.',
+                mitigation: 'Balance haunch depth h_h/h_r with end-plate bolt row capacity and column web panel shear V<sub>wp,Rd</sub> (adding diagonal web stiffeners or supplementary web plates where needed).'
+            },
+            snap_through: {
+                clause: 'BS EN 1993-1-1 CL. 5.2.1(4)B — SHALLOW-PITCH ROOF SNAP-THROUGH INSTABILITY',
+                ductility: 'Nonlinear Arching / Apex Snap-Through',
+                ductilityColor: '#fb7185',
+                title: 'Symmetric Gravity Snap-Through Instability of Shallow-Pitch Portal Roof',
+                sliderLabel: 'q<sub>Ed</sub> / q<sub>snap,Rd</sub>',
+                equation: '&alpha;<sub>cr,sym</sub> &prop; (E I<sub>y,eq</sub> / L&sup3;) &middot; tan&sup2;&theta; &nbsp;|&nbsp; &theta; &lt; 10&deg; (Arching Thrust N<sub>raf</sub> &approx; w L&sup2; / 8 f<sub>rise</sub>)',
+                eqVars: 'BS EN 1993-1-1 Cl. 5.2.1(4)B &amp; SCI P399 | Haunched eaves segments raise effective roof-frame stiffness I<sub>y,eq</sub>',
+                desc: 'In shallow-pitched roofs (&theta; &lt; 10&deg;), vertical gravity load induces high rafter axial compression; as the apex deflects downward and eaves spread, stiffness softens and snap-through can occur.',
+                mitigation: 'Increase roof pitch &theta;, maintain eaves haunch stiffness to restrain corner rotation, and check nonlinear second-order buckling stability.'
+            },
+            base_uplift: {
+                clause: 'BS EN 1993-1-8 CL. 6.2.8 &amp; BS EN 1997-1 — COLUMN BASE &amp; FOUNDATION UPLIFT',
+                ductility: 'Anchor Bolt Tension / Pad Uplift Rotation',
+                ductilityColor: '#fcd34d',
+                title: 'Column Baseplate Anchor Bolt Yielding, Concrete Crushing &amp; Wind Uplift',
+                sliderLabel: 'E<sub>d,base</sub> / R<sub>d,base</sub>',
+                equation: 'F<sub>t,Ed</sub> &le; F<sub>t,Rd</sub> = k<sub>2</sub> f<sub>ub</sub> A<sub>s</sub> / &gamma;<sub>M2</sub> &nbsp;|&nbsp; N<sub>uplift,Ed</sub> &le; W<sub>pad,d</sub> + R<sub>shaft,d</sub>',
+                eqVars: 'BS EN 1993-1-8 Cl. 6.2.8 &amp; BS EN 1997-1 Cl. 10.2 | Haunch stiffness changes column base shear and moment distribution',
+                desc: 'High wind uplift on lightweight roofs or overturning moments in semi-rigid/fixed bases elongate holding-down bolts (4&times;M24 Grade 8.8), crush grout under the compression toe, or lift the pad foundation.',
+                mitigation: 'Specify adequate holding-down bolt anchorage (4 or 6 Grade 8.8 bolts with anchor plates) and size concrete pad foundations against net uplift per BS EN 1997-1.'
+            }
+        };
+
+        // =========================================================================
+        // 2. STATE & LIVE EUROCODE 0 / 1 / 3 + SCI P399 STRUCTURAL SOLVER
+        // =========================================================================
+        const state = {
+            currentMode: 'plastic_hinge',
+            combo: 'dead_imposed',     // 'dead_imposed' | 'dead_wind' | 'envelope'
+            gk: 0.35,                  // Roof dead load (kN/m^2)
+            qk: 0.60,                  // Roof imposed load (kN/m^2)
+            qp: 1.00,                  // Peak velocity wind pressure (kN/m^2)
+            haunchLenRatio: 0.10,      // L_h / L (0.00 to 0.18)
+            haunchDepthRatio: 1.00,    // h_h / h_rafter (0.00 to 1.50)
+            grade: 355,
+            colKey: '533x210x82',
+            rafKey: '457x191x67',
+            baseFixity: 'pinned',      // 'pinned' (10%) | 'semirigid' (20%) | 'fixed' (100%)
+            flyBraceMode: 'alternate', // 'every' (1.8m) | 'alternate' (3.6m) | 'unbraced'
+            spanL: 24.0,
+            eavesH: 7.5,
+            pitchDeg: 6.0,
+            spacingS: 6.0,
+            loadPercent: 0, // 0% to 130%
+            isPlaying: true,
+            speed: 1.0,
+            showStress: true,
+            showHinges: true,
+            showFlyBraces: true,
+            showPurlins: true,
+            showLoads: true,
+            showGhost: true
+        };
+
+        // Compute non-prismatic haunch stiffness multiplier k_haunch (SCI P399)
+        function computeHaunchStiffnessFactor(rafSec, haunchLenM, rafterHalfLenM, haunchDepthRatio) {
+            if (haunchLenM <= 0.01 || haunchDepthRatio <= 0.01) return 1.0;
+            // Tapered haunch depth varies from h_r * (1 + hh_ratio) at eaves to h_r at sharp end
+            // Equivalent inertia along haunch ~ I_raf * (1 + 1.35 * hh_ratio + 0.45 * hh_ratio^2)
+            const iHaunchEqFactor = 1.0 + 1.35 * haunchDepthRatio + 0.45 * haunchDepthRatio * haunchDepthRatio;
+            const fracLen = Math.min(0.45, haunchLenM / Math.max(1.0, rafterHalfLenM));
+            // Rotational stiffness enhancement at eaves corner due to haunched end zone
+            const kEnhancement = 1.0 + fracLen * (iHaunchEqFactor - 1.0) * 1.45;
+            return Math.max(1.0, Math.min(3.8, kEnhancement));
+        }
+
+        function computeEC3() {
+            const colSec = UKB_SECTIONS[state.colKey];
+            const rafSec = UKB_SECTIONS[state.rafKey];
+            const fy = state.grade; // 275 or 355 MPa
+            const fu = fy === 275 ? 430 : 490;
+            const eps = Math.sqrt(235.0 / fy);
+            const E_kPa = 210000000.0; // kN/m^2
+
+            const L = Math.max(15, Math.min(36, state.spanL));
+            const h = Math.max(5, Math.min(10, state.eavesH));
+            const thetaDeg = Math.max(4, Math.min(20, state.pitchDeg));
+            const s = Math.max(4, Math.min(9, state.spacingS));
+            const gk = Math.max(0.05, Math.min(3.0, state.gk));
+            const qk = Math.max(0.00, Math.min(3.0, state.qk));
+            const qp = Math.max(0.00, Math.min(3.0, state.qp));
+            const lhRatio = Math.max(0.0, Math.min(0.18, state.haunchLenRatio));
+            const hhRatio = Math.max(0.0, Math.min(1.50, state.haunchDepthRatio));
+
+            const thetaRad = (thetaDeg * Math.PI) / 180.0;
+            const riseF = (L / 2.0) * Math.tan(thetaRad);
+            const rafterHalfLen = (L / 2.0) / Math.cos(thetaRad);
+            const haunchLenM = L * lhRatio;
+            const kHaunch = computeHaunchStiffnessFactor(rafSec, haunchLenM, rafterHalfLen, hhRatio);
+
+            // BS EN 1991-1-4 External Pressure Coefficients C_pe (Duo-pitch roof & walls)
+            const cpeWallWind = 0.70;
+            const cpeWallLee  = -0.30;
+            const cpeRoofWind = thetaDeg <= 10 ? -0.70 : -0.45;
+            const cpeRoofLee  = -0.50;
+
+            const rafSelfWt = (rafSec.massKgM * 9.81) / 1000.0;
+            const wDeadChar = gk * s + rafSelfWt; // kN/m
+            const wImpChar  = qk * s;             // kN/m
+
+            const wWindColL = qp * cpeWallWind * s;
+            const wWindColR = qp * Math.abs(cpeWallLee) * s;
+            const wWindRafL = qp * cpeRoofWind * s;
+            const wWindRafR = qp * cpeRoofLee * s;
+
+            // Combo 1: Dead + Imposed (1.35 g_k + 1.50 q_k)
+            const c1_wRafL = 1.35 * wDeadChar + 1.50 * wImpChar;
+            const c1_wRafR = 1.35 * wDeadChar + 1.50 * wImpChar;
+            const c1_wColL = 0.0;
+            const c1_wColR = 0.0;
+
+            // Combo 2: Dead + Wind (1.35 g_k + 1.50 w_k / 1.00 g_k + 1.50 w_k for uplift)
+            const netUpliftCheck = (1.00 * wDeadChar + 1.50 * wWindRafL) < 0;
+            const gammaG_wind = netUpliftCheck ? 1.00 : 1.35;
+            const c2_wRafL = gammaG_wind * wDeadChar + 1.50 * wWindRafL;
+            const c2_wRafR = gammaG_wind * wDeadChar + 1.50 * wWindRafR;
+            const c2_wColL = 1.50 * wWindColL;
+            const c2_wColR = 1.50 * wWindColR;
+
+            let activeCombo = state.combo;
+            if (activeCombo === 'envelope') {
+                const windGoverningModes = ['sway_buckling', 'base_uplift'];
+                if (windGoverningModes.includes(state.currentMode) || (qp >= 0.85 && state.currentMode === 'plastic_hinge')) {
+                    activeCombo = 'dead_wind';
+                } else {
+                    activeCombo = 'dead_imposed';
+                }
+            }
+
+            const isWindCombo = (activeCombo === 'dead_wind');
+            const wEdRafL = isWindCombo ? c2_wRafL : c1_wRafL;
+            const wEdRafR = isWindCombo ? c2_wRafR : c1_wRafR;
+            const wEdColL = isWindCombo ? c2_wColL : c1_wColL;
+            const wEdColR = isWindCombo ? c2_wColR : c1_wColR;
+            const wEdRafAvg = 0.5 * (wEdRafL + wEdRafR);
+
+            const VTotalGravity = Math.max(0, wEdRafAvg * L);
+            const HWindTotal = (wEdColL + wEdColR) * h + Math.max(0, -(wEdRafL - wEdRafR)) * riseF * 0.5;
+            const HNotional = 0.005 * Math.max(20.0, VTotalGravity);
+            const HEdTotal = HWindTotal + HNotional;
+
+            // Moment resistances (gamma_M0 = 1.00 per UK NA)
+            const MplCol = colSec.WplCm3 * 1e-6 * fy * 1000.0; // kNm
+            const MplRaf = rafSec.WplCm3 * 1e-6 * fy * 1000.0; // kNm
+            // Haunch plastic moment resistance increases with haunch depth ratio
+            const MplHaunch = MplRaf * (1.0 + 1.45 * hhRatio);
+
+            const baseMult = state.baseFixity === 'fixed' ? 1.55 : (state.baseFixity === 'semirigid' ? 1.18 : 1.00);
+            const baseMomentFrac = state.baseFixity === 'fixed' ? 0.85 : (state.baseFixity === 'semirigid' ? 0.25 : 0.10);
+
+            // Horne's Method alpha_cr incorporating haunch stiffness kHaunch (SCI P399)
+            const IcolM4 = colSec.IyCm4 * 1e-8;
+            const IrafM4 = rafSec.IyCm4 * 1e-8 * (0.85 + 0.15 * kHaunch);
+            const kCol = (E_kPa * IcolM4) / h;
+            const kRaf = (E_kPa * IrafM4 * kHaunch) / rafterHalfLen;
+            const swayStiff = ((12.0 * kCol * baseMult) / (h * h)) * (kRaf / (kRaf + 0.65 * kCol));
+            const deltaHSwayM = Math.max(0.003, HEdTotal / Math.max(50.0, swayStiff));
+            const alphaCr = isWindCombo && VTotalGravity <= 5.0
+                ? 14.5
+                : Math.max(2.4, Math.min(18.5, (h / deltaHSwayM) * (HEdTotal / Math.max(25.0, VTotalGravity)) * 0.90));
+
+            // Rigid-Plastic Collapse Factor alpha_p (SCI P399: hinge forms at sharp end of haunch, outside haunch)
+            const plainSpan = Math.max(8.0, L - 2.0 * haunchLenM);
+            const effSpan = plainSpan * 0.92;
+            const MmechCap = MplRaf + 0.5 * (Math.min(MplCol, MplHaunch) + baseMomentFrac * MplCol);
+            const extWorkDemand = Math.abs(wEdRafAvg) * effSpan * effSpan * 0.40 + HEdTotal * h * 0.46;
+            const alphaP = Math.max(0.65, Math.min(2.60, (8.0 * MmechCap) / Math.max(40.0, extWorkDemand)));
+
+            // Merchant-Rankine Factor alpha_MR
+            const alphaMR = alphaCr >= 10.0 ? alphaP : (alphaP / (1.0 + alphaP / alphaCr));
+
+            // Out-of-Plane LTB Resistance M_b,Rd (EN 1993-1-1 Cl. 6.3.2 & Annex BB.3)
+            const Lb = state.flyBraceMode === 'every' ? 1.8 : (state.flyBraceMode === 'alternate' ? 3.6 : 6.4);
+            const izM = Math.sqrt(rafSec.IzCm4 / rafSec.areaCm2) * 0.01;
+            const lambda1 = 93.9 * eps;
+            const haunchSlenderPenalty = 1.0 + 0.14 * hhRatio;
+            const lambdaLT = (Lb / (izM * lambda1)) * (1.0 / Math.sqrt(1.75)) * 0.72 * haunchSlenderPenalty;
+            const phiLT = 0.5 * (1.0 + 0.49 * (lambdaLT - 0.4) + 0.75 * lambdaLT * lambdaLT);
+            const chiLT = Math.min(1.0, 1.0 / (phiLT + Math.sqrt(Math.max(0.01, phiLT * phiLT - 0.75 * lambdaLT * lambdaLT))));
+            const MbRd = chiLT * MplRaf;
+
+            // Eaves Haunch Connection Resistance M_j,Rd (EN 1993-1-8 Cl. 6.2)
+            const AvcM2 = colSec.areaCm2 * 1e-4 * 0.46;
+            const VwpRd = (0.9 * fy * 1000.0 * AvcM2) / Math.sqrt(3.0);
+            const leverArmZ = (rafSec.hMm * (1.0 + 0.85 * hhRatio)) / 1000.0;
+            const MjRd = Math.min(MplHaunch * 0.96, VwpRd * leverArmZ * 1.15);
+
+            // Shallow-Pitch Roof Snap-Through Critical Load q_snap,Rd
+            const pitchFactor = Math.pow(Math.tan(thetaRad) / Math.tan((6.0 * Math.PI) / 180.0), 1.65);
+            const qSnapRd = Math.max(4.5, ((18.0 * E_kPa * IrafM4) / Math.pow(L, 3)) * pitchFactor * (0.65 + 0.35 * baseMult));
+
+            // Column Baseplate Resistance M_base,Rd & Uplift Tension
+            const FtRdBolt = (0.9 * 800.0 * 353.0) / (1.25 * 1000.0);
+            const MbaseRd = state.baseFixity === 'fixed'
+                ? Math.max(MplCol * 0.85, 2.0 * FtRdBolt * 0.45)
+                : (state.baseFixity === 'semirigid' ? 2.0 * FtRdBolt * 0.28 : 2.0 * FtRdBolt * 0.16);
+            const NBaseL = wEdRafL * (L * 0.5) - (HEdTotal * h) / L;
+
+            // Current Slider Ratio (0.0 to 1.30)
+            const util = state.loadPercent / 100.0;
+            const postCrit = Math.max(0, (util - 0.92) / 0.38);
+            const postAmp = Math.pow(postCrit, 1.38);
+
+            const amp2nd = alphaCr > 1.2 ? (1.0 / Math.max(0.18, 1.0 - (util * alphaMR) / alphaCr)) : 2.5;
+            const eavesDeltaHMm = (deltaHSwayM * 1000.0 * util * (state.currentMode === 'sway_buckling' ? amp2nd : 1.15)) +
+                                  (isWindCombo ? 38.0 * util : 0) + 98.0 * postAmp;
+            const gravSign = wEdRafAvg >= 0 ? 1.0 : -0.85;
+            const apexDeltaVMm = (((Math.abs(wEdRafAvg) * Math.pow(L, 4)) / (185.0 * E_kPa * IrafM4)) * 1000.0 * util * gravSign) +
+                                 (state.currentMode === 'snap_through' ? 245.0 * postAmp * gravSign : 112.0 * postAmp * gravSign);
+            const peakStressMPa = Math.min(fu, fy * (0.96 * util + 0.24 * postAmp));
+
+            // Sharp-end moment demand (where plastic hinge forms outside haunch per SCI P399)
+            const MSharpEd = MplRaf * util;
+
+            let actionName = 'Applied Factor α / α_p';
+            let actionVal = `${(alphaP * util).toFixed(2)} / ${alphaP.toFixed(2)}`;
+            let liveHtml = '';
+            const comboTag = isWindCombo ? 'Dead+Wind (1.35g+1.5w)' : 'Dead+Imposed (1.35g+1.5q)';
+
+            if (state.currentMode === 'plastic_hinge') {
+                const aCur = alphaP * util;
+                liveHtml = `${comboTag} (L<sub>h</sub>=${haunchLenM.toFixed(2)}m, k<sub>haunch</sub>=${kHaunch.toFixed(2)}&times;): Sharp-end M<sub>sharp,Ed</sub>=<strong>${Math.round(MSharpEd)} kNm</strong> vs M<sub>pl,Rd,raf</sub>=<strong>${Math.round(MplRaf)} kNm</strong> (Haunch stays elastic &le; ${Math.round(MplHaunch)} kNm) &bull; &alpha;=<strong>${aCur.toFixed(2)}</strong>/&alpha;<sub>p</sub>=<strong>${alphaP.toFixed(2)}</strong>`;
+            } else if (state.currentMode === 'sway_buckling') {
+                const aCur = alphaMR * util;
+                actionName = 'Applied α / α_MR';
+                actionVal = `${aCur.toFixed(2)} / ${alphaMR.toFixed(2)}`;
+                liveHtml = `${comboTag} (k<sub>haunch</sub>=${kHaunch.toFixed(2)}&times;, H<sub>Ed</sub>=${HEdTotal.toFixed(1)} kN): &alpha;<sub>cr</sub>=<strong>${alphaCr.toFixed(2)}</strong> &rarr; &alpha;<sub>MR</sub>=<strong>${alphaMR.toFixed(2)}</strong> vs &alpha;=<strong>${aCur.toFixed(2)}</strong>`;
+            } else if (state.currentMode === 'ltb_buckling') {
+                const mCur = MbRd * util;
+                actionName = 'M_Ed / M_b,Rd';
+                actionVal = `${Math.round(mCur)} / ${Math.round(MbRd)} kNm`;
+                liveHtml = `${comboTag} (L<sub>b</sub>=${Lb.toFixed(1)}m, h<sub>h</sub>/h<sub>r</sub>=${hhRatio.toFixed(2)}, &chi;<sub>LT</sub>=${chiLT.toFixed(2)}): M<sub>b,Rd</sub>=<strong>${Math.round(MbRd)} kNm</strong> vs M<sub>Ed</sub>=<strong>${Math.round(mCur)} kNm</strong>`;
+            } else if (state.currentMode === 'haunch_connection') {
+                const mCur = MjRd * util;
+                actionName = 'M_j,Ed / M_j,Rd';
+                actionVal = `${Math.round(mCur)} / ${Math.round(MjRd)} kNm`;
+                liveHtml = `${comboTag} (L<sub>h</sub>=${haunchLenM.toFixed(2)}m, V<sub>wp,Rd</sub>=${Math.round(VwpRd)} kN, z=${leverArmZ.toFixed(2)}m): Joint M<sub>j,Rd</sub>=<strong>${Math.round(MjRd)} kNm</strong> vs M<sub>j,Ed</sub>=<strong>${Math.round(mCur)} kNm</strong>`;
+            } else if (state.currentMode === 'snap_through') {
+                const qCur = qSnapRd * util;
+                actionName = 'w_Ed / q_snap,Rd';
+                actionVal = `${qCur.toFixed(1)} / ${qSnapRd.toFixed(1)} kN/m`;
+                liveHtml = `${comboTag} (Roof w<sub>Ed</sub>=${wEdRafAvg.toFixed(2)} kN/m, &theta;=${thetaDeg.toFixed(1)}&deg;, k<sub>haunch</sub>=${kHaunch.toFixed(2)}&times;): q<sub>snap,Rd</sub>=<strong>${qSnapRd.toFixed(1)} kN/m</strong> vs <strong>${qCur.toFixed(1)} kN/m</strong>`;
+            } else if (state.currentMode === 'base_uplift') {
+                const mCur = MbaseRd * util;
+                actionName = 'M_base,Ed / M_base,Rd';
+                actionVal = `${Math.round(mCur)} / ${Math.round(MbaseRd)} kNm`;
+                liveHtml = `${comboTag} (N<sub>Ed</sub>=<strong>${(NBaseL * util).toFixed(1)} kN</strong>, 4&times;M24 8.8 F<sub>t,Rd</sub>=${FtRdBolt.toFixed(1)} kN): M<sub>base,Rd</sub>=<strong>${Math.round(MbaseRd)} kNm</strong> vs <strong>${Math.round(mCur)} kNm</strong>`;
+            }
+
+            return {
+                colSec, rafSec, fy, fu, eps, L, h, thetaDeg, thetaRad, s, riseF,
+                lhRatio, hhRatio, haunchLenM, kHaunch,
+                gk, qk, qp, isWindCombo, activeCombo,
+                wEdRafL, wEdRafR, wEdRafAvg, wEdColL, wEdColR, HEdTotal, NBaseL,
+                MplCol, MplRaf, MplHaunch, MSharpEd,
+                alphaCr, alphaP, alphaMR, Lb, chiLT, MbRd, MjRd, qSnapRd, MbaseRd,
+                util, postAmp, eavesDeltaHMm, apexDeltaVMm, peakStressMPa,
+                actionName, actionVal, liveHtml
+            };
+        }
+
+        // =========================================================================
+        // 3. CUSTOM ZERO-DEPENDENCY 3D PERSPECTIVE & ORTHOGRAPHIC ENGINE (CANVAS 2D)
+        // =========================================================================
+        const wrap3D = document.getElementById('viewport-wrap');
+        const canvas3D = document.getElementById('canvas-3d');
+        const ctx3D = canvas3D.getContext('2d');
+
+        const cam = {
+            yaw: -0.62,
+            pitch: 0.34,
+            distance: 28.0,
+            targetX: 0,
+            targetY: 3.8,
+            targetZ: 0,
+            ortho: false,
+            animating: false,
+            targetYaw: -0.62,
+            targetPitch: 0.34,
+            targetDist: 28.0,
+            targetTY: 3.8
+        };
+
+        const CAMERA_PRESETS = {
+            isometric: { yaw: -0.62, pitch: 0.34, dist: 28.0, ty: 3.8, ortho: false },
+            elevation: { yaw:  0.00, pitch: 0.02, dist: 29.5, ty: 4.1, ortho: true  },
+            haunch:    { yaw: -0.48, pitch: 0.24, dist: 13.5, ty: 6.4, ortho: false },
+            plan:      { yaw:  0.00, pitch: 1.52, dist: 31.0, ty: 3.5, ortho: true  }
+        };
+
+        function setCameraPreset(name) {
+            const p = CAMERA_PRESETS[name];
+            if (!p) return;
+            cam.targetYaw = p.yaw;
+            cam.targetPitch = p.pitch;
+            cam.targetDist = p.dist;
+            cam.targetTY = p.ty;
+            cam.ortho = p.ortho;
+            cam.animating = true;
+
+            document.querySelectorAll('.cam-btn').forEach(b => {
+                b.className = b.dataset.cam === name ? 'pill-btn cam-btn active-cyan' : 'pill-btn cam-btn';
+            });
+        }
+
+        let isDragging = false;
+        let lastX = 0;
+        let lastY = 0;
+
+        wrap3D.addEventListener('pointerdown', (e) => {
+            isDragging = true;
+            lastX = e.clientX;
+            lastY = e.clientY;
+            cam.animating = false;
+            wrap3D.setPointerCapture(e.pointerId);
+        });
+
+        wrap3D.addEventListener('pointermove', (e) => {
+            if (!isDragging) return;
+            const dx = e.clientX - lastX;
+            const dy = e.clientY - lastY;
+            lastX = e.clientX;
+            lastY = e.clientY;
+            cam.yaw -= dx * 0.0075;
+            cam.pitch = Math.max(-0.25, Math.min(1.54, cam.pitch + dy * 0.0065));
+        });
+
+        wrap3D.addEventListener('pointerup', (e) => {
+            isDragging = false;
+            wrap3D.releasePointerCapture(e.pointerId);
+        });
+
+        wrap3D.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            cam.animating = false;
+            cam.distance = Math.max(9.0, Math.min(55.0, cam.distance + e.deltaY * 0.02));
+        }, { passive: false });
+
+        function project3D(x, y, z, width, height) {
+            const dx = x - cam.targetX;
+            const dy = y - cam.targetY;
+            const dz = z - cam.targetZ;
+
+            const cosY = Math.cos(cam.yaw);
+            const sinY = Math.sin(cam.yaw);
+            const x1 = dx * cosY - dz * sinY;
+            const z1 = dx * sinY + dz * cosY;
+
+            const cosP = Math.cos(cam.pitch);
+            const sinP = Math.sin(cam.pitch);
+            const y2 = dy * cosP - z1 * sinP;
+            const z2 = dy * sinP + z1 * cosP;
+
+            if (cam.ortho) {
+                const scale = (Math.min(width, height) * 0.92) / cam.distance;
+                return {
+                    sx: width * 0.5 + x1 * scale,
+                    sy: height * 0.52 - y2 * scale,
+                    depth: z2,
+                    scale
+                };
+            } else {
+                const fov = 680;
+                const zCam = Math.max(2.0, cam.distance + z2);
+                const scale = fov / zCam;
+                return {
+                    sx: width * 0.5 + x1 * scale,
+                    sy: height * 0.54 - y2 * scale,
+                    depth: zCam,
+                    scale
+                };
+            }
+        }
+
+        function stressToHex(ratio, alpha = 1.0) {
+            const t = Math.max(0, Math.min(1.30, ratio));
+            let r, g, b;
+            if (t < 0.25) {
+                const k = t / 0.25;
+                r = 29 + k * (6 - 29);
+                g = 78 + k * (182 - 78);
+                b = 216 + k * (212 - 216);
+            } else if (t < 0.50) {
+                const k = (t - 0.25) / 0.25;
+                r = 6 + k * (34 - 6);
+                g = 182 + k * (197 - 182);
+                b = 212 + k * (94 - 212);
+            } else if (t < 0.75) {
+                const k = (t - 0.50) / 0.25;
+                r = 34 + k * (234 - 34);
+                g = 197 + k * (179 - 197);
+                b = 94 + k * (8 - 94);
+            } else if (t <= 1.00) {
+                const k = (t - 0.75) / 0.25;
+                r = 234 + k * (239 - 234);
+                g = 179 + k * (68 - 179);
+                b = 8 + k * (68 - 8);
+            } else {
+                const k = (t - 1.00) / 0.30;
+                r = 239 + k * (236 - 239);
+                g = 68 + k * (72 - 68);
+                b = 68 + k * (153 - 68);
+            }
+            return `rgba(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}, ${alpha})`;
+        }
+
+        function deformNode(x0, y0, z0, side, kind, calc) {
+            const halfL = calc.L * 0.5;
+            const h = calc.h;
+            const riseF = calc.riseF;
+            const util = calc.util;
+            const postAmp = calc.postAmp;
+            const mode = state.currentMode;
+            const isWind = calc.isWindCombo;
+            const upliftSign = (isWind && calc.wEdRafAvg < 0) ? -1.0 : 1.0;
+            // Haunch stiffness reduces sway deflection slightly
+            const haunchStiffFactor = 1.0 / Math.pow(calc.kHaunch, 0.22);
+
+            let dx = 0;
+            let dy = 0;
+            let dz = 0;
+
+            const hFrac = Math.max(0, Math.min(1, y0 / h));
+            const spanFromEaves = Math.max(0, Math.min(1, (halfL - Math.abs(x0)) / halfL));
+            const hingeX = calc.L * (0.07 + calc.lhRatio * 0.5);
+
+            if (mode === 'plastic_hinge') {
+                const sway = ((isWind ? 1.05 : 0.65) * util + (isWind ? 2.45 : 1.85) * postAmp) * haunchStiffFactor;
+                const drop = (0.55 * util + 2.15 * postAmp) * upliftSign;
+                if (y0 <= h) {
+                    dx = sway * hFrac;
+                } else {
+                    dx = sway * (1.0 - 0.12 * spanFromEaves);
+                    const tSpan = (x0 + halfL) / calc.L;
+                    const tHinge = (hingeX + halfL) / calc.L;
+                    const kink = tSpan <= tHinge ? (tSpan / tHinge) : ((1.0 - tSpan) / (1.0 - tHinge));
+                    dy = -drop * Math.max(0, kink);
+                }
+            } else if (mode === 'sway_buckling') {
+                const sway = ((isWind ? 1.15 : 0.85) * util + (isWind ? 2.85 : 2.40) * postAmp) * haunchStiffFactor;
+                if (y0 <= h) {
+                    dx = sway * Math.pow(hFrac, 1.15);
+                    dy = -0.06 * sway * hFrac;
+                } else {
+                    dx = sway;
+                    dy = -0.18 * sway * Math.sin(spanFromEaves * Math.PI * 0.5) * upliftSign;
+                }
+            } else if (mode === 'ltb_buckling') {
+                const braceMult = state.flyBraceMode === 'unbraced' ? 1.55 : (state.flyBraceMode === 'alternate' ? 1.08 : 0.65);
+                const ltbAmp = (0.38 * util + 1.25 * postAmp) * braceMult;
+                const waves = state.flyBraceMode === 'every' ? 4.0 : (state.flyBraceMode === 'alternate' ? 2.0 : 1.0);
+                if (kind === 'rafter' || kind === 'haunch') {
+                    const focusZone = (isWind && calc.wEdRafAvg < 0)
+                        ? Math.sin(spanFromEaves * Math.PI)
+                        : Math.exp(-Math.pow(spanFromEaves / 0.55, 2));
+                    const wave = Math.sin(spanFromEaves * Math.PI * waves * 2.0);
+                    dz = ltbAmp * focusZone * wave * side;
+                    dy = -0.20 * util * Math.sin(spanFromEaves * Math.PI * 0.5) * upliftSign;
+                } else if (kind === 'column') {
+                    dz = ltbAmp * 0.72 * Math.pow(hFrac, 1.3) * Math.sin(hFrac * Math.PI * waves) * side;
+                    dx = (isWind ? 0.45 : 0.22) * util * hFrac * haunchStiffFactor;
+                }
+            } else if (mode === 'haunch_connection') {
+                const rot = (0.35 * util + 1.35 * postAmp) * upliftSign;
+                if (y0 <= h) {
+                    dx = (isWind ? 0.65 : 0.32) * util * hFrac * haunchStiffFactor;
+                } else {
+                    dx = (isWind ? 0.65 : 0.32) * util * haunchStiffFactor;
+                    dy = -rot * spanFromEaves;
+                }
+                if (kind === 'haunch') {
+                    dz = (0.12 * util + 0.45 * postAmp) * Math.sin(spanFromEaves * Math.PI * 14.0);
+                }
+            } else if (mode === 'snap_through') {
+                const spread = (0.55 * util + 1.65 * postAmp) * upliftSign * haunchStiffFactor;
+                const apexDrop = (0.85 * util + (riseF * 1.45 + 1.4) * postAmp) * upliftSign;
+                if (y0 <= h) {
+                    dx = side * spread * Math.pow(hFrac, 1.2);
+                } else {
+                    dx = side * spread * (1.0 - spanFromEaves);
+                    dy = -apexDrop * Math.pow(spanFromEaves, 1.22);
+                }
+            } else if (mode === 'base_uplift') {
+                const lift = (isWind ? 0.48 : 0.28) * util + (isWind ? 1.45 : 1.05) * postAmp;
+                const sway = ((isWind ? 0.85 : 0.55) * util + (isWind ? 2.25 : 1.75) * postAmp) * haunchStiffFactor;
+                if (side === -1) {
+                    dy = lift * (1.0 - 0.35 * spanFromEaves);
+                }
+                if (y0 <= h) {
+                    dx = sway * hFrac;
+                } else {
+                    dx = sway;
+                    dy += -0.15 * util * spanFromEaves * upliftSign;
+                }
+            }
+
+            return { x: x0 + dx, y: y0 + dy, z: z0 + dz };
+        }
+
+        function pushISectionQuads(renderList, pA, pB, depthA, depthB, flangeW, stressRatio, width, height, isGhost) {
+            const dx = pB.x - pA.x;
+            const dy = pB.y - pA.y;
+            const len = Math.hypot(dx, dy) || 1;
+            const nx = -dy / len;
+            const ny = dx / len;
+            const hw = flangeW * 0.5;
+            const hdA = depthA * 0.5;
+            const hdB = depthB * 0.5;
+
+            const tfA_f = project3D(pA.x + nx * hdA, pA.y + ny * hdA, pA.z + hw, width, height);
+            const tfA_b = project3D(pA.x + nx * hdA, pA.y + ny * hdA, pA.z - hw, width, height);
+            const tfB_f = project3D(pB.x + nx * hdB, pB.y + ny * hdB, pB.z + hw, width, height);
+            const tfB_b = project3D(pB.x + nx * hdB, pB.y + ny * hdB, pB.z - hw, width, height);
+
+            const bfA_f = project3D(pA.x - nx * hdA, pA.y - ny * hdA, pA.z + hw, width, height);
+            const bfA_b = project3D(pA.x - nx * hdA, pA.y - ny * hdA, pA.z - hw, width, height);
+            const bfB_f = project3D(pB.x - nx * hdB, pB.y - ny * hdB, pB.z + hw, width, height);
+            const bfB_b = project3D(pB.x - nx * hdB, pB.y - ny * hdB, pB.z - hw, width, height);
+
+            const wA = project3D(pA.x, pA.y, pA.z, width, height);
+            const wB = project3D(pB.x, pB.y, pB.z, width, height);
+
+            if (isGhost) {
+                renderList.push({
+                    depth: (tfA_f.depth + bfB_b.depth) * 0.5,
+                    draw: (ctx) => {
+                        ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.moveTo(tfA_f.sx, tfA_f.sy);
+                        ctx.lineTo(tfB_f.sx, tfB_f.sy);
+                        ctx.lineTo(bfB_f.sx, bfB_f.sy);
+                        ctx.lineTo(bfA_f.sx, bfA_f.sy);
+                        ctx.closePath();
+                        ctx.stroke();
+                    }
+                });
+                return;
+            }
+
+            const fillCol = state.showStress ? stressToHex(stressRatio, 0.94) : 'rgba(56, 130, 206, 0.92)';
+            const webCol = state.showStress ? stressToHex(stressRatio * 0.85, 0.86) : 'rgba(30, 64, 115, 0.90)';
+            const edgeCol = 'rgba(15, 23, 42, 0.65)';
+
+            renderList.push({
+                depth: (wA.depth + wB.depth) * 0.5 + 0.05,
+                draw: (ctx) => {
+                    ctx.fillStyle = webCol;
+                    ctx.beginPath();
+                    ctx.moveTo(tfA_f.sx, tfA_f.sy);
+                    ctx.lineTo(tfB_f.sx, tfB_f.sy);
+                    ctx.lineTo(bfB_f.sx, bfB_f.sy);
+                    ctx.lineTo(bfA_f.sx, bfA_f.sy);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+            });
+
+            renderList.push({
+                depth: (tfA_f.depth + tfB_b.depth) * 0.5,
+                draw: (ctx) => {
+                    ctx.fillStyle = fillCol;
+                    ctx.strokeStyle = edgeCol;
+                    ctx.lineWidth = 0.8;
+                    ctx.beginPath();
+                    ctx.moveTo(tfA_f.sx, tfA_f.sy);
+                    ctx.lineTo(tfB_f.sx, tfB_f.sy);
+                    ctx.lineTo(tfB_b.sx, tfB_b.sy);
+                    ctx.lineTo(tfA_b.sx, tfA_b.sy);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                }
+            });
+
+            renderList.push({
+                depth: (bfA_f.depth + bfB_b.depth) * 0.5,
+                draw: (ctx) => {
+                    ctx.fillStyle = fillCol;
+                    ctx.strokeStyle = edgeCol;
+                    ctx.lineWidth = 0.8;
+                    ctx.beginPath();
+                    ctx.moveTo(bfA_f.sx, bfA_f.sy);
+                    ctx.lineTo(bfB_f.sx, bfB_f.sy);
+                    ctx.lineTo(bfB_b.sx, bfB_b.sy);
+                    ctx.lineTo(bfA_b.sx, bfA_b.sy);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                }
+            });
+        }
+
+        function render3DScene() {
+            const rect = wrap3D.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const width = Math.max(10, rect.width);
+            const height = Math.max(10, rect.height);
+
+            if (canvas3D.width !== Math.round(width * dpr) || canvas3D.height !== Math.round(height * dpr)) {
+                canvas3D.width = Math.round(width * dpr);
+                canvas3D.height = Math.round(height * dpr);
+            }
+
+            ctx3D.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx3D.clearRect(0, 0, width, height);
+
+            const calc = computeEC3();
+            const halfL = calc.L * 0.5;
+            const h = calc.h;
+            const riseF = calc.riseF;
+            const halfBay = calc.s * 0.5;
+            const util = calc.util;
+            const postAmp = calc.postAmp;
+            const mode = state.currentMode;
+
+            const colD = (calc.colSec.hMm / 1000) * 1.15;
+            const colW = (calc.colSec.bMm / 1000) * 1.35;
+            const rafD = (calc.rafSec.hMm / 1000) * 1.15;
+            const rafW = (calc.rafSec.bMm / 1000) * 1.35;
+
+            ctx3D.strokeStyle = 'rgba(30, 58, 95, 0.35)';
+            ctx3D.lineWidth = 1;
+            const gridSpan = 20;
+            for (let g = -gridSpan; g <= gridSpan; g += 2.5) {
+                const p1 = project3D(g, 0, -12, width, height);
+                const p2 = project3D(g, 0, 12, width, height);
+                ctx3D.beginPath();
+                ctx3D.moveTo(p1.sx, p1.sy);
+                ctx3D.lineTo(p2.sx, p2.sy);
+                ctx3D.stroke();
+            }
+            for (let gz = -12; gz <= 12; gz += 2.5) {
+                const p1 = project3D(-gridSpan, 0, gz, width, height);
+                const p2 = project3D(gridSpan, 0, gz, width, height);
+                ctx3D.beginPath();
+                ctx3D.moveTo(p1.sx, p1.sy);
+                ctx3D.lineTo(p2.sx, p2.sy);
+                ctx3D.stroke();
+            }
+
+            const renderList = [];
+            const zFrames = [-halfBay, halfBay];
+            const haunchLenX = calc.L * calc.lhRatio;
+
+            function evalStress(x0, y0) {
+                const hFrac = Math.max(0, Math.min(1, y0 / h));
+                const spanFromEaves = Math.max(0, Math.min(1, (halfL - Math.abs(x0)) / halfL));
+                if (mode === 'plastic_hinge' || mode === 'haunch_connection') {
+                    const eavesProx = Math.exp(-Math.pow((y0 - h) / 1.5, 2)) * Math.exp(-Math.pow(spanFromEaves / 0.25, 2));
+                    const ridgeProx = Math.exp(-Math.pow((x0 - calc.L * 0.07) / 1.5, 2)) * (y0 > h ? 1 : 0);
+                    return (1.02 * util + 0.28 * postAmp) * Math.max(eavesProx, ridgeProx * 0.92);
+                }
+                if (mode === 'sway_buckling') {
+                    const topCol = Math.exp(-Math.pow((y0 - h) / 1.8, 2));
+                    return (0.98 * util + 0.28 * postAmp) * topCol;
+                }
+                if (mode === 'ltb_buckling') {
+                    const haunchProx = Math.exp(-Math.pow(spanFromEaves / 0.42, 2)) * (y0 >= h - 0.8 ? 1 : 0.45);
+                    return (1.02 * util + 0.28 * postAmp) * haunchProx;
+                }
+                if (mode === 'snap_through') {
+                    const apexProx = Math.exp(-Math.pow((1.0 - spanFromEaves) / 0.36, 2)) * (y0 > h ? 1 : 0.35);
+                    return (0.98 * util + 0.28 * postAmp) * Math.max(apexProx, hFrac * 0.72);
+                }
+                const baseProx = Math.exp(-Math.pow(y0 / 1.4, 2));
+                return (1.02 * util + 0.28 * postAmp) * baseProx;
+            }
+
+            zFrames.forEach(zF => {
+                [-1, 1].forEach(side => {
+                    const xCol = side * halfL;
+
+                    renderList.push({
+                        depth: project3D(xCol, -0.2, zF, width, height).depth + 0.4,
+                        draw: (ctx) => {
+                            const c1 = project3D(xCol - 0.8, 0, zF + 0.8, width, height);
+                            const c2 = project3D(xCol + 0.8, 0, zF + 0.8, width, height);
+                            const c3 = project3D(xCol + 0.8, 0, zF - 0.8, width, height);
+                            const c4 = project3D(xCol - 0.8, 0, zF - 0.8, width, height);
+                            ctx.fillStyle = 'rgba(51, 65, 85, 0.78)';
+                            ctx.strokeStyle = '#64748b';
+                            ctx.lineWidth = 1;
+                            ctx.beginPath();
+                            ctx.moveTo(c1.sx, c1.sy);
+                            ctx.lineTo(c2.sx, c2.sy);
+                            ctx.lineTo(c3.sx, c3.sy);
+                            ctx.lineTo(c4.sx, c4.sy);
+                            ctx.closePath();
+                            ctx.fill();
+                            ctx.stroke();
+
+                            const bpCenter = deformNode(xCol, 0.04, zF, side, 'baseplate', calc);
+                            const bpProj = project3D(bpCenter.x, bpCenter.y, bpCenter.z, width, height);
+                            ctx.fillStyle = '#38bdf8';
+                            ctx.fillRect(bpProj.sx - 12, bpProj.sy - 3, 24, 6);
+                        }
+                    });
+
+                    const colSegs = 10;
+                    for (let i = 0; i < colSegs; i++) {
+                        const yA = (i / colSegs) * h;
+                        const yB = ((i + 1) / colSegs) * h;
+                        const yMid = (yA + yB) * 0.5;
+                        const sRatio = evalStress(xCol, yMid);
+
+                        if (state.showGhost) {
+                            pushISectionQuads(renderList, { x: xCol, y: yA, z: zF }, { x: xCol, y: yB, z: zF }, colD, colD, colW, 0, width, height, true);
+                        }
+                        const pA = deformNode(xCol, yA, zF, side, 'column', calc);
+                        const pB = deformNode(xCol, yB, zF, side, 'column', calc);
+                        pushISectionQuads(renderList, pA, pB, colD, colD, colW, sRatio, width, height, false);
+                    }
+
+                    const rafSegs = 14;
+                    for (let i = 0; i < rafSegs; i++) {
+                        const tA = i / rafSegs;
+                        const tB = (i + 1) / rafSegs;
+                        const xA = side * halfL * (1.0 - tA);
+                        const xB = side * halfL * (1.0 - tB);
+                        const yA = h + tA * riseF;
+                        const yB = h + tB * riseF;
+                        const distFromEavesA = tA * halfL;
+                        const distFromEavesB = tB * halfL;
+
+                        const isHaunch = haunchLenX > 0.01 && distFromEavesA < haunchLenX;
+                        const dA = haunchLenX > 0.01 && distFromEavesA < haunchLenX
+                            ? rafD * (1.0 + calc.hhRatio * (1.0 - distFromEavesA / haunchLenX))
+                            : rafD;
+                        const dB = haunchLenX > 0.01 && distFromEavesB < haunchLenX
+                            ? rafD * (1.0 + calc.hhRatio * (1.0 - distFromEavesB / haunchLenX))
+                            : rafD;
+                        const sRatio = evalStress((xA + xB) * 0.5, (yA + yB) * 0.5);
+
+                        if (state.showGhost) {
+                            pushISectionQuads(renderList, { x: xA, y: yA, z: zF }, { x: xB, y: yB, z: zF }, dA, dB, rafW, 0, width, height, true);
+                        }
+                        const pA = deformNode(xA, yA, zF, side, isHaunch ? 'haunch' : 'rafter', calc);
+                        const pB = deformNode(xB, yB, zF, side, isHaunch ? 'haunch' : 'rafter', calc);
+                        pushISectionQuads(renderList, pA, pB, dA, dB, rafW, sRatio, width, height, false);
+                    }
+                });
+
+                if (state.showHinges) {
+                    const sharpFrac = Math.min(0.45, haunchLenX / Math.max(0.1, halfL));
+                    const hingeNodes = [
+                        { x:  halfL,                    y: h - rafD * (1.2 + calc.hhRatio * 0.6), side:  1, kind: 'column' },
+                        { x: -halfL * (1.0 - sharpFrac),y: h + sharpFrac * riseF,                  side: -1, kind: 'rafter' },
+                        { x:  calc.L * 0.07,            y: h + (1.0 - 0.14) * riseF,               side:  1, kind: 'rafter' },
+                        { x: -halfL,                    y: h - rafD * (1.2 + calc.hhRatio * 0.6), side: -1, kind: 'column' }
+                    ];
+                    hingeNodes.forEach((hn, idx) => {
+                        if (mode !== 'plastic_hinge' && util < 0.55 && idx >= 2) return;
+                        const defP = deformNode(hn.x, hn.y, zF, hn.side, hn.kind, calc);
+                        const pr = project3D(defP.x, defP.y, defP.z, width, height);
+                        const rad = (5.5 + 4.5 * Math.min(1.25, util)) * Math.max(0.65, pr.scale / 25);
+                        renderList.push({
+                            depth: pr.depth - 0.15,
+                            draw: (ctx) => {
+                                const grad = ctx.createRadialGradient(pr.sx, pr.sy, 1, pr.sx, pr.sy, rad * 1.9);
+                                grad.addColorStop(0, 'rgba(255, 228, 230, 0.98)');
+                                grad.addColorStop(0.45, 'rgba(244, 63, 94, 0.90)');
+                                grad.addColorStop(1, 'rgba(244, 63, 94, 0)');
+                                ctx.fillStyle = grad;
+                                ctx.beginPath();
+                                ctx.arc(pr.sx, pr.sy, rad * 1.9, 0, Math.PI * 2);
+                                ctx.fill();
+                            }
+                        });
+                    });
+                }
+            });
+
+            const numPurlins = 6;
+            for (let p = 0; p <= numPurlins; p++) {
+                const frac = p / numPurlins;
+                [-1, 1].forEach(side => {
+                    const xP = side * halfL * (1.0 - frac);
+                    const yP = h + frac * riseF + rafD * 0.55;
+                    const pFront = deformNode(xP, yP,  halfBay + 0.35, side, 'rafter', calc);
+                    const pBack  = deformNode(xP, yP, -halfBay - 0.35, side, 'rafter', calc);
+
+                    if (state.showPurlins) {
+                        const pf = project3D(pFront.x, pFront.y, pFront.z, width, height);
+                        const pb = project3D(pBack.x, pBack.y, pBack.z, width, height);
+                        renderList.push({
+                            depth: (pf.depth + pb.depth) * 0.5,
+                            draw: (ctx) => {
+                                ctx.strokeStyle = 'rgba(148, 163, 184, 0.65)';
+                                ctx.lineWidth = 1.6;
+                                ctx.beginPath();
+                                ctx.moveTo(pf.sx, pf.sy);
+                                ctx.lineTo(pb.sx, pb.sy);
+                                ctx.stroke();
+                            }
+                        });
+                    }
+
+                    const addBrace = (state.flyBraceMode === 'every') ||
+                                     (state.flyBraceMode === 'alternate' && p % 2 === 0);
+                    if (state.showFlyBraces && addBrace && p < numPurlins) {
+                        zFrames.forEach(zF => {
+                            const topBr = deformNode(xP, yP, zF + (zF < 0 ? 0.45 : -0.45), side, 'rafter', calc);
+                            const botBr = deformNode(xP, yP - rafD * 1.05, zF, side, 'rafter', calc);
+                            const pt1 = project3D(topBr.x, topBr.y, topBr.z, width, height);
+                            const pt2 = project3D(botBr.x, botBr.y, botBr.z, width, height);
+                            renderList.push({
+                                depth: (pt1.depth + pt2.depth) * 0.5 - 0.05,
+                                draw: (ctx) => {
+                                    ctx.strokeStyle = '#f59e0b';
+                                    ctx.lineWidth = 1.8;
+                                    ctx.beginPath();
+                                    ctx.moveTo(pt1.sx, pt1.sy);
+                                    ctx.lineTo(pt2.sx, pt2.sy);
+                                    ctx.stroke();
+                                }
+                            });
+                        });
+                    }
+                });
+            }
+
+            if (state.showPurlins) {
+                for (let r = 1; r <= 3; r++) {
+                    const yR = (r / 4) * h;
+                    [-1, 1].forEach(side => {
+                        const xR = side * (halfL + colW * 0.5);
+                        const rF = deformNode(xR, yR,  halfBay + 0.35, side, 'column', calc);
+                        const rB = deformNode(xR, yR, -halfBay - 0.35, side, 'column', calc);
+                        const pf = project3D(rF.x, rF.y, rF.z, width, height);
+                        const pb = project3D(rB.x, rB.y, rB.z, width, height);
+                        renderList.push({
+                            depth: (pf.depth + pb.depth) * 0.5,
+                            draw: (ctx) => {
+                                ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+                                ctx.lineWidth = 1.4;
+                                ctx.beginPath();
+                                ctx.moveTo(pf.sx, pf.sy);
+                                ctx.lineTo(pb.sx, pb.sy);
+                                ctx.stroke();
+                            }
+                        });
+                    });
+                }
+            }
+
+            if (state.showLoads) {
+                const arrowScale = 0.45 + 0.85 * Math.min(1.25, util);
+                const arrowLen = 1.35 * arrowScale;
+
+                function push3DArrow(pTail, pTip, colorStr) {
+                    const t2 = project3D(pTail.x, pTail.y, pTail.z, width, height);
+                    const h2 = project3D(pTip.x, pTip.y, pTip.z, width, height);
+                    renderList.push({
+                        depth: (t2.depth + h2.depth) * 0.5 - 0.12,
+                        draw: (ctx) => {
+                            const ang = Math.atan2(h2.sy - t2.sy, h2.sx - t2.sx);
+                            const headSz = 7.5;
+                            ctx.strokeStyle = colorStr;
+                            ctx.fillStyle = colorStr;
+                            ctx.lineWidth = 2.0;
+                            ctx.beginPath();
+                            ctx.moveTo(t2.sx, t2.sy);
+                            ctx.lineTo(h2.sx, h2.sy);
+                            ctx.stroke();
+
+                            ctx.beginPath();
+                            ctx.moveTo(h2.sx, h2.sy);
+                            ctx.lineTo(h2.sx - headSz * Math.cos(ang - 0.42), h2.sy - headSz * Math.sin(ang - 0.42));
+                            ctx.lineTo(h2.sx - headSz * Math.cos(ang + 0.42), h2.sy - headSz * Math.sin(ang + 0.42));
+                            ctx.closePath();
+                            ctx.fill();
+                        }
+                    });
+                }
+
+                const isUpwardRoof = calc.isWindCombo && calc.wEdRafAvg < 0;
+                const roofCol = isUpwardRoof ? '#e879f9' : '#38bdf8';
+                for (let k = 1; k <= 5; k++) {
+                    const frac = k / 6;
+                    [-1, 1].forEach(side => {
+                        const xR = side * halfL * (1.0 - frac);
+                        const yR = h + frac * riseF + rafD * 0.65;
+                        const pSurf = deformNode(xR, yR, halfBay, side, 'rafter', calc);
+                        if (isUpwardRoof) {
+                            push3DArrow(
+                                { x: pSurf.x, y: pSurf.y + 0.1, z: pSurf.z },
+                                { x: pSurf.x + side * 0.25 * arrowScale, y: pSurf.y + arrowLen, z: pSurf.z },
+                                roofCol
+                            );
+                        } else {
+                            push3DArrow(
+                                { x: pSurf.x, y: pSurf.y + arrowLen + 0.15, z: pSurf.z },
+                                { x: pSurf.x, y: pSurf.y + 0.15, z: pSurf.z },
+                                roofCol
+                            );
+                        }
+                    });
+                }
+
+                if (calc.isWindCombo && calc.qp > 0.05) {
+                    for (let c = 1; c <= 4; c++) {
+                        const yC = (c / 4.5) * h;
+                        const pColL = deformNode(-halfL - colW * 0.6, yC, halfBay, -1, 'column', calc);
+                        push3DArrow(
+                            { x: pColL.x - arrowLen * 1.15, y: pColL.y, z: pColL.z },
+                            { x: pColL.x - 0.12, y: pColL.y, z: pColL.z },
+                            '#f59e0b'
+                        );
+                        const pColR = deformNode(halfL + colW * 0.6, yC, halfBay, 1, 'column', calc);
+                        push3DArrow(
+                            { x: pColR.x + 0.12, y: pColR.y, z: pColR.z },
+                            { x: pColR.x + arrowLen * 0.85, y: pColR.y, z: pColR.z },
+                            '#e879f9'
+                        );
+                    }
+                }
+            }
+
+            renderList.sort((a, b) => b.depth - a.depth);
+            renderList.forEach(item => item.draw(ctx3D));
+        }
+
+        // =========================================================================
+        // 4. DUAL 2D ANALYTICAL CANVASES (BMD WITH HAUNCH STEP & EQUILIBRIUM CURVE)
+        // =========================================================================
+        const canvasBMD = document.getElementById('canvas-bmd');
+        const ctxBMD = canvasBMD.getContext('2d');
+        const canvasEq = document.getElementById('canvas-eq');
+        const ctxEq = canvasEq.getContext('2d');
+
+        function draw2DCharts() {
+            const calc = computeEC3();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            // --- Chart 1: Bending Moment Diagram (BMD) with Haunch Capacity Step ---
+            const r1 = canvasBMD.parentElement.getBoundingClientRect();
+            const w1 = Math.max(10, r1.width - 12);
+            const h1 = Math.max(10, r1.height - 12);
+            canvasBMD.width = Math.round(w1 * dpr);
+            canvasBMD.height = Math.round(h1 * dpr);
+            ctxBMD.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctxBMD.clearRect(0, 0, w1, h1);
+
+            const padL = 14, padR = 14, midY = h1 * 0.50;
+            const plotW1 = w1 - padL - padR;
+            const capOff = h1 * 0.34;
+            const amp = Math.min(1.22, calc.util);
+
+            ctxBMD.strokeStyle = '#475569';
+            ctxBMD.lineWidth = 1.2;
+            ctxBMD.beginPath();
+            ctxBMD.moveTo(padL, midY);
+            ctxBMD.lineTo(padL + plotW1, midY);
+            ctxBMD.stroke();
+
+            // Haunch Capacity Envelope Step (Amber dashed at eaves/haunch ends)
+            const haunchFrac = Math.min(0.22, calc.lhRatio);
+            const haunchCapNorm = Math.min(1.35, calc.MplHaunch / Math.max(1, calc.MplRaf));
+            ctxBMD.save();
+            ctxBMD.setLineDash([3, 2]);
+            ctxBMD.strokeStyle = '#f59e0b';
+            ctxBMD.lineWidth = 1.2;
+            ctxBMD.beginPath();
+            ctxBMD.moveTo(padL + plotW1 * (0.25 - haunchFrac * 0.5), midY - capOff * haunchCapNorm);
+            ctxBMD.lineTo(padL + plotW1 * 0.25, midY - capOff * haunchCapNorm);
+            ctxBMD.moveTo(padL + plotW1 * 0.75, midY - capOff * haunchCapNorm);
+            ctxBMD.lineTo(padL + plotW1 * (0.75 + haunchFrac * 0.5), midY - capOff * haunchCapNorm);
+            ctxBMD.stroke();
+            ctxBMD.restore();
+
+            const baseM = state.baseFixity === 'fixed' ? 0.55 : (state.baseFixity === 'semirigid' ? 0.22 : 0.08);
+            const eavesBoost = Math.min(1.25, 0.90 + 0.14 * (calc.kHaunch - 1.0));
+            const bmdPts = calc.isWindCombo
+                ? [
+                    { u: 0.00, m: -baseM * 0.85 },
+                    { u: 0.22, m:  0.48 * eavesBoost },
+                    { u: 0.25, m:  0.55 * eavesBoost },
+                    { u: 0.52, m: -0.78 },
+                    { u: 0.75, m: -1.12 * eavesBoost },
+                    { u: 0.78, m: -1.04 * eavesBoost },
+                    { u: 1.00, m:  baseM * 0.95 }
+                  ]
+                : [
+                    { u: 0.00, m: -baseM * 0.45 },
+                    { u: 0.22, m: -0.96 * eavesBoost },
+                    { u: 0.25, m: -1.02 * eavesBoost },
+                    { u: 0.50, m:  0.98 },
+                    { u: 0.75, m: -1.02 * eavesBoost },
+                    { u: 0.78, m: -0.96 * eavesBoost },
+                    { u: 1.00, m:  baseM * 0.45 }
+                  ];
+
+            ctxBMD.strokeStyle = '#38bdf8';
+            ctxBMD.lineWidth = 2.1;
+            ctxBMD.beginPath();
+            bmdPts.forEach((pt, idx) => {
+                const x = padL + pt.u * plotW1;
+                const y = midY - pt.m * capOff * amp;
+                if (idx === 0) ctxBMD.moveTo(x, y);
+                else ctxBMD.lineTo(x, y);
+            });
+            ctxBMD.stroke();
+
+            if (amp >= 0.75) {
+                ctxBMD.fillStyle = '#f43f5e';
+                [bmdPts[1], bmdPts[3], bmdPts[5]].forEach(hg => {
+                    ctxBMD.beginPath();
+                    ctxBMD.arc(padL + hg.u * plotW1, midY - hg.m * capOff * amp, 3.6, 0, Math.PI * 2);
+                    ctxBMD.fill();
+                });
+            }
+
+            ctxBMD.fillStyle = '#94a3b8';
+            ctxBMD.font = '8px monospace';
+            ctxBMD.fillText('Col L', padL, h1 - 3);
+            ctxBMD.fillText('Apex', padL + plotW1 * 0.45, h1 - 3);
+            ctxBMD.fillText('Col R', padL + plotW1 - 24, h1 - 3);
+
+            // --- Chart 2: Equilibrium Load Factor (alpha) vs Deflection Curve ---
+            const r2 = canvasEq.parentElement.getBoundingClientRect();
+            const w2 = Math.max(10, r2.width - 12);
+            const h2 = Math.max(10, r2.height - 12);
+            canvasEq.width = Math.round(w2 * dpr);
+            canvasEq.height = Math.round(h2 * dpr);
+            ctxEq.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctxEq.clearRect(0, 0, w2, h2);
+
+            const pL = 24, pR = 10, pT = 12, pB = 16;
+            const plotW2 = w2 - pL - pR;
+            const plotH2 = h2 - pT - pB;
+
+            ctxEq.strokeStyle = '#475569';
+            ctxEq.lineWidth = 1.1;
+            ctxEq.beginPath();
+            ctxEq.moveTo(pL, pT);
+            ctxEq.lineTo(pL, pT + plotH2);
+            ctxEq.lineTo(pL + plotW2, pT + plotH2);
+            ctxEq.stroke();
+
+            const yAlphaP = pT + plotH2 * 0.16;
+            ctxEq.save();
+            ctxEq.setLineDash([4, 3]);
+            ctxEq.strokeStyle = '#f59e0b';
+            ctxEq.beginPath();
+            ctxEq.moveTo(pL, yAlphaP);
+            ctxEq.lineTo(pL + plotW2, yAlphaP);
+            ctxEq.stroke();
+            ctxEq.restore();
+
+            const mrRatio = calc.alphaMR / Math.max(0.5, calc.alphaP);
+            const yAlphaMR = pT + plotH2 * (1.0 - 0.84 * mrRatio);
+            ctxEq.save();
+            ctxEq.setLineDash([3, 2]);
+            ctxEq.strokeStyle = '#f43f5e';
+            ctxEq.beginPath();
+            ctxEq.moveTo(pL, yAlphaMR);
+            ctxEq.lineTo(pL + plotW2, yAlphaMR);
+            ctxEq.stroke();
+            ctxEq.restore();
+
+            ctxEq.strokeStyle = '#38bdf8';
+            ctxEq.lineWidth = 2.2;
+            ctxEq.beginPath();
+            for (let s = 0; s <= 40; s++) {
+                const u = s / 40;
+                const aNorm = Math.min(mrRatio, 1.45 * u * (1.0 - 0.36 * u));
+                const x = pL + u * plotW2;
+                const y = pT + plotH2 * (1.0 - 0.84 * aNorm);
+                if (s === 0) ctxEq.moveTo(x, y);
+                else ctxEq.lineTo(x, y);
+            }
+            ctxEq.stroke();
+
+            const uCur = Math.min(1.0, calc.util * 0.78);
+            const aCur = Math.min(mrRatio * Math.min(1.12, calc.util), 1.45 * uCur * (1.0 - 0.36 * uCur));
+            ctxEq.fillStyle = calc.util <= 1.0 ? '#10b981' : '#f43f5e';
+            ctxEq.beginPath();
+            ctxEq.arc(pL + uCur * plotW2, pT + plotH2 * (1.0 - 0.84 * aCur), 4.0, 0, Math.PI * 2);
+            ctxEq.fill();
+
+            ctxEq.fillStyle = '#94a3b8';
+            ctxEq.font = '8px monospace';
+            ctxEq.fillText('α_p', 2, yAlphaP + 3);
+            ctxEq.fillText('α_MR', 1, yAlphaMR + 3);
+            ctxEq.fillText('Deflection δ', pL + plotW2 * 0.32, h2 - 3);
+        }
+
+        // =========================================================================
+        // 5. DASHBOARD SYNCHRONIZATION & EVENT HANDLERS
+        // =========================================================================
+        function updateDashboard() {
+            const calc = computeEC3();
+            const util = calc.util;
+
+            document.getElementById('stress-peak-badge').textContent = `${calc.peakStressMPa.toFixed(1)} MPa`;
+            document.getElementById('hud-dims').textContent = `${calc.L.toFixed(1)}m / ${calc.h.toFixed(1)}m / ${calc.thetaDeg.toFixed(1)}°`;
+            const comboHudTxt = calc.isWindCombo
+                ? `Dead+Wind | w=${calc.wEdRafAvg.toFixed(1)} H=${calc.HEdTotal.toFixed(0)}kN`
+                : `Dead+Imp | w=${calc.wEdRafAvg.toFixed(1)} kN/m`;
+            document.getElementById('hud-loads').textContent = comboHudTxt;
+            document.getElementById('hud-factors').textContent = `${calc.alphaCr.toFixed(2)} / ${calc.alphaP.toFixed(2)} / ${calc.alphaMR.toFixed(2)}`;
+            document.getElementById('hud-disp').textContent = `${calc.eavesDeltaHMm.toFixed(1)} mm / ${calc.apexDeltaVMm.toFixed(1)} mm`;
+
+            document.getElementById('haunch-stiffness-pill').textContent =
+                `L_h=${calc.haunchLenM.toFixed(2)}m • k_haunch=${calc.kHaunch.toFixed(2)}×`;
+
+            document.getElementById('line-load-summary').innerHTML =
+                `w<sub>Ed,roof</sub> = <strong>${calc.wEdRafAvg.toFixed(2)} kN/m</strong> &bull; H<sub>Ed,wind</sub> = <strong>${calc.HEdTotal.toFixed(1)} kN</strong>`;
+
+            document.getElementById('steel-grade-pill').textContent = `S${calc.fy} • ε=${calc.eps.toFixed(2)} • γ_M0=1.00`;
+            document.getElementById('kpi-alpha-cr').textContent = calc.alphaCr.toFixed(2);
+            document.getElementById('kpi-alpha-p').textContent = calc.alphaP.toFixed(2);
+            document.getElementById('kpi-alpha-mr').textContent = calc.alphaMR.toFixed(2);
+            document.getElementById('kpi-mpl').textContent = `${Math.round(calc.MplRaf)} / ${Math.round(calc.MplHaunch)} kNm`;
+            document.getElementById('kpi-action-name').textContent = calc.actionName;
+            document.getElementById('kpi-action-val').textContent = calc.actionVal;
+
+            const kpiUtil = document.getElementById('kpi-util');
+            kpiUtil.textContent = `${state.loadPercent.toFixed(1)}%`;
+            kpiUtil.style.color = util <= 1.0 ? '#34d399' : '#fb7185';
+
+            document.getElementById('chart-bmd-badge').textContent = `M_sharp = ${Math.round(calc.MSharpEd)} kNm`;
+            document.getElementById('chart-eq-badge').textContent = `α/α_ult = ${state.loadPercent.toFixed(1)}%`;
+
+            const liveCalcEl = document.getElementById('info-live-calc');
+            liveCalcEl.innerHTML = calc.liveHtml;
+
+            const headerBadge = document.getElementById('header-util-badge');
+            const cardBadge = document.getElementById('ec-pass-fail-badge');
+            const hudState = document.getElementById('hud-state');
+
+            if (util <= 1.0) {
+                headerBadge.textContent = `PASS • ${state.loadPercent.toFixed(1)}%`;
+                headerBadge.className = 'status-badge status-pass';
+                cardBadge.textContent = `PASS (${state.loadPercent.toFixed(0)}%)`;
+                cardBadge.className = 'status-badge status-pass';
+                liveCalcEl.className = 'live-sub-box live-sub-pass';
+                hudState.textContent = `PASS • ${state.loadPercent.toFixed(1)}%`;
+                hudState.style.color = '#34d399';
+            } else {
+                headerBadge.textContent = `FAIL • ${state.loadPercent.toFixed(1)}%`;
+                headerBadge.className = 'status-badge status-fail';
+                cardBadge.textContent = `FAIL (${state.loadPercent.toFixed(0)}%)`;
+                cardBadge.className = 'status-badge status-fail';
+                liveCalcEl.className = 'live-sub-box live-sub-fail';
+                hudState.textContent = `FAIL • ${state.loadPercent.toFixed(1)}%`;
+                hudState.style.color = '#fb7185';
+            }
+        }
+
+        function syncModeInfo() {
+            const m = FAILURE_MODES[state.currentMode];
+            document.getElementById('info-clause').innerHTML = m.clause;
+            document.getElementById('info-title').innerHTML = m.title;
+            const ductEl = document.getElementById('info-ductility');
+            ductEl.innerHTML = m.ductility;
+            ductEl.style.color = m.ductilityColor;
+            document.getElementById('info-equation').innerHTML = m.equation;
+            document.getElementById('info-eq-vars').innerHTML = m.eqVars;
+            document.getElementById('info-desc').innerHTML = m.desc;
+            document.getElementById('info-mitigation').innerHTML = m.mitigation;
+            document.getElementById('slider-action-label').innerHTML = m.sliderLabel;
+
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.mode === state.currentMode);
+            });
+        }
+
+        function refreshAll() {
+            updateDashboard();
+            render3DScene();
+            draw2DCharts();
+        }
+
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.currentMode = btn.dataset.mode;
+                syncModeInfo();
+                refreshAll();
+            });
+        });
+
+        document.querySelectorAll('.cam-btn').forEach(btn => {
+            btn.addEventListener('click', () => setCameraPreset(btn.dataset.cam));
+        });
+
+        document.querySelectorAll('.load-preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                setPlaying(false);
+                state.loadPercent = parseFloat(btn.dataset.val);
+                loadSlider.value = state.loadPercent;
+                loadValueEl.textContent = `${state.loadPercent.toFixed(1)}%`;
+                refreshAll();
+            });
+        });
+
+        function setupToggle(id, prop, activeClass) {
+            const el = document.getElementById(id);
+            el.addEventListener('click', () => {
+                state[prop] = !state[prop];
+                el.className = state[prop] ? `pill-btn ${activeClass}` : 'pill-btn';
+                render3DScene();
+            });
+        }
+        setupToggle('toggle-stress', 'showStress', 'active-emerald');
+        setupToggle('toggle-hinges', 'showHinges', 'active-rose');
+        setupToggle('toggle-flybraces', 'showFlyBraces', 'active-amber');
+        setupToggle('toggle-purlins', 'showPurlins', 'active-cyan');
+        setupToggle('toggle-loads', 'showLoads', 'active-amber');
+        setupToggle('toggle-ghost', 'showGhost', 'active-cyan');
+
+        [
+            'input-combo', 'input-gk', 'input-qk', 'input-qp',
+            'input-haunch-len', 'input-haunch-depth',
+            'input-grade', 'input-col', 'input-raf', 'input-base',
+            'input-flybrace', 'input-span', 'input-height', 'input-pitch', 'input-spacing'
+        ].forEach(id => {
+            const el = document.getElementById(id);
+            const handler = () => {
+                state.combo = document.getElementById('input-combo').value;
+                state.gk = parseFloat(document.getElementById('input-gk').value);
+                if (Number.isNaN(state.gk)) state.gk = 0.35;
+                state.qk = parseFloat(document.getElementById('input-qk').value);
+                if (Number.isNaN(state.qk)) state.qk = 0.60;
+                state.qp = parseFloat(document.getElementById('input-qp').value);
+                if (Number.isNaN(state.qp)) state.qp = 1.00;
+                const lhPct = parseFloat(document.getElementById('input-haunch-len').value);
+                state.haunchLenRatio = Number.isNaN(lhPct) ? 0.10 : Math.max(0, Math.min(0.18, lhPct / 100.0));
+                const hhVal = parseFloat(document.getElementById('input-haunch-depth').value);
+                state.haunchDepthRatio = Number.isNaN(hhVal) ? 1.00 : Math.max(0, Math.min(1.50, hhVal));
+                state.grade = parseInt(document.getElementById('input-grade').value, 10) || 355;
+                state.colKey = document.getElementById('input-col').value;
+                state.rafKey = document.getElementById('input-raf').value;
+                state.baseFixity = document.getElementById('input-base').value;
+                state.flyBraceMode = document.getElementById('input-flybrace').value;
+                state.spanL = parseFloat(document.getElementById('input-span').value) || 24;
+                state.eavesH = parseFloat(document.getElementById('input-height').value) || 7.5;
+                state.pitchDeg = parseFloat(document.getElementById('input-pitch').value) || 6;
+                state.spacingS = parseFloat(document.getElementById('input-spacing').value) || 6;
+                refreshAll();
+            };
+            el.addEventListener('input', handler);
+            el.addEventListener('change', handler);
+        });
+
+        const btnPlayPause = document.getElementById('btn-play-pause');
+        const playIcon = document.getElementById('play-pause-icon');
+        const playLabel = document.getElementById('play-pause-label');
+        const loadSlider = document.getElementById('load-slider');
+        const loadValueEl = document.getElementById('load-value');
+
+        function setPlaying(flag) {
+            state.isPlaying = flag;
+            playIcon.innerHTML = flag ? '&#9646;&#9646;' : '&#9654;';
+            playLabel.textContent = flag ? 'Pause' : 'Play';
+        }
+
+        btnPlayPause.addEventListener('click', () => {
+            if (!state.isPlaying && state.loadPercent >= 130) state.loadPercent = 0;
+            setPlaying(!state.isPlaying);
+        });
+
+        document.getElementById('btn-reset').addEventListener('click', () => {
+            state.loadPercent = 0;
+            loadSlider.value = 0;
+            loadValueEl.textContent = '0.0%';
+            refreshAll();
+        });
+
+        const speedList = [1.0, 1.5, 2.0, 0.5];
+        let speedIdx = 0;
+        const btnSpeed = document.getElementById('btn-speed');
+        btnSpeed.addEventListener('click', () => {
+            speedIdx = (speedIdx + 1) % speedList.length;
+            state.speed = speedList[speedIdx];
+            btnSpeed.textContent = `${state.speed.toFixed(1)}×`;
+        });
+
+        loadSlider.addEventListener('input', (e) => {
+            setPlaying(false);
+            state.loadPercent = parseFloat(e.target.value);
+            loadValueEl.textContent = `${state.loadPercent.toFixed(1)}%`;
+            refreshAll();
+        });
+
+        window.addEventListener('resize', () => {
+            render3DScene();
+            draw2DCharts();
+        });
+
+        let lastTime = performance.now();
+        let holdTimer = 0;
+
+        function loop(now) {
+            requestAnimationFrame(loop);
+            const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+            lastTime = now;
+
+            if (cam.animating) {
+                cam.yaw += (cam.targetYaw - cam.yaw) * Math.min(1, dt * 8);
+                cam.pitch += (cam.targetPitch - cam.pitch) * Math.min(1, dt * 8);
+                cam.distance += (cam.targetDist - cam.distance) * Math.min(1, dt * 8);
+                cam.targetY += (cam.targetTY - cam.targetY) * Math.min(1, dt * 8);
+                if (Math.abs(cam.targetYaw - cam.yaw) < 0.002 && Math.abs(cam.targetDist - cam.distance) < 0.02) {
+                    cam.animating = false;
+                }
+            }
+
+            if (state.isPlaying) {
+                if (state.loadPercent < 130) {
+                    const rate = state.loadPercent > 92 ? 15.0 : 25.0;
+                    state.loadPercent = Math.min(130, state.loadPercent + rate * state.speed * dt);
+                    loadSlider.value = state.loadPercent;
+                    loadValueEl.textContent = `${state.loadPercent.toFixed(1)}%`;
+                    holdTimer = 0;
+                } else {
+                    holdTimer += dt;
+                    if (holdTimer > 1.4) {
+                        state.loadPercent = 0;
+                        holdTimer = 0;
+                    }
+                }
+            }
+
+            refreshAll();
+        }
+
+        syncModeInfo();
+        refreshAll();
+        requestAnimationFrame(loop);
+    </script>
+</body>
+</html>
