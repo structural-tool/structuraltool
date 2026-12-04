@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>British Eurocode 6 Masonry Panel Failure Modes — BS EN 1996-1-1 & UK NA Simulator</title>
+    <title>BS EN 1996-1-1 &amp; UK NA Masonry Panel Failure Simulator</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Three.js & OrbitControls -->
@@ -25,8 +25,9 @@
                     }
                 }
             }
-        }
+        };
     </script>
+
     <style>
         body {
             background-color: #080d18;
@@ -35,8 +36,8 @@
         }
         .cad-grid-bg {
             background-image:
-                linear-gradient(to right, rgba(30, 41, 59, 0.32) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(30, 41, 59, 0.32) 1px, transparent 1px);
+                linear-gradient(to right, rgba(30, 41, 59, 0.34) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(30, 41, 59, 0.34) 1px, transparent 1px);
             background-size: 20px 20px;
         }
         input[type=range] {
@@ -66,6 +67,10 @@
             border-radius: 999px;
             border: 1px solid #334155;
         }
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            opacity: 0.7;
+        }
         ::-webkit-scrollbar {
             width: 6px;
             height: 6px;
@@ -88,39 +93,39 @@
     <header class="bg-slate-900/95 border-b border-slate-800 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 sticky top-0 z-30 backdrop-blur-md">
         <div class="flex items-center gap-3">
             <div class="w-9 h-9 rounded-lg bg-sky-500/10 border border-sky-500/35 flex items-center justify-center text-sky-400 shadow-inner">
-                <!-- Masonry Wall Courses SVG Icon -->
+                <!-- Masonry Bond Wall SVG Icon -->
                 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <rect x="3" y="4" width="18" height="16" rx="1.5"/>
-                    <path d="M3 9.3h18M3 14.7h18M11 4v5.3M15 9.3v5.4M9 14.7V20"/>
+                    <rect x="3" y="4" width="18" height="16" rx="2" />
+                    <path d="M3 10h18M3 15h18M9 4v6M15 10v5M8 15v5M16 15v5" stroke-linecap="round" />
                 </svg>
             </div>
             <div>
-                <div class="flex items-center gap-2">
-                    <h1 class="text-sm sm:text-base font-bold tracking-tight text-slate-100">BRITISH EUROCODE 6 MASONRY PANEL SIMULATOR</h1>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <h1 class="text-sm sm:text-base font-bold tracking-tight text-slate-100">BS EN 1996-1-1 &amp; UK NA MASONRY PANEL SIMULATOR</h1>
                     <span class="hidden sm:inline-block text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-400 border border-sky-500/30">BS EN 1996-1-1 &amp; UK NA</span>
                 </div>
-                <p class="text-[11px] text-slate-400">Running-Bond Masonry Courses, Mortar Joints, Capacity Reduction (Φ), Cracking &amp; Stress/Damage Visualizer</p>
+                <p class="text-[11px] text-slate-400">Running-Bond 3D Masonry Mesh, Slenderness Capacity Factor &Phi;, Shear &amp; Stress Visualizer</p>
             </div>
         </div>
 
-        <!-- Six BS EN 1996-1-1 Failure Mode Selector Pills -->
-        <nav id="mode-tabs" class="flex flex-wrap items-center gap-1" aria-label="British Eurocode 6 Masonry Failure Modes">
-            <button data-mode="axial_crushing" class="mode-btn active px-2 py-1.5 rounded-lg text-xs font-medium transition-all border border-sky-500/50 bg-sky-500/15 text-sky-300 shadow-sm">
-                1. Axial Crushing
+        <!-- BS EN 1996-1-1 Six Failure Mode Selector Pills -->
+        <nav id="mode-tabs" class="flex flex-wrap items-center gap-1" aria-label="BS EN 1996-1-1 Masonry Failure Modes">
+            <button data-mode="axial_crushing" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-sky-500/50 bg-sky-500/15 text-sky-300 shadow-sm">
+                1. Axial Crushing (N<sub>Rd</sub>)
             </button>
-            <button data-mode="slenderness_buckling" class="mode-btn px-2 py-1.5 rounded-lg text-xs font-medium transition-all border border-slate-700/80 bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white">
-                2. Slenderness Buckling
+            <button data-mode="slenderness_buckling" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-slate-700/80 bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white">
+                2. Slenderness (&Phi;)
             </button>
-            <button data-mode="out_of_plane" class="mode-btn px-2 py-1.5 rounded-lg text-xs font-medium transition-all border border-slate-700/80 bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white">
+            <button data-mode="out_of_plane" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-slate-700/80 bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white">
                 3. Out-of-Plane Bending
             </button>
-            <button data-mode="in_plane_shear" class="mode-btn px-2 py-1.5 rounded-lg text-xs font-medium transition-all border border-slate-700/80 bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white">
-                4. In-Plane Shear
+            <button data-mode="in_plane_shear" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-slate-700/80 bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white">
+                4. In-Plane Shear (V<sub>Rd</sub>)
             </button>
-            <button data-mode="bearing_failure" class="mode-btn px-2 py-1.5 rounded-lg text-xs font-medium transition-all border border-slate-700/80 bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white">
-                5. Bearing Failure
+            <button data-mode="bearing_failure" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-slate-700/80 bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white">
+                5. Bearing (N<sub>Rd,c</sub>)
             </button>
-            <button data-mode="restraint_failure" class="mode-btn px-2 py-1.5 rounded-lg text-xs font-medium transition-all border border-slate-700/80 bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white">
+            <button data-mode="restraint_failure" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-slate-700/80 bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white">
                 6. Restraint &amp; Support
             </button>
         </nav>
@@ -130,63 +135,63 @@
     <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-0 overflow-hidden">
 
         <!-- Left/Center 3D Viewport Area (7 cols on lg) -->
-        <section class="lg:col-span-7 flex flex-col relative bg-[#070b14] border-b lg:border-b-0 lg:border-r border-slate-800 min-h-[480px] lg:min-h-[calc(100vh-58px)]">
+        <section class="lg:col-span-7 flex flex-col relative bg-[#070b14] border-b lg:border-b-0 lg:border-r border-slate-800 min-h-[470px] lg:min-h-[calc(100vh-58px)]">
 
-            <!-- Top Overlay HUD: Camera Presets & Mesh Controls -->
+            <!-- Top Overlay HUD: Camera Presets & Mesh Toggles -->
             <div class="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
                 <!-- Camera View Buttons -->
                 <div class="flex flex-wrap items-center gap-1 bg-slate-900/90 backdrop-blur-md p-1 rounded-xl border border-slate-700/75 pointer-events-auto shadow-lg">
                     <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 px-2">View:</span>
-                    <button data-cam="perspective" class="cam-btn active px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40 transition">3D Isometric</button>
+                    <button data-cam="perspective" class="cam-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40 transition">3D Perspective</button>
                     <button data-cam="front" class="cam-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition">Front Elevation</button>
-                    <button data-cam="section" class="cam-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition">End / Section</button>
+                    <button data-cam="section" class="cam-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition">Cross-Section</button>
                     <button data-cam="top" class="cam-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition">Top Plan</button>
                 </div>
 
                 <!-- Display Options -->
                 <div class="flex items-center gap-1.5 bg-slate-900/90 backdrop-blur-md p-1 rounded-xl border border-slate-700/75 pointer-events-auto shadow-lg">
-                    <button id="toggle-wireframe" class="px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 border border-transparent transition flex items-center gap-1.5" title="Toggle Unit & Joint Mesh Wireframe">
+                    <button id="toggle-wireframe" class="px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 border border-transparent transition flex items-center gap-1.5" title="Toggle FEM Mesh Overlay">
                         <span class="w-2 h-2 rounded-full bg-sky-400"></span>
-                        <span>Mesh Wire</span>
+                        <span>FEM Mesh</span>
                     </button>
-                    <button id="toggle-ghost" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 text-sky-300 border border-slate-600/60 transition flex items-center gap-1.5" title="Show Undeformed Panel Reference Outline">
-                        <span>Ref. Outline</span>
+                    <button id="toggle-ghost" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 text-sky-300 border border-slate-600/60 transition flex items-center gap-1.5" title="Show Undeformed Reference Panel">
+                        <span>Undeformed Ghost</span>
                     </button>
                 </div>
             </div>
 
-            <!-- Stress & Damage Heatmap Legend Overlay (Bottom Left of Canvas) -->
+            <!-- Stress Heatmap Legend Overlay (Bottom Left of Canvas) -->
             <div class="absolute bottom-24 left-3 z-20 bg-slate-900/90 backdrop-blur-md p-2.5 rounded-xl border border-slate-700/75 pointer-events-none shadow-lg">
                 <div class="text-[10px] font-mono uppercase tracking-wider text-slate-300 mb-1 flex items-center justify-between gap-4">
-                    <span id="legend-title">Stress / Crushing Ratio (σ / f<sub>d</sub>)</span>
+                    <span>Stress / Von Mises (&sigma;)</span>
                     <span id="stress-peak-badge" class="text-sky-400 font-bold">0.0 MPa</span>
                 </div>
                 <div class="w-48 h-2.5 rounded-full" style="background: linear-gradient(90deg, #1d4ed8 0%, #06b6d4 22%, #22c55e 46%, #eab308 70%, #ef4444 88%, #ec4899 100%);"></div>
                 <div class="flex justify-between text-[9px] font-mono text-slate-400 mt-1">
                     <span>0</span>
-                    <span>0.5 f<sub>d</sub></span>
-                    <span id="legend-fd-label">f<sub>d</sub> (10.5)</span>
-                    <span>Cracked</span>
+                    <span>0.5 f<sub>k</sub></span>
+                    <span id="legend-fk-label">f<sub>k</sub> (5.2)</span>
+                    <span>1.2 f<sub>k</sub></span>
                 </div>
             </div>
 
-            <!-- Real-Time Displacement & Force Telemetry Overlay (Bottom Right of Canvas) -->
+            <!-- Real-Time Panel Telemetry Overlay (Bottom Right of Canvas) -->
             <div class="hidden sm:flex flex-col gap-1 absolute bottom-24 right-3 z-20 bg-slate-900/90 backdrop-blur-md p-2.5 rounded-xl border border-slate-700/75 pointer-events-none shadow-lg font-mono text-[11px]">
                 <div class="flex justify-between gap-4">
-                    <span class="text-slate-400">Masonry / Mortar:</span>
-                    <span id="hud-masonry" class="text-slate-200 font-semibold">Clay M6 (f_k=5.4)</span>
+                    <span class="text-slate-400">Panel (h&times;l&times;t):</span>
+                    <span id="hud-panel-dims" class="text-slate-200 font-semibold">2.70&times;3.60m &times; 102.5mm</span>
+                </div>
+                <div class="flex justify-between gap-4">
+                    <span class="text-slate-400">Slenderness (h<sub>ef</sub>/t<sub>ef</sub>):</span>
+                    <span id="hud-slenderness" class="text-amber-300 font-semibold">19.8 (&Phi;=0.74)</span>
                 </div>
                 <div class="flex justify-between gap-4">
                     <span class="text-slate-400">Applied Action (E<sub>d</sub>):</span>
-                    <span id="hud-ed" class="text-sky-400 font-semibold">0 kN/m</span>
+                    <span id="hud-ed" class="text-sky-400 font-semibold">0.0 kN</span>
                 </div>
                 <div class="flex justify-between gap-4">
-                    <span class="text-slate-400">Deflection / Bow (w / Δ):</span>
+                    <span class="text-slate-400">Deflection / Drift:</span>
                     <span id="hud-deflection" class="text-amber-400 font-semibold">0.0 mm</span>
-                </div>
-                <div class="flex justify-between gap-4">
-                    <span class="text-slate-400">Crack / Slip / Tilt:</span>
-                    <span id="hud-damage" class="text-purple-300 font-semibold">0.0 mm / 0.0°</span>
                 </div>
                 <div class="flex justify-between gap-4 pt-0.5 border-t border-slate-800">
                     <span class="text-slate-400">BS EN 1996 State:</span>
@@ -197,9 +202,8 @@
             <!-- 3D WebGL Canvas Container -->
             <div id="canvas-container" class="w-full h-full flex-1 cursor-grab active:cursor-grabbing relative"></div>
 
-            <!-- Bottom Simulation Playback & Load Controller Bar -->
+            <!-- Bottom Simulation Playback & Utilization Controller Bar -->
             <div class="bg-slate-900/95 border-t border-slate-800 px-3.5 py-2.5 z-20 flex flex-wrap items-center gap-3">
-                <!-- Transport Buttons -->
                 <div class="flex items-center gap-1.5">
                     <button id="btn-play-pause" class="px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs flex items-center gap-1.5 transition shadow-md shadow-sky-500/20">
                         <svg id="icon-pause" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M5 4h3v12H5V4zm7 0h3v12h-3V4z"/></svg>
@@ -210,77 +214,105 @@
                         Reset
                     </button>
                     <button id="btn-speed" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 text-xs font-mono transition" title="Cycle Animation Speed">
-                        1.0×
+                        1.0&times;
                     </button>
                 </div>
 
-                <!-- Load Ratio Scrubber -->
                 <div class="flex-1 min-w-[210px] flex items-center gap-2.5">
                     <label for="load-slider" class="text-xs font-mono text-slate-300 whitespace-nowrap">
                         Utilization (<span class="text-sky-400">E<sub>d</sub> / R<sub>d</sub></span>):
                     </label>
-                    <input id="load-slider" type="range" min="0" max="125" step="0.5" value="0" class="flex-1">
+                    <input id="load-slider" type="range" min="0" max="120" step="0.5" value="0" class="flex-1">
                     <span id="load-value" class="font-mono text-sm font-bold text-sky-400 w-14 text-right">0.0%</span>
                 </div>
             </div>
         </section>
 
-        <!-- Right British Eurocode 6 Engineering Dashboard & Charts Panel (5 cols on lg) -->
+        <!-- Right BS EN 1996-1-1 Engineering Dashboard & Charts Panel (5 cols on lg) -->
         <aside class="lg:col-span-5 bg-slate-900/75 cad-grid-bg flex flex-col overflow-y-auto max-h-none lg:max-h-[calc(100vh-58px)] p-3.5 gap-3.5">
 
-            <!-- 1. BS EN 1996-1-1 & UK NA Parameter Controls + Live Design Telemetry -->
-            <div class="bg-slate-900/95 border border-slate-800 rounded-xl p-3.5 shadow-lg">
-                <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-slate-800">
-                    <div class="flex items-center gap-2">
-                        <span class="text-[11px] font-mono uppercase tracking-wider text-slate-300 font-semibold">BS EN 1996-1-1 &amp; UK NA Parameters</span>
-                    </div>
+            <!-- 1. BS EN 1996-1-1 & UK NA Parameters + Editable UK Masonry Dimensions -->
+            <div class="bg-slate-900/95 border border-slate-800 rounded-xl p-3.5 shadow-lg space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800">
+                    <span class="text-[11px] font-mono uppercase tracking-wider text-slate-300 font-semibold">BS EN 1996-1-1 &amp; UK NA PARAMETERS</span>
                     <div class="flex flex-wrap items-center gap-2">
-                        <!-- Masonry Material Preset Selector -->
-                        <label class="text-[11px] font-mono text-slate-400 flex items-center gap-1.5">
+                        <label class="text-[11px] font-mono text-slate-400 flex items-center gap-1">
                             <span>Masonry:</span>
-                            <select id="masonry-preset-select" class="bg-slate-950 border border-slate-700 rounded-md px-2 py-0.5 text-xs font-mono text-sky-300 focus:outline-none focus:border-sky-500">
-                                <option value="clay_m6" selected>Clay Brickwork M6</option>
-                                <option value="concrete_m4">Concrete Block M4</option>
-                                <option value="eng_brick_m12">Eng. Brick M12</option>
-                                <option value="aac_m4">AAC Block M4</option>
-                            </select>
-                        </label>
-                        <!-- Slenderness / Panel Geometry Preset Selector -->
-                        <label class="text-[11px] font-mono text-slate-400 flex items-center gap-1.5">
-                            <span>Geometry:</span>
-                            <select id="geometry-preset-select" class="bg-slate-950 border border-slate-700 rounded-md px-2 py-0.5 text-xs font-mono text-amber-300 focus:outline-none focus:border-sky-500">
-                                <option value="stocky">Stocky Squat Panel</option>
-                                <option value="nominal" selected>Nominal Panel</option>
-                                <option value="slender">Slender Tall Panel</option>
+                            <select id="masonry-type-select" class="bg-slate-950 border border-slate-700 rounded-md px-2 py-0.5 text-xs font-mono text-sky-300 focus:outline-none focus:border-sky-500">
+                                <option value="brick_m6" selected>Clay Brickwork M6</option>
+                                <option value="block_m4">Concrete Blockwork M4</option>
+                                <option value="eng_brick_m12">Engineering Brick M12</option>
+                                <option value="aac_m4">AAC Blockwork M4</option>
                             </select>
                         </label>
                     </div>
                 </div>
 
-                <!-- 6-Cell British Eurocode 6 Engineering Telemetry Grid -->
+                <!-- UK Dimension Presets & Direct Editable Numeric Inputs -->
+                <div class="bg-slate-950/75 border border-slate-800/90 rounded-lg p-2.5 space-y-2">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+                        <label for="uk-preset-select" class="text-[10px] font-mono uppercase tracking-wider text-slate-400">
+                            UK Dimension Preset:
+                        </label>
+                        <select id="uk-preset-select" class="bg-slate-900 border border-slate-700 rounded-md px-2 py-1 text-[11px] font-mono text-amber-300 focus:outline-none focus:border-sky-500 flex-1 sm:max-w-[270px]">
+                            <option value="brick_leaf" selected>UK Brick Leaf 2.70&times;3.60&times;102.5mm</option>
+                            <option value="block_wall">UK Block Wall 2.70&times;3.60&times;100mm</option>
+                            <option value="struct_block">UK Structural Block 2.70&times;4.50&times;140mm</option>
+                            <option value="heavy_wall">UK Heavy Wall 2.70&times;3.00&times;215mm</option>
+                            <option value="squat_pier">UK Squat Pier/Panel 1.80&times;3.60&times;140mm</option>
+                            <option value="slender_wall">UK Tall Slender Wall 3.30&times;2.40&times;100mm</option>
+                        </select>
+                    </div>
+
+                    <!-- Editable h, l, t, and h_ef/h inputs -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono">
+                        <div>
+                            <label for="input-h" class="block text-[10px] text-slate-400 mb-0.5">Height h (m)</label>
+                            <input id="input-h" type="number" min="0.60" max="6.00" step="0.05" value="2.70"
+                                class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-md px-2 py-1 text-xs text-slate-100 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="input-l" class="block text-[10px] text-slate-400 mb-0.5">Length l (m)</label>
+                            <input id="input-l" type="number" min="0.60" max="10.00" step="0.05" value="3.60"
+                                class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-md px-2 py-1 text-xs text-slate-100 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="input-t" class="block text-[10px] text-slate-400 mb-0.5">Thick. t (mm)</label>
+                            <input id="input-t" type="number" min="50.0" max="450.0" step="2.5" value="102.5"
+                                class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-md px-2 py-1 text-xs text-slate-100 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="input-hef-factor" class="block text-[10px] text-slate-400 mb-0.5">h<sub>ef</sub>/h Factor</label>
+                            <input id="input-hef-factor" type="number" min="0.50" max="2.00" step="0.05" value="0.75"
+                                class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-md px-2 py-1 text-xs text-amber-300 focus:outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 6-Cell BS EN 1996-1-1 Engineering Telemetry Grid -->
                 <div class="grid grid-cols-3 gap-2 font-mono">
                     <div class="bg-slate-950/90 border border-slate-800/90 rounded-lg p-2">
-                        <div class="text-[10px] text-slate-400" id="ec6-label-1">Char. Strength (f<sub>k</sub>)</div>
-                        <div id="ec6-val-1" class="text-sm font-bold text-slate-100 mt-0.5">5.40 MPa</div>
+                        <div class="text-[10px] text-slate-400" id="ec6-label-1">Shear f<sub>vk</sub></div>
+                        <div id="ec6-val-1" class="text-sm font-bold text-slate-100 mt-0.5">0.44 MPa</div>
                     </div>
                     <div class="bg-slate-950/90 border border-slate-800/90 rounded-lg p-2">
-                        <div class="text-[10px] text-slate-400" id="ec6-label-2">Cap. Factor (Φ)</div>
-                        <div id="ec6-val-2" class="text-sm font-bold text-sky-400 mt-0.5">0.842</div>
+                        <div class="text-[10px] text-slate-400" id="ec6-label-2">Design f<sub>vd</sub></div>
+                        <div id="ec6-val-2" class="text-sm font-bold text-sky-400 mt-0.5">0.176 MPa</div>
                     </div>
                     <div class="bg-slate-950/90 border border-slate-800/90 rounded-lg p-2">
-                        <div class="text-[10px] text-slate-400" id="ec6-label-3">Slenderness (h<sub>ef</sub>/t<sub>ef</sub>)</div>
-                        <div id="ec6-val-3" class="text-sm font-bold text-amber-400 mt-0.5">14.2</div>
+                        <div class="text-[10px] text-slate-400" id="ec6-label-3">Cohesion f<sub>vko</sub></div>
+                        <div id="ec6-val-3" class="text-sm font-bold text-amber-400 mt-0.5">0.30 MPa</div>
                     </div>
                     <div class="bg-slate-950/90 border border-slate-800/90 rounded-lg p-2">
-                        <div class="text-[10px] text-slate-400" id="ec6-label-4">Resistance (N<sub>Rd</sub>)</div>
-                        <div id="ec6-val-4" class="text-sm font-bold text-emerald-400 mt-0.5">346 kN/m</div>
+                        <div class="text-[10px] text-slate-400" id="ec6-label-4">Resist. (R<sub>d</sub>)</div>
+                        <div id="ec6-val-4" class="text-sm font-bold text-emerald-400 mt-0.5">323 kN</div>
                     </div>
                     <div class="bg-slate-950/90 border border-slate-800/90 rounded-lg p-2">
-                        <div class="text-[10px] text-slate-400" id="ec6-label-5">Applied Action (E<sub>d</sub>)</div>
-                        <div id="ec6-val-5" class="text-sm font-bold text-slate-100 mt-0.5">0 kN/m</div>
+                        <div class="text-[10px] text-slate-400" id="ec6-label-5">Action (E<sub>d</sub>)</div>
+                        <div id="ec6-val-5" class="text-sm font-bold text-slate-100 mt-0.5">0.0 kN</div>
                     </div>
                     <div class="bg-slate-950/90 border border-slate-800/90 rounded-lg p-2">
-                        <div class="text-[10px] text-slate-400">Peak Stress (σ<sub>max</sub>)</div>
+                        <div class="text-[10px] text-slate-400">Peak Stress (&sigma;<sub>max</sub>)</div>
                         <div id="ec6-stress-card" class="text-sm font-bold text-rose-400 mt-0.5">0.0 MPa</div>
                     </div>
                 </div>
@@ -288,12 +320,12 @@
 
             <!-- 2. Dual Real-Time 2D Engineering Charts -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <!-- Chart A: Load / Action vs. Deformation / Cracking Curve -->
+                <!-- Chart A: Load-Deflection Equilibrium Path -->
                 <div class="bg-slate-900/95 border border-slate-800 rounded-xl p-3 shadow-lg flex flex-col">
                     <div class="flex items-center justify-between gap-1 mb-1.5">
                         <div>
-                            <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-200">Action–Response Curve</h3>
-                            <p id="chart-a-sub" class="text-[10px] text-slate-400">E<sub>d</sub> / R<sub>d</sub> vs. Shortening / Deflection</p>
+                            <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-200">Load&ndash;Deflection Path</h3>
+                            <p id="chart-a-sub" class="text-[10px] text-slate-400">N<sub>Ed</sub> / N<sub>Rd</sub> vs. Axial Shortening</p>
                         </div>
                         <span id="chart-regime-pill" class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
                             Elastic
@@ -303,28 +335,28 @@
                         <canvas id="chart-load-defl" class="w-full h-full block"></canvas>
                     </div>
                     <div class="flex items-center justify-between text-[9px] font-mono text-slate-400 mt-1.5">
-                        <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-sky-400 inline-block"></span> Equilibrium Path</span>
-                        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500 inline-block"></span> Limit State (1.0 R<sub>d</sub>)</span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-sky-400 inline-block"></span> Equilibrium</span>
+                        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500 inline-block"></span> Limit / Peak</span>
                     </div>
                 </div>
 
-                <!-- Chart B: Eurocode 6 Capacity Reduction Factor (Phi vs Slenderness / Mode Curve) -->
+                <!-- Chart B: BS EN 1996-1-1 Capacity Reduction Factor Phi vs Slenderness -->
                 <div class="bg-slate-900/95 border border-slate-800 rounded-xl p-3 shadow-lg flex flex-col">
                     <div class="flex items-center justify-between gap-1 mb-1.5">
                         <div>
-                            <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-200" id="chart-b-title">EC6 Reduction (Φ) Curve</h3>
-                            <p class="text-[10px] text-slate-400" id="chart-b-sub">Φ vs. Slenderness λ = h<sub>ef</sub>/t<sub>ef</sub> (Cl. 6.1.2)</p>
+                            <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-200">Slenderness Curve (&Phi;)</h3>
+                            <p class="text-[10px] text-slate-400">&Phi; vs. h<sub>ef</sub>/t<sub>ef</sub> (Cl. 6.1.2.2)</p>
                         </div>
                         <span id="chart-b-badge" class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                            UK NA Cl. 6.1.2
+                            &Phi; = 0.74
                         </span>
                     </div>
                     <div class="relative w-full h-36 bg-slate-950/95 rounded-lg border border-slate-800 p-1.5">
                         <canvas id="chart-ec6-phi" class="w-full h-full block"></canvas>
                     </div>
                     <div class="flex items-center justify-between text-[9px] font-mono text-slate-400 mt-1.5">
-                        <span id="chart-b-legend">e<sub>i</sub>/t = 0.05, 0.15, 0.30</span>
-                        <span class="text-sky-400 font-semibold" id="chart-b-coord">(λ=14.2, Φ=0.84)</span>
+                        <span>UK NA Annex G / Cl. 6.1.2</span>
+                        <span class="text-sky-400 font-semibold" id="chart-b-coord">(h/t=19.8, &Phi;=0.74)</span>
                     </div>
                 </div>
             </div>
@@ -334,15 +366,15 @@
                 <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800">
                     <div>
                         <span id="info-clause" class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">
-                            BS EN 1996-1-1 CL. 6.1.1 &amp; CL. 3.6.1 (UK NA TABLE NA.4)
+                            BS EN 1996-1-1 CL. 6.1.2 — AXIAL COMPRESSION
                         </span>
-                        <h2 id="info-title" class="text-sm sm:text-base font-bold text-white mt-1.5">Axial Crushing of Masonry Panel</h2>
+                        <h2 id="info-title" class="text-sm sm:text-base font-bold text-white mt-1.5">Axial Crushing of Masonry Wall Panel</h2>
                     </div>
                     <div class="flex flex-col items-end gap-1">
                         <span id="ec6-pass-fail-badge" class="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/40">
                             PASS (0.0%)
                         </span>
-                        <span id="info-ductility" class="text-[10px] font-mono text-rose-400 font-semibold">Brittle Compression Crushing</span>
+                        <span id="info-ductility" class="text-[10px] font-mono text-emerald-400 font-semibold">Brittle-Quasi-Plastic Crush</span>
                     </div>
                 </div>
 
@@ -352,16 +384,14 @@
                         <span>BS EN 1996-1-1 Design Check Formulation</span>
                         <span class="text-sky-400">UK NA Live Evaluation</span>
                     </div>
-                    <!-- Symbolic Formula Block -->
                     <div id="info-equation" class="text-xs text-sky-300 font-semibold leading-relaxed bg-slate-900/80 p-2 rounded border border-slate-800/80">
-                        N<sub>Ed</sub> / N<sub>Rd</sub> ≤ 1.0 &nbsp;|&nbsp; N<sub>Rd</sub> = Φ · t · f<sub>d</sub> &nbsp;,&nbsp; f<sub>d</sub> = f<sub>k</sub> / γ<sub>M</sub><br>f<sub>k</sub> = K · f<sub>b</sub><sup>0.7</sup> · f<sub>m</sub><sup>0.3</sup> &nbsp;(UK NA Table NA.4)
+                        N<sub>Ed</sub> / N<sub>Rd</sub> &le; 1.0 &nbsp;|&nbsp; N<sub>Rd</sub> = &Phi; &middot; t &middot; l &middot; f<sub>d</sub> &nbsp;,&nbsp; f<sub>d</sub> = f<sub>k</sub> / &gamma;<sub>M</sub>
                     </div>
-                    <!-- Dynamic Live Substituted Values -->
                     <div id="info-live-calc" class="text-[11px] text-emerald-300 leading-relaxed bg-emerald-950/20 p-2 rounded border border-emerald-500/20">
-                        N<sub>Rd</sub> = 0.842 × 0.190 m × 2.16 MPa = <strong>346 kN/m</strong> &nbsp;|&nbsp; N<sub>Ed</sub>/N<sub>Rd</sub> = <strong>0.00</strong>
+                        Loading live evaluation...
                     </div>
                     <div id="info-eq-vars" class="text-[10px] text-slate-400 leading-snug">
-                        BS EN 1996-1-1 Cl. 6.1.1 &amp; Cl. 3.6.1 | UK NA: γ<sub>M</sub> = 2.50 (Cat. I units, Class 1 mortar) | f<sub>d</sub> = f<sub>k</sub> / γ<sub>M</sub>
+                        BS EN 1996-1-1 Cl. 6.1.2 &amp; UK NA | &Phi; = Capacity reduction factor for slenderness &amp; eccentricity
                     </div>
                 </div>
 
@@ -373,7 +403,7 @@
                             How It Occurs
                         </h4>
                         <p id="info-desc" class="text-xs text-slate-300 leading-relaxed">
-                            Under concentric or low-eccentricity vertical compression, lateral restraint from stiffer masonry units places the thinner mortar bed joint in triaxial compression while inducing transverse tensile splitting in the units. Once N<sub>Ed</sub> reaches N<sub>Rd</sub> = Φ·t·f<sub>d</sub>, mortar crushes and units spall/split.
+                            Vertical compressive loads transfer through bed joints into masonry units until compressive stress reaches design strength f<sub>d</sub> (&Phi; factored), causing vertical splitting cracks and crushing near high-stress zones.
                         </p>
                     </div>
 
@@ -383,7 +413,7 @@
                             How to Avoid / Mitigate It
                         </h4>
                         <p id="info-mitigation" class="text-xs text-slate-300 leading-relaxed">
-                            Specify higher compressive unit strength (f<sub>b</sub>) or stronger mortar designation (e.g., M6/M12), increase wall thickness t, or use Category I manufacturing control to obtain a lower UK NA partial factor γ<sub>M</sub>.
+                            Increase wall thickness (t), specify higher characteristic compressive strength f<sub>k</sub> or stronger mortar designation, or reduce eccentricities (e<sub>i</sub>, e<sub>mk</sub>).
                         </p>
                     </div>
                 </div>
@@ -392,8 +422,8 @@
                 <div class="pt-1 border-t border-slate-800/80">
                     <h4 class="text-[10px] font-bold uppercase tracking-wider text-amber-400 mb-1">Key FEA Visual Signatures</h4>
                     <ul id="info-indicators" class="text-[11px] text-slate-300 space-y-0.5 list-disc list-inside">
-                        <li>Uniform vertical shortening (ΔH) with outward lateral Poisson bulging across wall courses.</li>
-                        <li>Elevated stress and crushing damage across mortar bed joints and unit cores as N<sub>Ed</sub> → N<sub>Rd</sub>.</li>
+                        <li>Uniform/concentrated compressive stress rise across running-bond courses.</li>
+                        <li>Progressive axial shortening and lateral Poisson/micro-cracking bulge near peak load.</li>
                     </ul>
                 </div>
             </div>
@@ -403,210 +433,185 @@
 
     <script>
         // =========================================================================
-        // 1. BRITISH EUROCODE 6 (BS EN 1996-1-1 & UK NA) MASONRY PRESETS & MODES
+        // 1. UK MASONRY PRESETS, MATERIALS & BS EN 1996-1-1 FAILURE MODES
         // =========================================================================
-        const MASONRY_PRESETS = {
-            clay_m6: {
+        const UK_DIMENSION_PRESETS = {
+            brick_leaf:   { h: 2.70, l: 3.60, t: 102.5, hefFactor: 0.75, label: 'UK Brick Leaf 2.70×3.60×102.5mm' },
+            block_wall:   { h: 2.70, l: 3.60, t: 100.0, hefFactor: 0.75, label: 'UK Block Wall 2.70×3.60×100mm' },
+            struct_block: { h: 2.70, l: 4.50, t: 140.0, hefFactor: 0.75, label: 'UK Structural Block 2.70×4.50×140mm' },
+            heavy_wall:   { h: 2.70, l: 3.00, t: 215.0, hefFactor: 0.75, label: 'UK Heavy Wall 2.70×3.00×215mm' },
+            squat_pier:   { h: 1.80, l: 3.60, t: 140.0, hefFactor: 0.75, label: 'UK Squat Pier/Panel 1.80×3.60×140mm' },
+            slender_wall: { h: 3.30, l: 2.40, t: 100.0, hefFactor: 0.85, label: 'UK Tall Slender Wall 3.30×2.40×100mm' }
+        };
+
+        const MASONRY_MATERIALS = {
+            brick_m6: {
                 name: 'Clay Brickwork M6',
-                shortHud: 'Clay M6 (f_k=5.4)',
-                fb: 28.0,        // Normalized unit compressive strength (MPa)
-                fm: 6.0,         // Mortar compressive strength (MPa)
-                kFactor: 0.50,   // UK NA Table NA.4 K factor for clay / M6
-                fk: 5.40,        // Characteristic compressive strength f_k (MPa)
-                fxk1: 0.30,      // Flexural strength parallel to bed joints (MPa)
-                fxk2: 0.90,      // Flexural strength perpendicular to bed joints (MPa)
-                fvko: 0.30,      // Initial shear strength (MPa)
-                gammaM: 2.50,    // UK NA partial safety factor gamma_M
-                unitColor: 0xb85335,
-                mortarColor: 0x94a3b8
+                fk: 5.2,        // Characteristic compressive strength (MPa)
+                fvko: 0.30,     // Initial shear strength (MPa)
+                fvk: 0.44,      // Characteristic shear strength (MPa)
+                fxk1: 0.70,     // Flexural strength parallel to bed joints (MPa)
+                fxk2: 0.20,     // Flexural strength perpendicular to bed joints (MPa)
+                gammaM: 2.5,    // UK NA partial safety factor (Class 2 execution / typical)
+                unitH: 0.075,   // 65mm brick + 10mm mortar bed joint in 3D visual scale
+                unitL: 0.225,   // 215mm brick + 10mm perpend joint in 3D visual scale
+                color: 0xb45309
             },
-            concrete_m4: {
-                name: 'Concrete Block M4',
-                shortHud: 'Conc. Block M4 (f_k=4.2)',
-                fb: 10.5,
-                fm: 4.0,
-                kFactor: 0.55,
-                fk: 4.20,
-                fxk1: 0.25,
-                fxk2: 0.75,
-                fvko: 0.25,
-                gammaM: 2.50,
-                unitColor: 0x7c8594,
-                mortarColor: 0xa1a8b3
+            block_m4: {
+                name: 'Concrete Blockwork M4',
+                fk: 7.3,
+                fvko: 0.20,
+                fvk: 0.36,
+                fxk1: 0.45,
+                fxk2: 0.15,
+                gammaM: 2.5,
+                unitH: 0.225,   // 215mm block course
+                unitL: 0.450,   // 440mm block length
+                color: 0x64748b
             },
             eng_brick_m12: {
                 name: 'Engineering Brick M12',
-                shortHud: 'Eng. Brick M12 (f_k=11.8)',
-                fb: 65.0,
-                fm: 12.0,
-                kFactor: 0.50,
-                fk: 11.80,
-                fxk1: 0.45,
-                fxk2: 1.25,
+                fk: 18.5,
                 fvko: 0.45,
-                gammaM: 2.30,
-                unitColor: 0x7a2e25,
-                mortarColor: 0x8892a0
+                fvk: 0.72,
+                fxk1: 0.90,
+                fxk2: 0.30,
+                gammaM: 2.3,
+                unitH: 0.075,
+                unitL: 0.225,
+                color: 0x7c2d12
             },
             aac_m4: {
                 name: 'AAC Blockwork M4',
-                shortHud: 'AAC M4 (f_k=3.2)',
-                fb: 5.0,
-                fm: 4.0,
-                kFactor: 0.65,
-                fk: 3.20,
-                fxk1: 0.20,
-                fxk2: 0.55,
-                fvko: 0.20,
-                gammaM: 2.50,
-                unitColor: 0xc2bcb0,
-                mortarColor: 0x9ca3af
+                fk: 3.6,
+                fvko: 0.15,
+                fvk: 0.25,
+                fxk1: 0.30,
+                fxk2: 0.10,
+                gammaM: 2.5,
+                unitH: 0.225,
+                unitL: 0.600,
+                color: 0x94a3b8
             }
         };
 
-        const GEOMETRY_PRESETS = {
-            stocky:  { label: 'Stocky Squat Panel',  width: 4.8, height: 3.2, thickness: 0.44, courses: 12, cols: 8,  slendernessMult: 0.72 },
-            nominal: { label: 'Nominal Panel',       width: 5.4, height: 4.2, thickness: 0.34, courses: 16, cols: 9,  slendernessMult: 1.00 },
-            slender: { label: 'Slender Tall Panel',  width: 5.4, height: 5.2, thickness: 0.24, courses: 20, cols: 9,  slendernessMult: 1.32 }
-        };
-
-        const MASONRY_MODES = {
+        const EC6_MODES = {
             axial_crushing: {
                 id: 'axial_crushing',
-                clause: 'BS EN 1996-1-1 CL. 6.1.1 & CL. 3.6.1 (UK NA TABLE NA.4)',
-                ductility: 'Brittle Compression Crushing',
-                ductilityColor: 'text-rose-400',
-                title: 'Axial Crushing of Masonry Panel',
-                legendTitle: 'Compressive Stress / Crushing (σ_c / f_d)',
-                chartASub: 'N<sub>Ed</sub> / N<sub>Rd</sub> vs. Vertical Shortening ΔH',
-                chartBTitle: 'EC6 Reduction (Φ) Curve',
-                chartBSub: 'Φ vs. Slenderness λ = h<sub>ef</sub>/t<sub>ef</sub> (Cl. 6.1.2)',
-                chartBLegend: 'e<sub>i</sub>/t = 0.05 (Low Ecc.)',
-                desc: 'Under concentric or low-eccentricity vertical compression, lateral restraint from stiffer masonry units places thinner mortar bed joints in triaxial compression while inducing transverse tensile splitting in the units. Once N<sub>Ed</sub> reaches N<sub>Rd</sub> = Φ·t·f<sub>d</sub>, mortar crushes and units spall/split.',
-                equation: 'N<sub>Ed</sub> / N<sub>Rd</sub> ≤ 1.0 &nbsp;|&nbsp; N<sub>Rd</sub> = Φ · t · f<sub>d</sub> &nbsp;,&nbsp; f<sub>d</sub> = f<sub>k</sub> / γ<sub>M</sub><br>f<sub>k</sub> = K · f<sub>b</sub><sup>0.7</sup> · f<sub>m</sub><sup>0.3</sup> &nbsp;(UK NA Table NA.4)',
-                eqVars: 'BS EN 1996-1-1 Cl. 6.1.1 & Cl. 3.6.1 | UK NA: γ<sub>M</sub> = 2.50 (Cat. I units, Class 1 mortar) | f<sub>d</sub> = f<sub>k</sub> / γ<sub>M</sub>',
+                clause: 'BS EN 1996-1-1 CL. 6.1.2 — AXIAL COMPRESSION',
+                ductility: 'Compressive Crushing Limit',
+                ductilityColor: 'text-emerald-400',
+                title: 'Axial Crushing Resistance (N<sub>Rd</sub>)',
+                chartASub: 'N<sub>Ed</sub> / N<sub>Rd</sub> vs. Vertical Shortening',
+                desc: 'Vertical compressive load acts on the masonry panel cross-section (t &times; l), modified by slenderness capacity reduction factor &Phi;. When compressive stress approaches design strength f<sub>d</sub> = f<sub>k</sub>/&gamma;<sub>M</sub>, vertical splitting and crushing occur.',
+                equation: 'N<sub>Ed</sub> / N<sub>Rd</sub> &le; 1.0 &nbsp;|&nbsp; N<sub>Rd</sub> = &Phi; &middot; t &middot; l &middot; f<sub>d</sub> &nbsp;,&nbsp; f<sub>d</sub> = f<sub>k</sub> / &gamma;<sub>M</sub>',
+                eqVars: 'BS EN 1996-1-1 Cl. 6.1.2(1) &amp; UK NA | A = t &middot; l (panel cross-section) | &Phi; includes slenderness &amp; eccentricity',
+                mitigation: 'Increase wall thickness (t), specify higher unit/mortar strength (f<sub>k</sub>), or reduce load eccentricity and effective slenderness ratio.',
                 indicators: [
-                    'Uniform vertical shortening (ΔH) with outward lateral Poisson bulging across wall courses.',
-                    'Elevated stress and crushing damage across mortar bed joints and unit cores as N<sub>Ed</sub> → N<sub>Rd</sub>.',
-                    'Inspect "End / Section" view to observe wall thickness compression and lateral expansion.'
+                    'Uniform axial shortening across the full panel height with elevated stress near load transfer.',
+                    'Outward lateral expansion at mid-height as utilization exceeds 85% of N<sub>Rd</sub>.'
                 ],
-                mitigation: 'Specify higher unit strength (f<sub>b</sub>) or stronger mortar (e.g., M6/M12), increase wall thickness t, or use Category I manufacturing control to obtain a lower UK NA partial factor γ<sub>M</sub>.'
+                curveType: 'crushing'
             },
             slenderness_buckling: {
                 id: 'slenderness_buckling',
-                clause: 'BS EN 1996-1-1 CL. 6.1.2 & ANNEX G (UK NA)',
-                ductility: 'Second-Order P-δ Buckling',
-                ductilityColor: 'text-rose-400',
-                title: 'Slenderness Buckling (Second-Order P–δ)',
-                legendTitle: 'Combined Axial + Bending Stress (σ / f_d)',
-                chartASub: 'N<sub>Ed</sub> / N<sub>Rd</sub> vs. Mid-Height Bowing w<sub>mid</sub>',
-                chartBTitle: 'EC6 Capacity Reduction (Φ)',
-                chartBSub: 'Φ = A<sub>1</sub>·e<sup>−(u²)/2</sup> (Annex G / Cl. 6.1.2)',
-                chartBLegend: 'e<sub>i</sub>/t = 0.05, 0.15, 0.30',
-                desc: 'A slender wall under vertical axial load undergoes second-order out-of-plane bowing amplified by initial eccentricity e<sub>init</sub> and slenderness ratio h<sub>ef</sub>/t<sub>ef</sub>. Increasing slenderness reduces the Eurocode 6 capacity reduction factor Φ, causing runaway P–δ instability.',
-                equation: 'N<sub>Ed</sub> / N<sub>Rd</sub> ≤ 1.0 &nbsp;|&nbsp; N<sub>Rd</sub> = Φ · t · f<sub>d</sub><br>Φ = A<sub>1</sub> · exp(−u² / 2) &nbsp;,&nbsp; u = (λ<sub>ef</sub> − 0.063) / (0.73 − 1.17·e<sub>i</sub>/t)',
-                eqVars: 'BS EN 1996-1-1 Cl. 6.1.2 & Annex G | λ<sub>ef</sub> = h<sub>ef</sub> / t<sub>ef</sub> | e<sub>init</sub> ≥ max(h<sub>ef</sub>/450, 20 mm)',
+                clause: 'BS EN 1996-1-1 CL. 6.1.2.2 &amp; ANNEX G — SLENDERNESS',
+                ductility: 'Second-Order Out-of-Plane Buckling',
+                ductilityColor: 'text-amber-400',
+                title: 'Slenderness Buckling &amp; Capacity Factor (&Phi;)',
+                chartASub: 'N<sub>Ed</sub> / N<sub>b,Rd</sub> vs. Mid-Height Bow (&delta;<sub>y</sub>)',
+                desc: 'Slender walls with high h<sub>ef</sub>/t<sub>ef</sub> ratios experience amplified second-order bending moments under axial load as the panel bows out-of-plane, reducing axial resistance via &Phi;.',
+                equation: 'N<sub>Ed</sub> / N<sub>Rd</sub> &le; 1.0 &nbsp;|&nbsp; N<sub>Rd</sub> = &Phi; &middot; t &middot; l &middot; f<sub>d</sub> &nbsp;,&nbsp; &lambda; = h<sub>ef</sub> / t<sub>ef</sub>',
+                eqVars: 'BS EN 1996-1-1 Cl. 6.1.2.2 &amp; Annex G | Higher h<sub>ef</sub>/t<sub>ef</sub> lowers &Phi; and increases second-order bow',
+                mitigation: 'Provide lateral restraint at floor/roof/return walls to reduce h<sub>ef</sub>, increase thickness t, or introduce piers/return walls.',
                 indicators: [
-                    'Half-sine out-of-plane mid-height bow deflection (w<sub>mid</sub>) along the panel height.',
-                    'Asymmetric stress distribution: high compression on the concave face and tension/unloading on the convex face.',
-                    'Switch to "End / Section" view to see the out-of-plane bow profile clearly.'
+                    'Pronounced parabolic out-of-plane bow peaking at mid-height (y = h/2).',
+                    'Asymmetric face stress: compression on convex/concave bending side and relief/tension on opposite face.'
                 ],
-                mitigation: 'Reduce effective height h<sub>ef</sub> via intermediate lateral restraint at floor/roof levels, increase wall thickness t to lower h<sub>ef</sub>/t<sub>ef</sub>, or minimize load eccentricity e<sub>init</sub>.'
+                curveType: 'buckling'
             },
             out_of_plane: {
                 id: 'out_of_plane',
-                clause: 'BS EN 1996-1-1 CL. 6.2 & UK NA TABLE NA.6',
-                ductility: 'Flexural Joint Cracking',
+                clause: 'BS EN 1996-1-1 CL. 6.2 — LATERAL / OUT-OF-PLANE FLEXURE',
+                ductility: 'Flexural Cracking &amp; Yielding',
                 ductilityColor: 'text-amber-400',
-                title: 'Out-of-Plane Lateral Bending & Cracking',
-                legendTitle: 'Flexural / Crack Opening Demand (σ<sub>x</sub> / f<sub>xd</sub>)',
-                chartASub: 'w<sub>Ed</sub> / w<sub>Rd</sub> vs. Out-of-Plane Deflection w',
-                chartBTitle: 'Flexural Resistance vs. Aspect Ratio',
-                chartBSub: 'M<sub>Rd</sub> = f<sub>xk,d</sub> · Z (Cl. 6.2 / Table NA.6)',
-                chartBLegend: 'Bed (f_xk1) vs. Stepped (f_xk2)',
-                desc: 'Lateral wind or retained earth pressure bends the masonry panel out of plane. Because masonry has low tensile bond strength across mortar joints, flexural cracking initiates along bed joints (f<sub>xk1</sub>) or in stepped/perpend paths (f<sub>xk2</sub>) once bending moment exceeds M<sub>Rd</sub>.',
-                equation: 'M<sub>Ed</sub> / M<sub>Rd</sub> ≤ 1.0 &nbsp;|&nbsp; M<sub>Rd</sub> = f<sub>xk,d</sub> · Z &nbsp;,&nbsp; f<sub>xk,d</sub> = f<sub>xk</sub> / γ<sub>M</sub><br>Bed-Joint Plane: f<sub>xk1,d</sub> &nbsp;|&nbsp; Stepped / Perpend Plane: f<sub>xk2,d</sub> (UK NA Table NA.6)',
-                eqVars: 'BS EN 1996-1-1 Cl. 6.2 & UK NA Table NA.6 | Z = t² / 6 (per unit height/width) | γ<sub>M</sub> = UK NA Flexural Factor',
+                title: 'Out-of-Plane Bending Resistance (M<sub>Rd</sub> / w<sub>Rd</sub>)',
+                chartASub: 'M<sub>Ed</sub> / M<sub>Rd</sub> vs. Out-of-Plane Deflection',
+                desc: 'Lateral wind or earth pressure bends the panel out-of-plane across span h and length l, governed by characteristic flexural strengths f<sub>xk1</sub> (bed joint) and f<sub>xk2</sub> (perpendicular) and section modulus Z = l&middot;t&sup2;/6.',
+                equation: 'M<sub>Ed</sub> / M<sub>Rd</sub> &le; 1.0 &nbsp;|&nbsp; M<sub>Rd</sub> = f<sub>xd</sub> &middot; Z &nbsp;,&nbsp; Z = (l &middot; t&sup2;) / 6',
+                eqVars: 'BS EN 1996-1-1 Cl. 6.2 &amp; UK NA | f<sub>xd</sub> = f<sub>xk</sub> / &gamma;<sub>M</sub> | Plate bending across h and l',
+                mitigation: 'Increase panel thickness t (capacity scales with t&sup2;), provide intermediate lateral supports/returns, or use higher flexural strength masonry.',
                 indicators: [
-                    'Out-of-plane plate deflection (w) peaking near mid-panel with visible joint opening on the tension face.',
-                    'Progressive crack lines opening along mortar bed joints and stepped perpend joints as load rises.',
-                    'Higher resistance when lateral load is precompressed by vertical axial load (σ<sub>d</sub>).'
+                    'Two-way or one-way plate bulging normal to the panel face with high flexural stress in outer fibres.',
+                    'Joint-line stress concentration along mortar bed and perpend courses.'
                 ],
-                mitigation: 'Provide lateral support at top/bottom or side returns to mobilize two-way arching/bending action, increase wall thickness t, or specify higher flexural bond mortar.'
+                curveType: 'flexure'
             },
             in_plane_shear: {
                 id: 'in_plane_shear',
-                clause: 'BS EN 1996-1-1 CL. 6.2 & CL. 3.6.2 (UK NA)',
-                ductility: 'Bed-Joint Slip / Diagonal Crack',
-                ductilityColor: 'text-amber-400',
-                title: 'In-Plane Racking Shear & Diagonal Cracking',
-                legendTitle: 'In-Plane Shear / Crack Ratio (τ<sub>Ed</sub> / f<sub>vd</sub>)',
-                chartASub: 'V<sub>Ed</sub> / V<sub>Rd</sub> vs. Racking Drift Δ<sub>h</sub>',
-                chartBTitle: 'Shear Resistance vs. Precompression',
-                chartBSub: 'f<sub>vk</sub> = f<sub>vko</sub> + 0.4·σ<sub>d</sub> ≤ 0.065·f<sub>b</sub> (Cl. 3.6.2)',
-                chartBLegend: 'Coulomb Friction Envelope (f_vko + 0.4σ_d)',
-                desc: 'Horizontal wind or diaphragm racking shear acts in the plane of the masonry panel. Failure occurs either by sliding along mortar bed joints (governed by cohesion f<sub>vko</sub> plus friction 0.4·σ<sub>d</sub>) or by diagonal/stepped tensile cracking across units and perpend joints.',
-                equation: 'V<sub>Ed</sub> / V<sub>Rd</sub> ≤ 1.0 &nbsp;|&nbsp; V<sub>Rd</sub> = f<sub>vd</sub> · t · l &nbsp;,&nbsp; f<sub>vd</sub> = f<sub>vk</sub> / γ<sub>M</sub><br>f<sub>vk</sub> = f<sub>vko</sub> + 0.4 · σ<sub>d</sub> &nbsp;(&nbsp;≤ 0.065·f<sub>b</sub> &nbsp;or shear limit per UK NA)',
-                eqVars: 'BS EN 1996-1-1 Cl. 3.6.2 & Cl. 6.2 | σ<sub>d</sub> = Design precompression stress | l = Wall length',
+                clause: 'BS EN 1996-1-1 CL. 6.2 — IN-PLANE SHEAR RESISTANCE',
+                ductility: 'Diagonal Shear / Bed-Joint Sliding',
+                ductilityColor: 'text-rose-400',
+                title: 'In-Plane Shear Resistance (V<sub>Rd</sub>)',
+                chartASub: 'V<sub>Ed</sub> / V<sub>Rd</sub> vs. In-Plane Rack Drift (&Delta;<sub>x</sub>)',
+                desc: 'In-plane horizontal racking loads generate shear stress across area A<sub>v</sub> = t &middot; l, governed by design shear strength f<sub>vd</sub> = f<sub>vk</sub> / &gamma;<sub>M</sub> (with f<sub>vk</sub> = f<sub>vko</sub> + 0.4&sigma;<sub>d</sub>).',
+                equation: 'V<sub>Ed</sub> / V<sub>Rd</sub> &le; 1.0 &nbsp;|&nbsp; V<sub>Rd</sub> = f<sub>vd</sub> &middot; t &middot; l &nbsp;,&nbsp; f<sub>vd</sub> = f<sub>vk</sub> / &gamma;<sub>M</sub>',
+                eqVars: 'BS EN 1996-1-1 Cl. 6.2 &amp; Cl. 3.6.2 | f<sub>vk</sub> = f<sub>vko</sub> + 0.4&sigma;<sub>d</sub> (capped per UK NA)',
+                mitigation: 'Increase wall length l or thickness t, apply pre-compression &sigma;<sub>d</sub> (within code limits), or select higher f<sub>vk</sub>/f<sub>vko</sub> mortar &amp; units.',
                 indicators: [
-                    'Horizontal racking parallelogram distortion (Δ<sub>h</sub>) with bed-joint sliding offsets.',
-                    'Diagonal / stepped crack bands propagating across courses from loaded corner toward base.',
-                    'Increased shear friction resistance under moderate vertical precompression σ<sub>d</sub>.'
+                    'Horizontal parallelogram racking shear deformation across the panel face.',
+                    'Diagonal principal stress bands from top-loaded corner toward opposite base support.'
                 ],
-                mitigation: 'Increase vertical precompression or wall length l, use bed-joint reinforcement or stronger mortar (f<sub>vko</sub>), or provide a parallel shear wall / braced frame.'
+                curveType: 'shear'
             },
             bearing_failure: {
                 id: 'bearing_failure',
-                clause: 'BS EN 1996-1-1 CL. 6.1.3 (CONCENTRATED LOAD)',
-                ductility: 'Local Bearing Crush & Split',
+                clause: 'BS EN 1996-1-1 CL. 6.1.3 — CONCENTRATED BEARING',
+                ductility: 'Localized Bearing Splitting',
                 ductilityColor: 'text-rose-400',
-                title: 'Concentrated Bearing Failure Under Padstone / Beam',
-                legendTitle: 'Concentrated Bearing Stress (σ<sub>c,b</sub> / f<sub>Rd,c</sub>)',
-                chartASub: 'F<sub>Ed</sub> / N<sub>Rdc</sub> vs. Bearing Indentation δ<sub>b</sub>',
-                chartBTitle: 'Bearing Enhancement Factor (β)',
-                chartBSub: 'N<sub>Rdc</sub> = β · A<sub>b</sub> · f<sub>d</sub> (Cl. 6.1.3)',
-                chartBLegend: 'β Enhancement with Bearing Width / Edge Dist.',
-                desc: 'A concentrated vertical reaction from a steel beam, lintel, or truss bearing on a padstone/plate creates high local contact stress. Confined masonry beneath the bearing area develops a stress bulb/cone and can suffer local crushing or vertical splitting if N<sub>Ed,c</sub> exceeds N<sub>Rdc</sub>.',
-                equation: 'N<sub>Ed,c</sub> / N<sub>Rdc</sub> ≤ 1.0 &nbsp;|&nbsp; N<sub>Rdc</sub> = β · A<sub>b</sub> · f<sub>d</sub><br>β = 1 + (0.35 / t) · √(l<sub>b</sub> / t) &nbsp;or Cl. 6.1.3 concentrated enhancement',
-                eqVars: 'BS EN 1996-1-1 Cl. 6.1.3 | A<sub>b</sub> = Loaded bearing area (l<sub>b</sub> × t) | f<sub>d</sub> = f<sub>k</sub> / γ<sub>M</sub>',
+                title: 'Concentrated Bearing Resistance (N<sub>Rd,c</sub>)',
+                chartASub: 'F<sub>Ed</sub> / N<sub>Rd,c</sub> vs. Local Bearing Indent',
+                desc: 'Concentrated loads from lintels, beams, or padstones act over a local bearing area (A<sub>b</sub> = l<sub>b</sub> &middot; t), subject to local stress enhancement factor &beta; and splitting resistance.',
+                equation: 'F<sub>Ed</sub> / N<sub>Rd,c</sub> &le; 1.0 &nbsp;|&nbsp; N<sub>Rd,c</sub> = &beta; &middot; A<sub>b</sub> &middot; f<sub>d</sub> &nbsp;,&nbsp; A<sub>b</sub> = l<sub>b</sub> &middot; t',
+                eqVars: 'BS EN 1996-1-1 Cl. 6.1.3 | Bearing length l<sub>b</sub> = min(0.45 m, 0.25&middot;l) &times; thickness t',
+                mitigation: 'Widen bearing padstone/lintel bearing length l<sub>b</sub>, increase wall thickness t, or use higher-strength masonry units/mortar.',
                 indicators: [
-                    'Localized vertical indentation (δ<sub>b</sub>) directly beneath the bearing plate/padstone.',
-                    'Intense stress bulb radiating downward from the bearing zone with vertical splitting/spalling.',
-                    'Higher local resistance when bearing is away from a free end edge.'
+                    'Intense localized stress bulb directly beneath the top bearing zone.',
+                    'Local indentation and fan-shaped stress dispersion into the masonry courses below.'
                 ],
-                mitigation: 'Provide a wider reinforced concrete padstone or steel spreader plate to increase bearing area A<sub>b</sub>, increase edge distance from wall ends, or use high-strength masonry units.'
+                curveType: 'bearing'
             },
             restraint_failure: {
                 id: 'restraint_failure',
-                clause: 'BS EN 1996-1-1 CL. 8.4 / CL. 8.5 & CL. 6.1.2',
-                ductility: 'Tie Detachment & Overturning',
-                ductilityColor: 'text-rose-400',
-                title: 'Restraint & Support Connection Failure',
-                legendTitle: 'Connection / Overturning Demand (E<sub>d</sub> / R<sub>d</sub>)',
-                chartASub: 'E<sub>d</sub> / R<sub>d</sub> vs. Separation Gap / Tilt Angle θ',
-                chartBTitle: 'Effective Height (h<sub>ef</sub>) & Capacity (Φ)',
-                chartBSub: 'Loss of Restraint Increases h<sub>ef</sub> → Lowers Φ',
-                chartBLegend: 'Restrained (h_ef=0.75h) vs. Unrestrained (h_ef=2.0h)',
-                desc: 'Failure or corrosion/insufficient embedment of wall ties, head restraint straps, or base/floor anchor connections removes lateral or rotational restraint. The panel or leaf separates at the connection, increasing effective height h<sub>ef</sub> and triggering overturning or instability.',
-                equation: 'F<sub>tie,Ed</sub> / F<sub>tie,Rd</sub> ≤ 1.0 &nbsp;&amp;&nbsp; M<sub>ot,Ed</sub> / M<sub>stab,Rd</sub> ≤ 1.0<br>Unrestrained / Detached Edge → h<sub>ef</sub> increases → Φ decreases (Cl. 6.1.2)',
-                eqVars: 'BS EN 1996-1-1 Cl. 8.4 (Lateral Support), Cl. 8.5 (Wall Ties) & Cl. 6.1.2 | UK NA Tie & Restraint Rules',
+                clause: 'BS EN 1996-1-1 CL. 5.5.1 — EFFECTIVE HEIGHT &amp; RESTRAINT',
+                ductility: 'End-Restraint / Boundary Instability',
+                ductilityColor: 'text-amber-400',
+                title: 'Restraint &amp; Support Stability Check (h<sub>ef</sub>)',
+                chartASub: 'E<sub>d</sub> / R<sub>d</sub> vs. Boundary Rotation / Drift',
+                desc: 'Evaluates wall boundary restraint conditions reflected by h<sub>ef</sub> = k &middot; h and slenderness h<sub>ef</sub>/t, ensuring adequate top/bottom/edge restraint against instability.',
+                equation: 'h<sub>ef</sub> / t &le; (h<sub>ef</sub>/t)<sub>lim</sub> &nbsp;&amp;&nbsp; E<sub>d</sub> / R<sub>d</sub> &le; 1.0 &nbsp;|&nbsp; h<sub>ef</sub> = k &middot; h',
+                eqVars: 'BS EN 1996-1-1 Cl. 5.5.1 &amp; Cl. 6.1.2.2 | Effective height h<sub>ef</sub> scales directly with h and h<sub>ef</sub>/h factor',
+                mitigation: 'Provide positive mechanical restraints, masonry return walls, or concrete/steel ring beams to improve boundary restraint.',
                 indicators: [
-                    'Wall ties / head restraint anchors detaching or slipping with a visible separation gap along the restraint edge.',
-                    'Rigid-body or hinged overturning tilt rotation (θ) of the unrestrained wall/leaf.',
-                    'Rapid loss of lateral stability once connection resistance is exceeded.'
+                    'Boundary rotational demand along top/bottom support lines and high slenderness sensitivity.',
+                    'Combined lateral/rotational movement when h<sub>ef</sub>/t becomes large.'
                 ],
-                mitigation: 'Specify corrosion-resistant BS EN 845-1 wall ties at required density/stagger, install positive head/base restraint straps or anchors into orthogonal walls/floors, and verify tie pull-out/push-in capacity.'
+                curveType: 'restraint'
             }
         };
 
         // =========================================================================
-        // 2. APPLICATION STATE & BRITISH EUROCODE 6 ANALYTICAL SOLVER
+        // 2. APPLICATION STATE & BS EN 1996-1-1 ANALYTICAL CALCULATIONS
         // =========================================================================
         const state = {
             currentMode: 'axial_crushing',
-            masonryKey: 'clay_m6',
-            geometryKey: 'nominal',
-            loadPercent: 0,             // 0 to 125% of Design Resistance Rd
+            masonryKey: 'brick_m6',
+            presetKey: 'brick_leaf',
+            h: 2.70,          // Panel height (m)
+            l: 3.60,          // Panel length (m)
+            tMm: 102.5,       // Panel thickness (mm)
+            hefFactor: 0.75,  // Effective height factor h_ef / h
+            loadPercent: 0,   // Utilization E_d / R_d in % (0 to 120)
             isPlaying: true,
             speedMultiplier: 1.0,
             showWireframe: false,
@@ -614,140 +619,120 @@
             activeCam: 'perspective'
         };
 
-        // Compute BS EN 1996-1-1 Cl. 6.1.2 & Annex G capacity reduction factor Phi
-        // slendernessRatio = h_ef / t_ef, eccRatio = e_init / t
-        function computeEC6Phi(slendernessRatio, eccRatio = 0.08) {
-            const clampedEcc = Math.max(0.05, Math.min(0.35, eccRatio));
-            const denom = Math.max(0.22, 0.73 - 1.17 * clampedEcc);
-            const u = (slendernessRatio - 0.063) / denom;
-            const a1 = Math.max(0.55, 1.0 - 1.8 * Math.max(0, clampedEcc - 0.05));
-            const phi = a1 * Math.exp(-0.5 * u * u);
-            return Math.max(0.08, Math.min(1.0, phi));
+        // Compute BS EN 1996-1-1 capacity reduction factor Phi from slenderness lambda = h_ef / t_ef
+        function computePhiFromSlenderness(lambdaRatio) {
+            // Smooth Eurocode-style reduction curve across slenderness h_ef / t_ef (0 to 40)
+            const sl = Math.max(0, lambdaRatio);
+            const norm = sl / 27.0;
+            const phi = 1.0 / (1.0 + 0.35 * Math.pow(norm, 1.85) + 0.12 * Math.pow(norm, 3.0));
+            return Math.max(0.15, Math.min(1.0, phi));
         }
 
-        function getEC6Metrics() {
-            const mat = MASONRY_PRESETS[state.masonryKey];
-            const geo = GEOMETRY_PRESETS[state.geometryKey];
-            const mode = MASONRY_MODES[state.currentMode];
+        function getEC6Calculations() {
+            const mat = MASONRY_MATERIALS[state.masonryKey];
+            const h = Math.max(0.4, state.h);
+            const l = Math.max(0.4, state.l);
+            const tM = Math.max(0.04, state.tMm / 1000.0); // meters
+            const tMm = tM * 1000.0;
+            const hef = h * Math.max(0.3, state.hefFactor);
+            const slenderness = hef / tM; // h_ef / t
+            const phi = computePhiFromSlenderness(slenderness);
+
+            const fd = mat.fk / mat.gammaM;     // MPa (= N/mm^2)
+            const fvd = mat.fvk / mat.gammaM;   // MPa
+            const fxd1 = mat.fxk1 / mat.gammaM; // MPa
+            const fxd2 = mat.fxk2 / mat.gammaM; // MPa
+
+            const areaM2 = tM * l; // m^2
             const util = state.loadPercent / 100.0;
 
-            // Design compressive strength fd = fk / gamma_M (MPa)
-            const fd = mat.fk / mat.gammaM;
-            const tMeters = geo.thickness;
+            let rd = 0;
+            let ed = 0;
+            let unit = 'kN';
+            let label4 = 'Resist. (N_Rd)';
+            let label5 = 'Action (N_Ed)';
+            let formulaHtml = '';
+            let liveHtml = '';
 
-            // Effective slenderness ratio h_ef / t_ef
-            let hEfFactor = 0.85 * geo.slendernessMult;
-            if (state.currentMode === 'slenderness_buckling') {
-                hEfFactor = 1.05 * geo.slendernessMult;
+            if (state.currentMode === 'axial_crushing') {
+                // N_Rd = Phi * t * l * f_d (in MN -> * 1000 for kN)
+                rd = phi * areaM2 * fd * 1000.0;
+                ed = rd * util;
+                unit = 'kN';
+                label4 = 'Resist. (N_Rd)';
+                label5 = 'Action (N_Ed)';
+                liveHtml = `N<sub>Rd</sub> = ${phi.toFixed(2)} (&Phi;) &times; ${tMm.toFixed(1)}mm &times; ${l.toFixed(2)}m &times; ${fd.toFixed(2)} MPa = <strong>${Math.round(rd)} kN</strong> &nbsp;|&nbsp; N<sub>Ed</sub> = <strong>${ed.toFixed(1)} kN</strong> (${util.toFixed(2)})`;
+            } else if (state.currentMode === 'slenderness_buckling') {
+                // Buckling-governed axial capacity with slenderness penalty
+                const buckleFactor = phi * Math.max(0.35, 1.0 - Math.max(0, (slenderness - 18) * 0.015));
+                rd = buckleFactor * areaM2 * fd * 1000.0;
+                ed = rd * util;
+                unit = 'kN';
+                label4 = 'Resist. (N_b,Rd)';
+                label5 = 'Action (N_Ed)';
+                liveHtml = `h<sub>ef</sub>/t = <strong>${slenderness.toFixed(1)}</strong>, &Phi; = <strong>${phi.toFixed(2)}</strong> &rarr; N<sub>b,Rd</sub> = <strong>${Math.round(rd)} kN</strong> &nbsp;|&nbsp; N<sub>Ed</sub> = <strong>${ed.toFixed(1)} kN</strong> (${util.toFixed(2)})`;
+            } else if (state.currentMode === 'out_of_plane') {
+                // Out-of-plane moment capacity M_Rd = f_xd * Z where Z = l * t^2 / 6 (in kNm)
+                const fxdEff = 0.65 * fxd1 + 0.35 * fxd2;
+                const zM3 = (l * tM * tM) / 6.0;
+                rd = fxdEff * zM3 * 1000.0; // MN*m * 1000 = kNm
+                ed = rd * util;
+                unit = 'kNm';
+                label4 = 'Resist. (M_Rd)';
+                label5 = 'Moment (M_Ed)';
+                liveHtml = `Z = ${l.toFixed(2)}m &times; (${tMm.toFixed(1)}mm)&sup2;/6 &rarr; M<sub>Rd</sub> = <strong>${rd.toFixed(1)} kNm</strong> &nbsp;|&nbsp; M<sub>Ed</sub> = <strong>${ed.toFixed(1)} kNm</strong> (${util.toFixed(2)})`;
+            } else if (state.currentMode === 'in_plane_shear') {
+                // Shear resistance V_Rd = f_vd * t * l (in kN)
+                rd = fvd * areaM2 * 1000.0;
+                ed = rd * util;
+                unit = 'kN';
+                label4 = 'Resist. (V_Rd)';
+                label5 = 'Shear (V_Ed)';
+                liveHtml = `V<sub>Rd</sub> = ${fvd.toFixed(3)} MPa (f<sub>vd</sub>) &times; ${tMm.toFixed(1)}mm &times; ${l.toFixed(2)}m = <strong>${Math.round(rd)} kN</strong> &nbsp;|&nbsp; V<sub>Ed</sub> = <strong>${ed.toFixed(1)} kN</strong> (${util.toFixed(2)})`;
+            } else if (state.currentMode === 'bearing_failure') {
+                // Bearing resistance over bearing length lb = min(0.45m, 0.25*l)
+                const lb = Math.min(0.45, 0.25 * l);
+                const beta = Math.min(1.5, 1.0 + 0.25 * (l / Math.max(0.6, lb)));
+                rd = beta * (lb * tM) * fd * 1000.0;
+                ed = rd * util;
+                unit = 'kN';
+                label4 = 'Resist. (N_Rd,c)';
+                label5 = 'Bearing (F_Ed)';
+                liveHtml = `l<sub>b</sub> = ${lb.toFixed(2)}m, &beta; = ${beta.toFixed(2)} &rarr; N<sub>Rd,c</sub> = <strong>${Math.round(rd)} kN</strong> &nbsp;|&nbsp; F<sub>Ed</sub> = <strong>${ed.toFixed(1)} kN</strong> (${util.toFixed(2)})`;
             } else if (state.currentMode === 'restraint_failure') {
-                // Unrestrained top/edge increases effective height h_ef
-                hEfFactor = (1.15 + 0.85 * Math.pow(Math.min(1.25, util), 1.4)) * geo.slendernessMult;
-            }
-            const slenderness = (geo.height * hEfFactor) / tMeters;
-
-            const eccRatio = state.currentMode === 'slenderness_buckling'
-                ? 0.14 * geo.slendernessMult
-                : (state.currentMode === 'restraint_failure' ? 0.12 + 0.14 * util : 0.06);
-
-            const phi = computeEC6Phi(slenderness, eccRatio);
-
-            if (state.currentMode === 'out_of_plane') {
-                // Moment resistance per unit height: M_Rd = fxk,d * (t^2 / 6) in kNm/m
-                const fxk1d = mat.fxk1 / mat.gammaM;
-                const fxk2d = mat.fxk2 / mat.gammaM;
-                const zPerM = (tMeters * tMeters) / 6.0; // m^3/m
-                const mRd = fxk1d * zPerM * 1000.0 * (1.0 / Math.sqrt(geo.slendernessMult));
-                const mEd = mRd * util;
-                return {
-                    mat, geo, fd, slenderness, phi, rdValue: mRd, edValue: mEd, unit: 'kNm/m',
-                    label1: 'Flexural f_xk1', val1: `${mat.fxk1.toFixed(2)} MPa`,
-                    label2: 'Sec. Mod. Z', val2: `${(zPerM * 1e6).toFixed(0)} cm³/m`,
-                    label3: 'f_xk2 / f_xk1', val3: `${(mat.fxk2 / mat.fxk1).toFixed(1)}×`,
-                    label4: 'Resist. (M_Rd)', val4: `${mRd.toFixed(1)} kNm/m`,
-                    label5: 'Moment (M_Ed)', val5: `${mEd.toFixed(1)} kNm/m`,
-                    fxk1d, fxk2d
-                };
+                // Restraint & support capacity scaled by Phi and restraint effectiveness
+                const restraintFactor = Math.max(0.25, Math.min(1.0, 22.0 / Math.max(8.0, slenderness)));
+                rd = phi * restraintFactor * areaM2 * fd * 1000.0;
+                ed = rd * util;
+                unit = 'kN';
+                label4 = 'Resist. (R_d)';
+                label5 = 'Action (E_d)';
+                liveHtml = `h<sub>ef</sub> = ${hef.toFixed(2)}m (h<sub>ef</sub>/t = ${slenderness.toFixed(1)}) &rarr; R<sub>d</sub> = <strong>${Math.round(rd)} kN</strong> &nbsp;|&nbsp; E<sub>d</sub> = <strong>${ed.toFixed(1)} kN</strong> (${util.toFixed(2)})`;
             }
 
-            if (state.currentMode === 'in_plane_shear') {
-                // Characteristic shear strength f_vk = f_vko + 0.4 * sigma_d (assume sigma_d ~ 0.35 MPa)
-                const sigmaD = 0.35;
-                const fvk = Math.min(0.065 * mat.fb, mat.fvko + 0.4 * sigmaD);
-                const fvd = fvk / mat.gammaM;
-                // Shear resistance V_Rd = f_vd * t * l (in kN, using panel length l = geo.width)
-                const vRd = fvd * tMeters * geo.width * 1000.0;
-                const vEd = vRd * util;
-                return {
-                    mat, geo, fd, slenderness, phi, rdValue: vRd, edValue: vEd, unit: 'kN',
-                    label1: 'Shear f_vk', val1: `${fvk.toFixed(2)} MPa`,
-                    label2: 'Design f_vd', val2: `${fvd.toFixed(3)} MPa`,
-                    label3: 'Cohesion f_vko', val3: `${mat.fvko.toFixed(2)} MPa`,
-                    label4: 'Resist. (V_Rd)', val4: `${Math.round(vRd)} kN`,
-                    label5: 'Shear (V_Ed)', val5: `${Math.round(vEd)} kN`,
-                    fvk, fvd
-                };
-            }
-
-            if (state.currentMode === 'bearing_failure') {
-                // Concentrated bearing resistance N_Rdc = beta * A_b * f_d
-                const lb = 0.24; // bearing length along wall (m)
-                const beta = Math.min(1.65, 1.0 + (0.32 / tMeters) * Math.sqrt(lb / tMeters) * (1.0 / geo.slendernessMult));
-                const ab = lb * tMeters; // m^2
-                const nRdc = beta * ab * fd * 1000.0; // kN
-                const nEdc = nRdc * util;
-                return {
-                    mat, geo, fd, slenderness, phi, rdValue: nRdc, edValue: nEdc, unit: 'kN',
-                    label1: 'Design f_d', val1: `${fd.toFixed(2)} MPa`,
-                    label2: 'Enhancem. (β)', val2: beta.toFixed(2),
-                    label3: 'Bearing A_b', val3: `${(ab * 1e4).toFixed(0)} cm²`,
-                    label4: 'Resist. (N_Rdc)', val4: `${Math.round(nRdc)} kN`,
-                    label5: 'Point Load (N_Ed)', val5: `${Math.round(nEdc)} kN`,
-                    beta
-                };
-            }
-
-            if (state.currentMode === 'restraint_failure') {
-                // Restraint / tie & lateral stability resistance (kN/m)
-                const rTie = (14.5 * (mat.fm / 6.0) * (tMeters / 0.34)) / mat.gammaM * 2.5;
-                const eRestraint = rTie * util;
-                return {
-                    mat, geo, fd, slenderness, phi, rdValue: rTie, edValue: eRestraint, unit: 'kN/m',
-                    label1: 'Eff. h_ef / t_ef', val1: slenderness.toFixed(1),
-                    label2: 'Cap. Factor (Φ)', val2: phi.toFixed(3),
-                    label3: 'UK NA γ_M', val3: mat.gammaM.toFixed(2),
-                    label4: 'Resist. (R_tie,d)', val4: `${rTie.toFixed(1)} kN/m`,
-                    label5: 'Action (E_d)', val5: `${eRestraint.toFixed(1)} kN/m`
-                };
-            }
-
-            // Axial Crushing (Cl. 6.1.1) & Slenderness Buckling (Cl. 6.1.2): N_Rd = Phi * t * fd (kN/m)
-            const nRd = phi * tMeters * fd * 1000.0;
-            const nEd = nRd * util;
+            formulaHtml = EC6_MODES[state.currentMode].equation;
 
             return {
-                mat, geo, fd, slenderness, phi, rdValue: nRd, edValue: nEd, unit: 'kN/m',
-                label1: 'Char. f_k', val1: `${mat.fk.toFixed(2)} MPa`,
-                label2: 'Cap. Factor (Φ)', val2: phi.toFixed(3),
-                label3: 'Slend. h_ef/t_ef', val3: slenderness.toFixed(1),
-                label4: 'Resist. (N_Rd)', val4: `${Math.round(nRd)} kN/m`,
-                label5: 'Axial (N_Ed)', val5: `${Math.round(nEd)} kN/m`
+                mat, h, l, tM, tMm, hef, slenderness, phi,
+                fd, fvd, fxd1, fxd2, areaM2, util,
+                rd, ed, unit, label4, label5, formulaHtml, liveHtml
             };
         }
 
         // =========================================================================
-        // 3. THREE.JS SCENE SETUP & PRECISION MASONRY ENVIRONMENT
+        // 3. THREE.JS SCENE SETUP & ENGINEERING LIGHTING
         // =========================================================================
         const container = document.getElementById('canvas-container');
         const scene = new THREE.Scene();
         scene.background = new THREE.Color(0x070b14);
         scene.fog = new THREE.FogExp2(0x070b14, 0.018);
 
-        const camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 100);
-        camera.position.set(7.8, 4.2, 9.2);
+        const camera = new THREE.PerspectiveCamera(42, Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight), 0.1, 120);
+        camera.position.set(5.6, 3.2, 6.2);
 
         const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-        renderer.setSize(container.clientWidth, container.clientHeight);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setSize(Math.max(1, container.clientWidth), Math.max(1, container.clientHeight));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         container.appendChild(renderer.domElement);
@@ -755,359 +740,185 @@
         const controls = new THREE.OrbitControls(camera, renderer.domElement);
         controls.enableDamping = true;
         controls.dampingFactor = 0.06;
-        controls.target.set(0, 2.2, 0);
-        controls.minDistance = 2.5;
-        controls.maxDistance = 26;
+        controls.target.set(0, 1.35, 0);
+        controls.minDistance = 1.8;
+        controls.maxDistance = 24;
 
-        // Studio FEA Lighting
-        const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.62);
-        scene.add(ambientLight);
+        scene.add(new THREE.AmbientLight(0xdbeafe, 0.62));
 
-        const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.95);
-        dirLight1.position.set(8, 13, 9);
-        dirLight1.castShadow = true;
-        scene.add(dirLight1);
+        const keyLight = new THREE.DirectionalLight(0xffffff, 0.95);
+        keyLight.position.set(6, 10, 7);
+        keyLight.castShadow = true;
+        keyLight.shadow.mapSize.width = 1024;
+        keyLight.shadow.mapSize.height = 1024;
+        scene.add(keyLight);
 
-        const dirLight2 = new THREE.DirectionalLight(0x38bdf8, 0.42);
-        dirLight2.position.set(-8, 6, -7);
-        scene.add(dirLight2);
+        const fillLight = new THREE.DirectionalLight(0x38bdf8, 0.42);
+        fillLight.position.set(-7, 4, -6);
+        scene.add(fillLight);
 
-        const rimLight = new THREE.DirectionalLight(0x94a3b8, 0.25);
-        rimLight.position.set(0, 2, -9);
-        scene.add(rimLight);
-
-        // Engineering Blueprint Grid Floor at Y = 0
-        const gridHelper = new THREE.GridHelper(22, 44, 0x1e3a5f, 0x111d33);
+        const gridHelper = new THREE.GridHelper(20, 40, 0x1e3a5f, 0x111d33);
         gridHelper.position.y = 0;
         scene.add(gridHelper);
 
         // =========================================================================
-        // 4. PARAMETRIC RUNNING-BOND MASONRY PANEL & MORTAR JOINT MESH
+        // 4. PARAMETRIC 3D RUNNING-BOND MASONRY PANEL MESH GENERATOR
         // =========================================================================
         let panelMesh = null;
-        let wireframeMesh = null;
         let ghostMesh = null;
+        let wireframeMesh = null;
         let basePositions = null;
         let vertexMeta = null;
-        let currentPanelDims = null;
-
-        const supportGroup = new THREE.Group();
+        let supportGroup = new THREE.Group();
         scene.add(supportGroup);
 
-        const loadArrowsGroup = new THREE.Group();
-        scene.add(loadArrowsGroup);
-
-        function createArrowMesh(colorHex) {
-            const group = new THREE.Group();
-            const shaftGeom = new THREE.CylinderGeometry(0.03, 0.03, 0.68, 12);
-            shaftGeom.translate(0, 0.46, 0);
-            const headGeom = new THREE.ConeGeometry(0.09, 0.22, 16);
-            headGeom.rotateX(Math.PI);
-            headGeom.translate(0, 0.11, 0);
-
-            const mat = new THREE.MeshStandardMaterial({
-                color: colorHex,
-                emissive: colorHex,
-                emissiveIntensity: 0.35,
-                roughness: 0.3
-            });
-            group.add(new THREE.Mesh(shaftGeom, mat), new THREE.Mesh(headGeom, mat));
-            return group;
-        }
-
-        function createHorizontalArrowMesh(colorHex) {
-            const group = new THREE.Group();
-            const shaftGeom = new THREE.CylinderGeometry(0.03, 0.03, 0.72, 12);
-            shaftGeom.rotateZ(-Math.PI / 2);
-            shaftGeom.translate(0.36, 0, 0);
-            const headGeom = new THREE.ConeGeometry(0.095, 0.22, 16);
-            headGeom.rotateZ(-Math.PI / 2);
-            headGeom.translate(0.80, 0, 0);
-
-            const mat = new THREE.MeshStandardMaterial({
-                color: colorHex,
-                emissive: colorHex,
-                emissiveIntensity: 0.38,
-                roughness: 0.3
-            });
-            group.add(new THREE.Mesh(shaftGeom, mat), new THREE.Mesh(headGeom, mat));
-            return group;
-        }
-
-        // Build individual running-bond masonry units + mortar bed/perpend joints as a unified deformable BufferGeometry
-        function buildMasonryPanel() {
+        function buildMasonryPanelMesh() {
             if (panelMesh) {
                 scene.remove(panelMesh);
                 panelMesh.geometry.dispose();
                 panelMesh.material.dispose();
-            }
-            if (wireframeMesh) {
-                scene.remove(wireframeMesh);
-                wireframeMesh.geometry.dispose();
-                wireframeMesh.material.dispose();
             }
             if (ghostMesh) {
                 scene.remove(ghostMesh);
                 ghostMesh.geometry.dispose();
                 ghostMesh.material.dispose();
             }
-
-            const matPreset = MASONRY_PRESETS[state.masonryKey];
-            const geoPreset = GEOMETRY_PRESETS[state.geometryKey];
-
-            const { width, height, thickness, courses, cols } = geoPreset;
-            const foundationTopY = 0.22;
-            currentPanelDims = { width, height, thickness, courses, cols, foundationTopY };
-
-            const mortarBedT = Math.min(0.024, (height / courses) * 0.11);
-            const mortarPerpT = Math.min(0.022, (width / cols) * 0.045);
-            const coursePitchY = height / courses;
-            const unitH = coursePitchY - mortarBedT;
-
-            const parts = [];
-
-            // 1. Mortar bed courses (horizontal continuous/segmented layers)
-            for (let r = 0; r <= courses; r++) {
-                const yCenter = r * coursePitchY;
-                if (yCenter <= height + 1e-4) {
-                    const hBed = (r === 0 || r === courses) ? mortarBedT * 0.6 : mortarBedT;
-                    const yClamped = Math.max(hBed / 2, Math.min(height - hBed / 2, yCenter));
-                    const g = new THREE.BoxGeometry(width, hBed, thickness, Math.max(12, cols * 3), 1, 3);
-                    g.translate(0, yClamped, 0);
-                    parts.push({ geom: g, isMortar: true, courseIdx: r, colIdx: 0 });
-                }
+            if (wireframeMesh) {
+                scene.remove(wireframeMesh);
+                wireframeMesh.geometry.dispose();
+                wireframeMesh.material.dispose();
             }
 
-            // 2. Running-bond masonry units & vertical perpend mortar joints
-            for (let r = 0; r < courses; r++) {
-                const yCenter = (r + 0.5) * coursePitchY;
-                const stagger = (r % 2 === 1) ? 0.5 : 0.0;
-                const unitPitchX = width / cols;
-                const unitW = Math.max(0.12, unitPitchX - mortarPerpT);
+            const mat = MASONRY_MATERIALS[state.masonryKey];
+            // Scale real-world meters cleanly into comfortable 3D units (1 unit ~ 1m, thickness exaggerated slightly for clarity while tied to tMm)
+            const panelH = state.h;
+            const panelL = state.l;
+            const visualT = Math.max(0.18, (state.tMm / 1000.0) * 1.45);
 
-                // Generate units across course with half-unit running bond offset
-                const startCol = stagger > 0 ? -1 : 0;
-                const endCol = stagger > 0 ? cols : cols - 1;
+            // Build running-bond individual masonry units with subtle mortar joint gaps
+            const courses = Math.max(6, Math.min(36, Math.round(panelH / mat.unitH)));
+            const cols = Math.max(4, Math.min(24, Math.round(panelL / mat.unitL)));
 
-                for (let c = startCol; c <= endCol; c++) {
-                    let xLeft = (c + stagger) * unitPitchX + mortarPerpT * 0.5 - width / 2;
-                    let xRight = xLeft + unitW;
+            const courseH = panelH / courses;
+            const colW = panelL / cols;
+            const jointGapX = Math.min(0.012, colW * 0.05);
+            const jointGapY = Math.min(0.010, courseH * 0.08);
 
-                    // Clip to panel bounds [-width/2, +width/2]
-                    xLeft = Math.max(-width / 2, xLeft);
-                    xRight = Math.min(width / 2, xRight);
-                    const actualW = xRight - xLeft;
-                    if (actualW <= 0.03) continue;
+            const unitW = Math.max(0.05, colW - jointGapX);
+            const unitH = Math.max(0.03, courseH - jointGapY);
 
-                    const xMid = (xLeft + xRight) / 2;
-                    const segX = Math.max(2, Math.round((actualW / width) * cols * 3));
-                    const segY = 2;
-                    const segZ = 3;
+            const positionsList = [];
+            const normalsList = [];
+            const colorsList = [];
+            const indicesList = [];
+            const metaList = [];
 
-                    const g = new THREE.BoxGeometry(actualW, unitH, thickness, segX, segY, segZ);
-                    g.translate(xMid, yCenter, 0);
-                    parts.push({ geom: g, isMortar: false, courseIdx: r, colIdx: c });
-                }
-            }
-
-            // Merge all masonry units and mortar joints into a single high-res BufferGeometry
-            let totalVerts = 0;
-            let totalIndices = 0;
-            parts.forEach(p => {
-                totalVerts += p.geom.attributes.position.count;
-                totalIndices += p.geom.index.count;
-            });
-
-            const positions = new Float32Array(totalVerts * 3);
-            const normals = new Float32Array(totalVerts * 3);
-            const colors = new Float32Array(totalVerts * 3);
-            const indices = new Uint32Array(totalIndices);
-            vertexMeta = new Array(totalVerts);
+            const unitGeomTemplate = new THREE.BoxGeometry(unitW, unitH, visualT, 2, 2, 2);
+            const tPos = unitGeomTemplate.attributes.position;
+            const tNorm = unitGeomTemplate.attributes.normal;
+            const tIdx = unitGeomTemplate.index;
 
             let vOffset = 0;
-            let iOffset = 0;
 
-            parts.forEach(p => {
-                const pos = p.geom.attributes.position;
-                const norm = p.geom.attributes.normal;
-                const idx = p.geom.index;
+            for (let r = 0; r < courses; r++) {
+                const stagger = (r % 2 === 1) ? 0.5 : 0.0;
+                const yCenter = (r + 0.5) * courseH;
 
-                for (let i = 0; i < pos.count; i++) {
-                    const vIdx = vOffset + i;
-                    const vx = pos.getX(i);
-                    const vy = pos.getY(i);
-                    const vz = pos.getZ(i);
+                for (let c = 0; c < cols; c++) {
+                    const rawX = -panelL / 2 + (c + 0.5 + stagger) * colW;
+                    // Clamp edge units cleanly inside [-panelL/2, panelL/2]
+                    const xCenter = Math.max(-panelL / 2 + unitW / 2, Math.min(panelL / 2 - unitW / 2, rawX));
 
-                    positions[vIdx * 3] = vx;
-                    positions[vIdx * 3 + 1] = vy;
-                    positions[vIdx * 3 + 2] = vz;
+                    for (let i = 0; i < tPos.count; i++) {
+                        const vx = tPos.getX(i) + xCenter;
+                        const vy = tPos.getY(i) + yCenter;
+                        const vz = tPos.getZ(i);
 
-                    normals[vIdx * 3] = norm.getX(i);
-                    normals[vIdx * 3 + 1] = norm.getY(i);
-                    normals[vIdx * 3 + 2] = norm.getZ(i);
+                        positionsList.push(vx, vy, vz);
+                        normalsList.push(tNorm.getX(i), tNorm.getY(i), tNorm.getZ(i));
 
-                    colors[vIdx * 3] = 0.11;
-                    colors[vIdx * 3 + 1] = 0.31;
-                    colors[vIdx * 3 + 2] = 0.85;
+                        colorsList.push(0.11, 0.31, 0.85);
+                        metaList.push({
+                            nx: vx / (panelL / 2),
+                            ny: vy / panelH,         // 0 at base, 1 at top
+                            nz: vz / (visualT / 2),  // -1 to +1 through thickness
+                            row: r,
+                            col: c
+                        });
+                    }
 
-                    vertexMeta[vIdx] = {
-                        isMortar: p.isMortar,
-                        courseIdx: p.courseIdx,
-                        colIdx: p.colIdx,
-                        nx: vx / (width / 2),       // -1 (left) to +1 (right)
-                        ny: vy / height,            //  0 (base) to +1 (top)
-                        nz: vz / (thickness / 2)    // -1 (back face) to +1 (front face)
-                    };
+                    for (let k = 0; k < tIdx.count; k++) {
+                        indicesList.push(tIdx.getX(k) + vOffset);
+                    }
+                    vOffset += tPos.count;
                 }
+            }
 
-                for (let i = 0; i < idx.count; i++) {
-                    indices[iOffset + i] = idx.getX(i) + vOffset;
-                }
-
-                vOffset += pos.count;
-                iOffset += idx.count;
-                p.geom.dispose();
-            });
+            unitGeomTemplate.dispose();
 
             const geometry = new THREE.BufferGeometry();
-            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-            geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
-            geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-            geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+            geometry.setAttribute('position', new THREE.Float32BufferAttribute(positionsList, 3));
+            geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normalsList, 3));
+            geometry.setAttribute('color', new THREE.Float32BufferAttribute(colorsList, 3));
+            geometry.setIndex(indicesList);
 
-            basePositions = new Float32Array(positions.length);
-            basePositions.set(positions);
+            basePositions = new Float32Array(geometry.attributes.position.array.length);
+            basePositions.set(geometry.attributes.position.array);
+            vertexMeta = metaList;
 
             const material = new THREE.MeshStandardMaterial({
                 vertexColors: true,
                 metalness: 0.12,
-                roughness: 0.72,
+                roughness: 0.65,
                 side: THREE.DoubleSide
             });
 
             panelMesh = new THREE.Mesh(geometry, material);
             panelMesh.castShadow = true;
             panelMesh.receiveShadow = true;
-            panelMesh.position.y = foundationTopY;
             scene.add(panelMesh);
 
-            const wireMat = new THREE.MeshBasicMaterial({
-                color: 0x93c5fd,
-                wireframe: true,
-                transparent: true,
-                opacity: 0.14
-            });
-            wireframeMesh = new THREE.Mesh(geometry, wireMat);
-            wireframeMesh.position.copy(panelMesh.position);
-            wireframeMesh.visible = state.showWireframe;
-            scene.add(wireframeMesh);
-
-            const ghostGeom = geometry.clone();
-            const ghostMat = new THREE.MeshBasicMaterial({
+            // Undeformed ghost outline
+            const ghostBox = new THREE.BoxGeometry(panelL, panelH, visualT);
+            ghostBox.translate(0, panelH / 2, 0);
+            ghostMesh = new THREE.Mesh(ghostBox, new THREE.MeshBasicMaterial({
                 color: 0x38bdf8,
                 wireframe: true,
                 transparent: true,
-                opacity: 0.07
-            });
-            ghostMesh = new THREE.Mesh(ghostGeom, ghostMat);
-            ghostMesh.position.copy(panelMesh.position);
+                opacity: 0.12
+            }));
             ghostMesh.visible = state.showGhost;
             scene.add(ghostMesh);
 
-            buildSupportsAndLoads();
-            controls.target.set(0, foundationTopY + height * 0.48, 0);
-        }
+            // Optional FEM wireframe
+            wireframeMesh = new THREE.Mesh(geometry.clone(), new THREE.MeshBasicMaterial({
+                color: 0x93c5fd,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.16
+            }));
+            wireframeMesh.visible = state.showWireframe;
+            scene.add(wireframeMesh);
 
-        function buildSupportsAndLoads() {
+            // Base plinth strip
             while (supportGroup.children.length > 0) supportGroup.remove(supportGroup.children[0]);
-            while (loadArrowsGroup.children.length > 0) loadArrowsGroup.remove(loadArrowsGroup.children[0]);
+            const plinth = new THREE.Mesh(
+                new THREE.BoxGeometry(panelL + 0.16, 0.08, visualT + 0.14),
+                new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.4, roughness: 0.6 })
+            );
+            plinth.position.set(0, -0.04, 0);
+            supportGroup.add(plinth);
 
-            const { width, height, thickness, foundationTopY } = currentPanelDims;
-            const mode = state.currentMode;
-
-            const stripMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.45, roughness: 0.55 });
-            const tieMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.7, roughness: 0.3 });
-
-            // Base Strip Foundation
-            const stripFoot = new THREE.Mesh(new THREE.BoxGeometry(width + 0.5, foundationTopY, thickness + 0.42), stripMat);
-            stripFoot.position.set(0, foundationTopY / 2, 0);
-            stripFoot.receiveShadow = true;
-            supportGroup.add(stripFoot);
-
-            // Mode-specific supports & restraint / load indicators
-            if (mode === 'bearing_failure') {
-                // Steel Bearing Plate / Padstone centered on top of wall
-                const padPlate = new THREE.Mesh(
-                    new THREE.BoxGeometry(0.48, 0.08, thickness + 0.06),
-                    new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.75, roughness: 0.25 })
-                );
-                padPlate.position.set(0, foundationTopY + height + 0.04, 0);
-                supportGroup.add(padPlate);
-
-                const arrow = createArrowMesh(0xf43f5e);
-                arrow.scale.set(1.4, 1.35, 1.4);
-                arrow.position.set(0, foundationTopY + height + 0.14, 0);
-                loadArrowsGroup.add(arrow);
-            } else if (mode === 'in_plane_shear') {
-                // Horizontal racking shear force along top of panel + vertical precompression arrows
-                const hArrow = createHorizontalArrowMesh(0xf59e0b);
-                hArrow.scale.set(1.3, 1.3, 1.3);
-                hArrow.position.set(-width / 2 - 0.95, foundationTopY + height * 0.92, 0);
-                loadArrowsGroup.add(hArrow);
-
-                [-0.32, 0, 0.32].forEach(frac => {
-                    const vArrow = createArrowMesh(0x38bdf8);
-                    vArrow.scale.set(0.75, 0.75, 0.75);
-                    vArrow.position.set(frac * width, foundationTopY + height + 0.04, 0);
-                    loadArrowsGroup.add(vArrow);
-                });
-            } else if (mode === 'out_of_plane') {
-                // Lateral wind/earth pressure arrows normal to wall face (-Z -> +Z)
-                const rows = 3;
-                const colsA = 5;
-                for (let r = 0; r < rows; r++) {
-                    for (let c = 0; c < colsA; c++) {
-                        const ax = ((c / (colsA - 1)) * 2 - 1) * (width * 0.40);
-                        const ay = foundationTopY + ((r + 1) / (rows + 1)) * height;
-                        const wArrow = createArrowMesh(0x38bdf8);
-                        wArrow.rotation.x = Math.PI / 2;
-                        wArrow.scale.set(0.7, 0.75, 0.7);
-                        wArrow.position.set(ax, ay, -(thickness / 2 + 0.75));
-                        loadArrowsGroup.add(wArrow);
-                    }
-                }
-            } else if (mode === 'restraint_failure') {
-                // Wall tie / restraint brackets on right/top edge that detach under load
-                [0.25, 0.55, 0.85].forEach((hFrac, idx) => {
-                    const tieBar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.45, 10), tieMat);
-                    tieBar.rotation.z = Math.PI / 2;
-                    tieBar.position.set(width / 2 + 0.18, foundationTopY + height * hFrac, 0);
-                    tieBar.userData = { tieIndex: idx, baseY: foundationTopY + height * hFrac };
-                    supportGroup.add(tieBar);
-                });
-
-                const latArrow = createHorizontalArrowMesh(0xf43f5e);
-                latArrow.scale.set(1.1, 1.1, 1.1);
-                latArrow.position.set(-width / 2 - 0.85, foundationTopY + height * 0.72, 0);
-                loadArrowsGroup.add(latArrow);
-            } else {
-                // Axial Crushing & Slenderness Buckling: distributed vertical compressive load arrows
-                const count = 7;
-                for (let i = 0; i < count; i++) {
-                    const frac = (i / (count - 1)) * 2 - 1;
-                    const arrow = createArrowMesh(0x38bdf8);
-                    arrow.position.set(frac * (width * 0.44), foundationTopY + height + 0.04, 0);
-                    loadArrowsGroup.add(arrow);
-                }
-            }
+            // Adjust orbit target to panel center
+            controls.target.set(0, panelH * 0.48, 0);
         }
 
         // =========================================================================
-        // 5. STRESS / CRACKING / DAMAGE COLORMAPPER (0 -> fd -> Cracked/Crush)
+        // 5. STRESS COLORMAPPER & REAL-TIME MESH DEFORMATION
         // =========================================================================
         const tmpColor = new THREE.Color();
-        function damageToRGB(ratio, targetArray, idx) {
-            const t = Math.max(0, Math.min(1.18, ratio));
+        function stressToRGB(ratio, targetArray, idx) {
+            const t = Math.max(0, Math.min(1.2, ratio));
             if (t < 0.22) {
                 const k = t / 0.22;
                 tmpColor.setRGB(0.11 + k * (0.02 - 0.11), 0.31 + k * (0.71 - 0.31), 0.85 + k * (0.83 - 0.85));
@@ -1129,27 +940,21 @@
             targetArray[idx + 2] = tmpColor.b;
         }
 
-        // =========================================================================
-        // 6. REAL-TIME MASONRY MESH DEFORMATION & BS EN 1996 STRESS SOLVER
-        // =========================================================================
-        function updateMasonryDeformation() {
+        function updatePanelDeformation() {
             if (!panelMesh || !basePositions || !vertexMeta) return;
 
+            const calc = getEC6Calculations();
             const posAttr = panelMesh.geometry.attributes.position;
             const colAttr = panelMesh.geometry.attributes.color;
             const positions = posAttr.array;
             const colors = colAttr.array;
 
-            const util = state.loadPercent / 100.0; // 0.0 to 1.25
+            const util = calc.util;
             const mode = state.currentMode;
-            const metrics = getEC6Metrics();
-            const { width, height, thickness, courses, foundationTopY } = currentPanelDims;
+            const slFactor = Math.min(1.6, Math.max(0.55, calc.slenderness / 20.0));
+            const amp = Math.pow(util, 1.25) * slFactor;
 
-            const postLim = Math.max(0, (util - 0.84) / 0.41);
-            const failAmp = Math.pow(postLim, 1.3);
-
-            let deflDisplayMm = 0;
-            let damageDisplayVal = '0.0 mm / 0.0°';
+            let maxDeflMm = 0;
             let peakStressMPa = 0;
 
             for (let i = 0; i < vertexMeta.length; i++) {
@@ -1157,212 +962,88 @@
                 const x0 = basePositions[idx];
                 const y0 = basePositions[idx + 1];
                 const z0 = basePositions[idx + 2];
-                const { isMortar, courseIdx, nx, ny, nz } = vertexMeta[i];
+                const { nx, ny, nz } = vertexMeta[i];
 
                 let dx = 0;
                 let dy = 0;
                 let dz = 0;
                 let stressRatio = 0;
 
+                const midHeightArch = Math.sin(ny * Math.PI);
+                const spanArch = Math.cos(nx * Math.PI * 0.5);
+
                 if (mode === 'axial_crushing') {
-                    // MODE 1: AXIAL CRUSHING (BS EN 1996-1-1 CL. 6.1.1)
-                    const shortenY = (0.045 * util + 0.22 * failAmp) * ny;
-                    const bulgeEnv = Math.sin(ny * Math.PI);
-                    const lateralBulge = (0.022 * util + 0.11 * failAmp) * bulgeEnv;
-
-                    dy = -shortenY;
-                    dx = x0 * lateralBulge;
-                    dz = z0 * lateralBulge;
-
-                    // Mortar bed joints experience slightly higher localized crushing demand than units
-                    const mortarBoost = isMortar ? 0.14 * (util + failAmp) : 0.0;
-                    const crushBand = failAmp * (0.35 + 0.35 * bulgeEnv);
-                    stressRatio = Math.min(1.16, util * 0.92 + mortarBoost + crushBand);
-
-                    if (i === 0) {
-                        deflDisplayMm = (shortenY + 0.05 * failAmp) * 240;
-                        damageDisplayVal = `${(lateralBulge * 120).toFixed(1)} mm bulge`;
-                    }
-
+                    dy = -0.06 * amp * ny;
+                    dz = 0.045 * amp * midHeightArch * nz;
+                    stressRatio = util * (0.72 + 0.28 * (1 - Math.abs(ny - 0.5)));
                 } else if (mode === 'slenderness_buckling') {
-                    // MODE 2: SLENDERNESS BUCKLING (BS EN 1996-1-1 CL. 6.1.2 & ANNEX G)
-                    const halfSine = Math.sin(ny * Math.PI);
-                    const dSineDy = (Math.PI / height) * Math.cos(ny * Math.PI);
-                    const bowZ = (0.14 * util + 0.78 * failAmp) * halfSine;
-                    const shortenY = (0.035 * util + 0.12 * failAmp) * ny;
-
-                    dz = bowZ;
-                    dy = -shortenY - z0 * (bowZ * dSineDy) * 0.85;
-
-                    // Bending stress: compression on +Z (concave), tension/relief on -Z (convex)
-                    const bendTerm = (0.32 * util + 0.68 * failAmp) * halfSine * nz;
-                    stressRatio = Math.min(1.16, Math.max(0.05, util * 0.72 + bendTerm + (isMortar ? 0.08 * failAmp : 0)));
-
-                    if (i === 0) {
-                        deflDisplayMm = (0.14 * util + 0.78 * failAmp) * 240;
-                        damageDisplayVal = `e_0=${(eccentricityMm(metrics)).toFixed(0)} mm`;
-                    }
-
+                    dz = 0.22 * amp * midHeightArch;
+                    dy = -0.045 * amp * ny;
+                    stressRatio = util * (0.58 + 0.55 * midHeightArch * Math.abs(nz));
                 } else if (mode === 'out_of_plane') {
-                    // MODE 3: OUT-OF-PLANE BENDING & FLEXURAL CRACKING (CL. 6.2 & TABLE NA.6)
-                    const archX = Math.cos(nx * Math.PI * 0.5);
-                    const archY = Math.sin(ny * Math.PI);
-                    const plateW = (0.16 * util + 0.72 * failAmp) * archX * archY;
-
-                    dz = plateW;
-
-                    // Flexural crack opening along bed joints (courseIdx) and stepped joints on tension face (-Z)
-                    const bedCrack = failAmp * Math.max(0, -nz) * Math.pow(Math.sin(((courseIdx + 0.5) / courses) * Math.PI), 1.2) * archX;
-                    const steppedCrack = failAmp * Math.max(0, -nz) * archY * Math.abs(Math.sin(nx * Math.PI * 3.0 + courseIdx * 1.1));
-                    dz += (bedCrack * 0.12 + steppedCrack * 0.08) * (isMortar ? 1.25 : 0.75);
-
-                    const flexDemand = (0.55 * util + 0.62 * failAmp) * archX * archY * (0.55 + 0.45 * Math.max(0, -nz));
-                    stressRatio = Math.min(1.16, util * 0.55 + flexDemand + (isMortar ? 0.14 * failAmp : 0));
-
-                    if (i === 0) {
-                        deflDisplayMm = (0.16 * util + 0.72 * failAmp) * 240;
-                        damageDisplayVal = `${(failAmp * 14.5).toFixed(1)} mm crack`;
-                    }
-
+                    dz = 0.20 * amp * midHeightArch * Math.max(0.25, spanArch);
+                    stressRatio = util * (0.45 + 0.70 * midHeightArch * Math.abs(nz));
                 } else if (mode === 'in_plane_shear') {
-                    // MODE 4: IN-PLANE SHEAR — BED-JOINT SLIDING & DIAGONAL CRACKING (CL. 6.2 & CL. 3.6.2)
-                    const rackX = (0.12 * util + 0.68 * failAmp) * ny;
-                    dx = rackX;
-
-                    // Diagonal / stepped crack band from top-left to bottom-right
-                    const diagCoord = (nx * 0.75 + (1.0 - ny) * 0.75);
-                    const diagBand = Math.exp(-Math.pow((diagCoord - 0.75) * 4.2, 2));
-                    const stepRipple = Math.sin(ny * Math.PI * courses * 0.5 + nx * 8.0);
-
-                    // Bed-joint slip & diagonal out-of-plane crack displacement
-                    if (isMortar) {
-                        dx += 0.06 * failAmp * Math.sin(ny * Math.PI);
-                    }
-                    dz += 0.09 * failAmp * diagBand * (0.6 + 0.4 * stepRipple);
-
-                    const shearStress = util * 0.68 + failAmp * (0.48 * diagBand + 0.25 * (isMortar ? 1.0 : 0.4));
-                    stressRatio = Math.min(1.16, shearStress);
-
-                    if (i === 0) {
-                        deflDisplayMm = (0.12 * util + 0.68 * failAmp) * 240;
-                        damageDisplayVal = `${(failAmp * 11.2).toFixed(1)} mm slip`;
-                    }
-
+                    dx = 0.18 * amp * ny;
+                    const diag = 0.5 + 0.5 * Math.abs(Math.sin((nx + ny) * Math.PI * 2.0));
+                    stressRatio = util * (0.45 + 0.68 * diag);
                 } else if (mode === 'bearing_failure') {
-                    // MODE 5: CONCENTRATED BEARING FAILURE UNDER PADSTONE / BEAM (CL. 6.1.3)
-                    const distCenter = Math.hypot(nx * 2.2, (1.0 - ny) * 2.2);
-                    const bulb = Math.exp(-distCenter * distCenter * 1.45);
-                    const topCrush = Math.exp(-Math.pow(nx * 4.5, 2)) * Math.pow(ny, 2.0);
-
-                    dy = -(0.04 * util + 0.24 * failAmp) * topCrush;
-                    // Vertical splitting / lateral spread inside bearing stress bulb
-                    dx += nx * (0.04 * util + 0.16 * failAmp) * bulb;
-                    dz += z0 * (0.12 * util + 0.45 * failAmp) * bulb;
-
-                    const bearingStress = util * 0.45 + (0.65 * util + 0.72 * failAmp) * bulb;
-                    stressRatio = Math.min(1.16, bearingStress);
-
-                    if (i === 0) {
-                        deflDisplayMm = (0.04 * util + 0.24 * failAmp) * 240;
-                        damageDisplayVal = `${(failAmp * 9.8).toFixed(1)} mm split`;
-                    }
-
+                    const topConc = Math.exp(-Math.pow(nx * 4.0, 2)) * Math.exp(-Math.pow((1 - ny) * 4.5, 2));
+                    dy = -0.05 * amp * ny * (0.4 + topConc);
+                    dz = 0.08 * amp * topConc * nz;
+                    stressRatio = util * (0.35 + 0.85 * topConc);
                 } else if (mode === 'restraint_failure') {
-                    // MODE 6: RESTRAINT & SUPPORT CONNECTION FAILURE (CL. 8.4 / CL. 8.5)
-                    // Right edge & upper restraint detach, allowing out-of-plane separation & overturning tilt
-                    const edgeRelease = Math.max(0, (nx + 0.35) / 1.35);
-                    const tiltAngle = (0.06 * util + 0.44 * failAmp) * ny;
-                    const detachGapZ = (0.10 * util + 0.85 * failAmp) * ny * (0.35 + 0.65 * edgeRelease);
-
-                    dz = detachGapZ;
-                    dy = -z0 * Math.sin(tiltAngle) * 0.55;
-
-                    const connDemand = util * 0.65 + failAmp * (0.55 * ny * (0.4 + 0.6 * edgeRelease));
-                    stressRatio = Math.min(1.16, connDemand);
-
-                    if (i === 0) {
-                        const deg = ((0.06 * util + 0.44 * failAmp) * 180) / Math.PI;
-                        deflDisplayMm = detachGapZ * 240;
-                        damageDisplayVal = `${(detachGapZ * 180).toFixed(1)} mm / ${deg.toFixed(1)}°`;
-                    }
+                    dz = 0.16 * amp * midHeightArch;
+                    dx = 0.08 * amp * ny * nx;
+                    const edgeFactor = 0.5 + 0.5 * Math.max(Math.abs(nx), Math.abs(ny - 0.5) * 2);
+                    stressRatio = util * (0.45 + 0.65 * edgeFactor);
                 }
 
                 positions[idx] = x0 + dx;
                 positions[idx + 1] = y0 + dy;
                 positions[idx + 2] = z0 + dz;
 
-                damageToRGB(stressRatio, colors, idx);
+                stressToRGB(stressRatio, colors, idx);
 
-                const localMPa = stressRatio * metrics.fd;
+                const localMPa = stressRatio * calc.mat.fk;
                 if (localMPa > peakStressMPa) peakStressMPa = localMPa;
             }
+
+            maxDeflMm = util * 18.0 * slFactor;
 
             posAttr.needsUpdate = true;
             colAttr.needsUpdate = true;
             panelMesh.geometry.computeVertexNormals();
-
-            // Animate wall tie detachment in Restraint Failure mode & load arrow motion
-            if (mode === 'restraint_failure') {
-                supportGroup.children.forEach(child => {
-                    if (child.userData && typeof child.userData.tieIndex === 'number') {
-                        const pullOut = failAmp * 0.42;
-                        child.position.z = pullOut;
-                        child.rotation.y = failAmp * 0.35;
-                    }
-                });
+            if (wireframeMesh) {
+                wireframeMesh.geometry.attributes.position.array.set(positions);
+                wireframeMesh.geometry.attributes.position.needsUpdate = true;
             }
 
-            const arrowScale = 0.4 + 0.75 * (util / 1.25);
-            loadArrowsGroup.children.forEach(arrow => {
-                arrow.scale.set(arrowScale, arrowScale, arrowScale);
-            });
-
-            // Update Telemetry Cards & Canvas HUD
+            // Update HUD & Telemetry Cards
             document.getElementById('stress-peak-badge').textContent = `${peakStressMPa.toFixed(1)} MPa`;
-            document.getElementById('hud-masonry').textContent = metrics.mat.shortHud;
-            document.getElementById('hud-ed').textContent = metrics.val5;
-            document.getElementById('hud-deflection').textContent = `${deflDisplayMm.toFixed(1)} mm`;
-            document.getElementById('hud-damage').textContent = damageDisplayVal;
-            document.getElementById('legend-fd-label').innerHTML = `f<sub>d</sub> (${metrics.fd.toFixed(1)})`;
+            document.getElementById('hud-panel-dims').textContent = `${calc.h.toFixed(2)}×${calc.l.toFixed(2)}m × ${calc.tMm.toFixed(1)}mm`;
+            document.getElementById('hud-slenderness').innerHTML = `${calc.slenderness.toFixed(1)} (&Phi;=${calc.phi.toFixed(2)})`;
+            document.getElementById('hud-ed').textContent = calc.unit === 'kNm' ? `${calc.ed.toFixed(1)} kNm` : `${Math.round(calc.ed)} kN`;
+            document.getElementById('hud-deflection').textContent = `${maxDeflMm.toFixed(1)} mm`;
 
-            document.getElementById('ec6-label-1').textContent = metrics.label1;
-            document.getElementById('ec6-val-1').textContent = metrics.val1;
-            document.getElementById('ec6-label-2').textContent = metrics.label2;
-            document.getElementById('ec6-val-2').textContent = metrics.val2;
-            document.getElementById('ec6-label-3').textContent = metrics.label3;
-            document.getElementById('ec6-val-3').textContent = metrics.val3;
-            document.getElementById('ec6-label-4').textContent = metrics.label4;
-            document.getElementById('ec6-val-4').textContent = metrics.val4;
-            document.getElementById('ec6-label-5').textContent = metrics.label5;
-            document.getElementById('ec6-val-5').textContent = metrics.val5;
+            document.getElementById('ec6-label-1').textContent = 'Slenderness h_ef/t';
+            document.getElementById('ec6-val-1').textContent = calc.slenderness.toFixed(1);
+            document.getElementById('ec6-label-2').textContent = 'Design f_vd / f_d';
+            document.getElementById('ec6-val-2').textContent = `${calc.fvd.toFixed(3)} / ${calc.fd.toFixed(2)}`;
+            document.getElementById('ec6-label-3').textContent = 'Factor Φ';
+            document.getElementById('ec6-val-3').textContent = calc.phi.toFixed(2);
+            document.getElementById('ec6-label-4').textContent = calc.label4;
+            document.getElementById('ec6-val-4').textContent = calc.unit === 'kNm' ? `${calc.rd.toFixed(1)} kNm` : `${Math.round(calc.rd)} kN`;
+            document.getElementById('ec6-label-5').textContent = calc.label5;
+            document.getElementById('ec6-val-5').textContent = calc.unit === 'kNm' ? `${calc.ed.toFixed(1)} kNm` : `${Math.round(calc.ed)} kN`;
             document.getElementById('ec6-stress-card').textContent = `${peakStressMPa.toFixed(1)} MPa`;
-            document.getElementById('chart-b-coord').textContent = `(λ=${metrics.slenderness.toFixed(1)}, Φ=${metrics.phi.toFixed(2)})`;
-
-            // Live Substituted BS EN 1996-1-1 Formulation & PASS/FAIL Badge
-            const rdFormatted = metrics.unit === 'kN' || metrics.unit === 'kN/m'
-                ? Math.round(metrics.rdValue).toLocaleString()
-                : metrics.rdValue.toFixed(1);
-            const edFormatted = metrics.unit === 'kN' || metrics.unit === 'kN/m'
-                ? Math.round(metrics.edValue).toLocaleString()
-                : metrics.edValue.toFixed(1);
+            document.getElementById('chart-b-badge').textContent = `Φ = ${calc.phi.toFixed(2)}`;
+            document.getElementById('chart-b-coord').innerHTML = `(h/t=${calc.slenderness.toFixed(1)}, Φ=${calc.phi.toFixed(2)})`;
 
             const liveCalcEl = document.getElementById('info-live-calc');
+            liveCalcEl.innerHTML = calc.liveHtml;
+
             const passFailEl = document.getElementById('ec6-pass-fail-badge');
-
-            if (mode === 'axial_crushing') {
-                liveCalcEl.innerHTML = `N<sub>Rd</sub> = ${metrics.phi.toFixed(3)} (Φ) × ${metrics.geo.thickness.toFixed(2)} m × ${metrics.fd.toFixed(2)} MPa = <strong>${rdFormatted} kN/m</strong> &nbsp;|&nbsp; N<sub>Ed</sub> = ${edFormatted} kN/m (<strong>${util.toFixed(2)}</strong>)`;
-            } else if (mode === 'slenderness_buckling') {
-                liveCalcEl.innerHTML = `N<sub>Rd</sub> = ${metrics.phi.toFixed(3)} (Φ at λ=${metrics.slenderness.toFixed(1)}) × ${metrics.geo.thickness.toFixed(2)} m × ${metrics.fd.toFixed(2)} MPa = <strong>${rdFormatted} kN/m</strong> &nbsp;|&nbsp; Ratio = <strong>${util.toFixed(2)}</strong>`;
-            } else if (mode === 'out_of_plane') {
-                liveCalcEl.innerHTML = `M<sub>Rd</sub> = ${metrics.fxk1d.toFixed(3)} MPa (f<sub>xk1,d</sub>) × Z = <strong>${rdFormatted} kNm/m</strong> &nbsp;|&nbsp; M<sub>Ed</sub> = ${edFormatted} kNm/m (<strong>${util.toFixed(2)}</strong>)`;
-            } else if (mode === 'in_plane_shear') {
-                liveCalcEl.innerHTML = `V<sub>Rd</sub> = ${metrics.fvd.toFixed(3)} MPa (f<sub>vd</sub>) × ${metrics.geo.thickness.toFixed(2)} m × ${metrics.geo.width.toFixed(1)} m = <strong>${rdFormatted} kN</strong> &nbsp;|&nbsp; Ratio = <strong>${util.toFixed(2)}</strong>`;
-            } else if (mode === 'bearing_failure') {
-                liveCalcEl.innerHTML = `N<sub>Rdc</sub> = ${metrics.beta.toFixed(2)} (β) × A<sub>b</sub> × ${metrics.fd.toFixed(2)} MPa = <strong>${rdFormatted} kN</strong> &nbsp;|&nbsp; N<sub>Ed,c</sub> = ${edFormatted} kN (<strong>${util.toFixed(2)}</strong>)`;
-            } else if (mode === 'restraint_failure') {
-                liveCalcEl.innerHTML = `R<sub>tie,d</sub> = <strong>${rdFormatted} kN/m</strong> &nbsp;|&nbsp; h<sub>ef</sub>/t<sub>ef</sub> = ${metrics.slenderness.toFixed(1)} (Φ=${metrics.phi.toFixed(2)}) &nbsp;|&nbsp; Ratio = <strong>${util.toFixed(2)}</strong>`;
-            }
-
             if (util <= 1.00) {
                 passFailEl.textContent = `PASS (${state.loadPercent.toFixed(0)}%)`;
                 passFailEl.className = 'text-[11px] font-mono font-bold px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/40';
@@ -1375,39 +1056,33 @@
 
             const hudState = document.getElementById('hud-state');
             const chartRegime = document.getElementById('chart-regime-pill');
-            if (util < 0.84) {
+            if (util < 0.85) {
                 hudState.textContent = 'ELASTIC SERVICE';
                 hudState.className = 'text-emerald-400 font-bold';
                 chartRegime.textContent = 'Elastic';
                 chartRegime.className = 'text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
             } else if (util <= 1.00) {
-                hudState.textContent = 'APPROACHING Rd LIMIT';
+                hudState.textContent = 'NEAR CAPACITY LIMIT';
                 hudState.className = 'text-amber-400 font-bold';
-                chartRegime.textContent = 'Cracking / P-δ';
+                chartRegime.textContent = 'Limit State';
                 chartRegime.className = 'text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30';
             } else {
-                hudState.textContent = 'MASONRY FAILURE (>Rd)';
+                hudState.textContent = 'EXCEEDS DESIGN Rd';
                 hudState.className = 'text-rose-400 font-bold';
-                chartRegime.textContent = 'Limit Exceeded';
+                chartRegime.textContent = 'Over-Utilized';
                 chartRegime.className = 'text-[9px] font-mono px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30';
             }
         }
 
-        function eccentricityMm(metrics) {
-            const hEfMm = metrics.geo.height * 1000 * 0.95;
-            return Math.max(20, hEfMm / 450);
-        }
-
         // =========================================================================
-        // 7. DUAL REAL-TIME 2D ENGINEERING CHARTS (ACTION-RESPONSE & EC6 PHI CURVE)
+        // 6. DUAL REAL-TIME 2D CHARTS (LOAD-DEFLECTION & PHI CURVE)
         // =========================================================================
         const canvasA = document.getElementById('chart-load-defl');
         const ctxA = canvasA.getContext('2d');
-
         const canvasB = document.getElementById('chart-ec6-phi');
         const ctxB = canvasB.getContext('2d');
 
-        function drawActionResponseChart() {
+        function drawLoadDeflectionChart() {
             const rect = canvasA.parentElement.getBoundingClientRect();
             const dpr = window.devicePixelRatio || 1;
             const w = rect.width - 12;
@@ -1419,7 +1094,7 @@
             ctxA.setTransform(dpr, 0, 0, dpr, 0, 0);
             ctxA.clearRect(0, 0, w, h);
 
-            const padL = 28, padR = 10, padT = 10, padB = 18;
+            const padL = 26, padR = 8, padT = 10, padB = 18;
             const plotW = w - padL - padR;
             const plotH = h - padT - padB;
 
@@ -1443,41 +1118,30 @@
 
             ctxA.fillStyle = '#94a3b8';
             ctxA.font = '9px "JetBrains Mono", monospace';
-            ctxA.fillText('1.25', 2, padT + 4);
-            ctxA.fillText('1.0', 6, padT + plotH * 0.2 + 3);
-            ctxA.fillText('0', 14, padT + plotH + 3);
-            ctxA.fillText('Deformation / Crack →', padL + plotW * 0.20, h - 4);
+            ctxA.fillText('1.2', 4, padT + 4);
+            ctxA.fillText('1.0', 4, padT + plotH * 0.2 + 3);
+            ctxA.fillText('0', 13, padT + plotH + 3);
+            ctxA.fillText('Deformation →', padL + plotW * 0.25, h - 4);
 
-            // 1.0 Rd Limit Line
-            const yLimit = padT + plotH * (1 - 1.0 / 1.25);
+            const yDesign = padT + plotH * (1 - 1.0 / 1.25);
             ctxA.save();
             ctxA.setLineDash([3, 3]);
             ctxA.strokeStyle = 'rgba(244, 63, 94, 0.55)';
             ctxA.beginPath();
-            ctxA.moveTo(padL, yLimit);
-            ctxA.lineTo(padL + plotW, yLimit);
+            ctxA.moveTo(padL, yDesign);
+            ctxA.lineTo(padL + plotW, yDesign);
             ctxA.stroke();
             ctxA.restore();
 
-            const mode = state.currentMode;
-            const steps = 70;
+            const steps = 60;
             const pts = [];
             for (let s = 0; s <= steps; s++) {
                 const t = s / steps;
-                let ratioY = 0;
-                if (mode === 'axial_crushing' || mode === 'bearing_failure') {
-                    // Brittle/semi-brittle crushing softening after peak 1.0
-                    ratioY = t < 0.30 ? (t / 0.30) * 1.0 : 1.0 - 0.24 * Math.pow((t - 0.30) / 0.70, 1.15);
-                } else if (mode === 'slenderness_buckling' || mode === 'restraint_failure') {
-                    // P-delta / overturning curve approaching 1.04 then softening
-                    ratioY = t < 0.28 ? (t / 0.28) * 1.0 : 1.0 - 0.18 * Math.pow((t - 0.28) / 0.72, 1.25);
-                } else {
-                    // Flexural cracking / shear slip curve
-                    ratioY = t < 0.26 ? (t / 0.26) * 1.0 : 1.0 - 0.20 * Math.pow((t - 0.26) / 0.74, 1.1);
-                }
-                const px = padL + t * plotW;
-                const py = padT + plotH * (1 - Math.max(0, ratioY) / 1.25);
-                pts.push({ x: px, y: py });
+                const loadY = t < 0.72 ? (t / 0.72) * 0.92 : 0.92 + 0.23 * ((t - 0.72) / 0.28);
+                pts.push({
+                    x: padL + t * plotW,
+                    y: padT + plotH * (1 - loadY / 1.25)
+                });
             }
 
             ctxA.strokeStyle = '#38bdf8';
@@ -1486,24 +1150,14 @@
             pts.forEach((pt, idx) => idx === 0 ? ctxA.moveTo(pt.x, pt.y) : ctxA.lineTo(pt.x, pt.y));
             ctxA.stroke();
 
-            // Peak Limit Point Marker
-            const peakIdx = Math.floor(steps * 0.28);
+            const limitIdx = Math.floor(steps * 0.82);
             ctxA.fillStyle = '#f43f5e';
             ctxA.beginPath();
-            ctxA.arc(pts[peakIdx].x, pts[peakIdx].y, 3.5, 0, Math.PI * 2);
+            ctxA.arc(pts[limitIdx].x, pts[limitIdx].y, 3.5, 0, Math.PI * 2);
             ctxA.fill();
 
-            // Active Operating Point
-            const normU = state.loadPercent / 125.0;
-            const activeT = normU <= 0.75 ? (normU / 0.75) * 0.28 : 0.28 + ((normU - 0.75) / 0.25) * 0.72;
-            const activeIdx = Math.min(steps, Math.max(0, Math.round(activeT * steps)));
+            const activeIdx = Math.min(steps, Math.max(0, Math.round((state.loadPercent / 120.0) * steps)));
             const activePt = pts[activeIdx];
-
-            ctxA.fillStyle = 'rgba(56, 189, 248, 0.3)';
-            ctxA.beginPath();
-            ctxA.arc(activePt.x, activePt.y, 7.5, 0, Math.PI * 2);
-            ctxA.fill();
-
             ctxA.fillStyle = '#ffffff';
             ctxA.strokeStyle = '#38bdf8';
             ctxA.lineWidth = 2;
@@ -1513,7 +1167,7 @@
             ctxA.stroke();
         }
 
-        function drawEC6PhiChart() {
+        function drawPhiSlendernessChart() {
             const rect = canvasB.parentElement.getBoundingClientRect();
             const dpr = window.devicePixelRatio || 1;
             const w = rect.width - 12;
@@ -1525,7 +1179,7 @@
             ctxB.setTransform(dpr, 0, 0, dpr, 0, 0);
             ctxB.clearRect(0, 0, w, h);
 
-            const padL = 28, padR = 10, padT = 10, padB = 18;
+            const padL = 26, padR = 8, padT = 10, padB = 18;
             const plotW = w - padL - padR;
             const plotH = h - padT - padB;
 
@@ -1551,171 +1205,162 @@
             ctxB.font = '9px "JetBrains Mono", monospace';
             ctxB.fillText('1.0', 4, padT + 5);
             ctxB.fillText('0.5', 4, padT + plotH * 0.5 + 3);
-            ctxB.fillText('0', 14, padT + plotH + 3);
-            ctxB.fillText('10', padL + plotW * (10 / 28) - 4, h - 4);
-            ctxB.fillText('20', padL + plotW * (20 / 28) - 4, h - 4);
-            ctxB.fillText('λ (h/t)', padL + plotW * 0.72, h - 4);
+            ctxB.fillText('0', 13, padT + plotH + 3);
+            ctxB.fillText('10', padL + plotW * 0.25 - 5, h - 4);
+            ctxB.fillText('25', padL + plotW * 0.625 - 5, h - 4);
+            ctxB.fillText('40 h/t', padL + plotW - 26, h - 4);
 
-            // Plot three eccentricity curves (e_i/t = 0.05, 0.15, 0.28) across slenderness lambda = 0..28
-            const maxLam = 28.0;
-            const eccLevels = [0.05, 0.15, 0.28];
-            eccLevels.forEach((ecc, idx) => {
-                ctxB.strokeStyle = idx === 1 ? '#f59e0b' : 'rgba(100, 116, 139, 0.45)';
-                ctxB.lineWidth = idx === 1 ? 2.2 : 1.1;
-                ctxB.beginPath();
-                for (let s = 0; s <= 55; s++) {
-                    const lam = (s / 55) * maxLam;
-                    const phiVal = computeEC6Phi(lam, ecc);
-                    const px = padL + (lam / maxLam) * plotW;
-                    const py = padT + plotH * (1 - phiVal);
-                    if (s === 0) ctxB.moveTo(px, py);
-                    else ctxB.lineTo(px, py);
-                }
-                ctxB.stroke();
-            });
-
-            // Highlight Current Operating (slenderness, phi) Point
-            const metrics = getEC6Metrics();
-            const clampedLam = Math.min(maxLam, Math.max(0, metrics.slenderness));
-            const ptX = padL + (clampedLam / maxLam) * plotW;
-            const ptY = padT + plotH * (1 - metrics.phi);
-
-            ctxB.save();
-            ctxB.setLineDash([2, 2]);
-            ctxB.strokeStyle = 'rgba(56, 189, 248, 0.5)';
+            const maxSl = 40.0;
+            ctxB.strokeStyle = '#f59e0b';
+            ctxB.lineWidth = 2.2;
             ctxB.beginPath();
-            ctxB.moveTo(ptX, padT + plotH);
-            ctxB.lineTo(ptX, ptY);
-            ctxB.lineTo(padL, ptY);
+            for (let s = 0; s <= 50; s++) {
+                const sl = (s / 50) * maxSl;
+                const phiVal = computePhiFromSlenderness(sl);
+                const px = padL + (sl / maxSl) * plotW;
+                const py = padT + plotH * (1 - phiVal);
+                if (s === 0) ctxB.moveTo(px, py);
+                else ctxB.lineTo(px, py);
+            }
             ctxB.stroke();
-            ctxB.restore();
 
-            ctxB.fillStyle = 'rgba(245, 158, 11, 0.32)';
-            ctxB.beginPath();
-            ctxB.arc(ptX, ptY, 7.5, 0, Math.PI * 2);
-            ctxB.fill();
+            const calc = getEC6Calculations();
+            const clampedSl = Math.min(maxSl, calc.slenderness);
+            const ptX = padL + (clampedSl / maxSl) * plotW;
+            const ptY = padT + plotH * (1 - calc.phi);
 
-            ctxB.fillStyle = '#f59e0b';
+            ctxB.fillStyle = '#38bdf8';
             ctxB.strokeStyle = '#ffffff';
             ctxB.lineWidth = 1.5;
             ctxB.beginPath();
-            ctxB.arc(ptX, ptY, 4, 0, Math.PI * 2);
+            ctxB.arc(ptX, ptY, 4.2, 0, Math.PI * 2);
             ctxB.fill();
             ctxB.stroke();
         }
 
         // =========================================================================
-        // 8. CAMERA PRESETS & SMOOTH TRANSITIONS
+        // 7. CAMERA PRESETS & UI BINDINGS
         // =========================================================================
         const CAMERA_PRESETS = {
-            perspective: { pos: new THREE.Vector3(7.8, 4.2, 9.2), target: new THREE.Vector3(0, 2.2, 0) },
-            front:       { pos: new THREE.Vector3(0.0, 2.4, 11.2), target: new THREE.Vector3(0, 2.2, 0) },
-            section:     { pos: new THREE.Vector3(9.6, 2.4, 0.01), target: new THREE.Vector3(0, 2.2, 0) },
-            top:         { pos: new THREE.Vector3(0.01, 12.2, 0.01), target: new THREE.Vector3(0, 2.2, 0) }
+            perspective: { pos: new THREE.Vector3(5.6, 3.2, 6.2) },
+            front:       { pos: new THREE.Vector3(0.0, 1.4, 7.6) },
+            section:     { pos: new THREE.Vector3(5.8, 1.4, 0.02) },
+            top:         { pos: new THREE.Vector3(0.01, 7.8, 0.01) }
         };
 
         let cameraTransition = null;
 
-        function setCameraPreset(presetName) {
-            const preset = CAMERA_PRESETS[presetName];
+        function setCameraPreset(camName) {
+            const preset = CAMERA_PRESETS[camName];
             if (!preset) return;
-            state.activeCam = presetName;
-
+            state.activeCam = camName;
             document.querySelectorAll('.cam-btn').forEach(btn => {
-                const isActive = btn.dataset.cam === presetName;
-                btn.className = isActive
-                    ? 'cam-btn active px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40 transition'
+                const active = btn.dataset.cam === camName;
+                btn.className = active
+                    ? 'cam-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40 transition'
                     : 'cam-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition';
             });
-
-            const midY = currentPanelDims.foundationTopY + currentPanelDims.height * 0.48;
-            const endPos = preset.pos.clone();
-            const endTarget = preset.target.clone();
-            endTarget.y = midY;
-            if (presetName === 'top') {
-                endPos.y = currentPanelDims.height + 6.5;
-            } else if (presetName === 'perspective') {
-                endPos.y = midY + 1.8;
-            } else {
-                endPos.y = midY;
-            }
-
+            const panelCenterY = state.h * 0.48;
             cameraTransition = {
                 startPos: camera.position.clone(),
-                endPos,
+                endPos: preset.pos.clone(),
                 startTarget: controls.target.clone(),
-                endTarget,
+                endTarget: new THREE.Vector3(0, panelCenterY, 0),
                 progress: 0
             };
         }
 
-        // =========================================================================
-        // 9. UI & MODE SWITCHING CONTROLLER
-        // =========================================================================
-        function selectMasonryMode(modeKey) {
-            const modeData = MASONRY_MODES[modeKey];
-            if (!modeData) return;
-
-            state.currentMode = modeKey;
+        function syncModeInfoCard() {
+            const modeObj = EC6_MODES[state.currentMode];
+            document.getElementById('info-clause').innerHTML = modeObj.clause;
+            document.getElementById('info-title').innerHTML = modeObj.title;
+            const ductEl = document.getElementById('info-ductility');
+            ductEl.textContent = modeObj.ductility;
+            ductEl.className = `text-[10px] font-mono font-semibold ${modeObj.ductilityColor}`;
+            document.getElementById('info-equation').innerHTML = modeObj.equation;
+            document.getElementById('info-eq-vars').innerHTML = modeObj.eqVars;
+            document.getElementById('info-desc').innerHTML = modeObj.desc;
+            document.getElementById('info-mitigation').innerHTML = modeObj.mitigation;
+            document.getElementById('info-indicators').innerHTML = modeObj.indicators.map(txt => `<li>${txt}</li>`).join('');
+            document.getElementById('chart-a-sub').innerHTML = modeObj.chartASub;
 
             document.querySelectorAll('.mode-btn').forEach(btn => {
-                const active = btn.dataset.mode === modeKey;
+                const active = btn.dataset.mode === state.currentMode;
                 btn.className = active
-                    ? 'mode-btn active px-2 py-1.5 rounded-lg text-xs font-medium transition-all border border-sky-500/50 bg-sky-500/15 text-sky-300 shadow-sm'
-                    : 'mode-btn px-2 py-1.5 rounded-lg text-xs font-medium transition-all border border-slate-700/80 bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white';
+                    ? 'mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-sky-500/50 bg-sky-500/15 text-sky-300 shadow-sm'
+                    : 'mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-slate-700/80 bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white';
             });
-
-            document.getElementById('info-clause').innerHTML = modeData.clause;
-            const ductEl = document.getElementById('info-ductility');
-            ductEl.textContent = modeData.ductility;
-            ductEl.className = `text-[11px] font-mono font-semibold ${modeData.ductilityColor}`;
-
-            document.getElementById('info-title').innerHTML = modeData.title;
-            document.getElementById('legend-title').innerHTML = modeData.legendTitle;
-            document.getElementById('info-desc').innerHTML = modeData.desc;
-            document.getElementById('info-equation').innerHTML = modeData.equation;
-            document.getElementById('info-eq-vars').innerHTML = modeData.eqVars;
-            document.getElementById('chart-a-sub').innerHTML = modeData.chartASub;
-            document.getElementById('chart-b-title').innerHTML = modeData.chartBTitle;
-            document.getElementById('chart-b-sub').innerHTML = modeData.chartBSub;
-            document.getElementById('chart-b-legend').innerHTML = modeData.chartBLegend;
-            document.getElementById('info-mitigation').innerHTML = modeData.mitigation;
-            document.getElementById('info-indicators').innerHTML = modeData.indicators.map(item => `<li>${item}</li>`).join('');
-
-            buildMasonryPanel();
-            updateMasonryDeformation();
-            drawActionResponseChart();
-            drawEC6PhiChart();
         }
 
-        // Mode Tabs
+        function applyPreset(presetKey) {
+            const p = UK_DIMENSION_PRESETS[presetKey];
+            if (!p) return;
+            state.presetKey = presetKey;
+            state.h = p.h;
+            state.l = p.l;
+            state.tMm = p.t;
+            state.hefFactor = p.hefFactor;
+
+            document.getElementById('input-h').value = p.h.toFixed(2);
+            document.getElementById('input-l').value = p.l.toFixed(2);
+            document.getElementById('input-t').value = p.t.toFixed(1);
+            document.getElementById('input-hef-factor').value = p.hefFactor.toFixed(2);
+
+            rebuildAndRefreshAll();
+        }
+
+        function readNumericInputs() {
+            const hVal = parseFloat(document.getElementById('input-h').value);
+            const lVal = parseFloat(document.getElementById('input-l').value);
+            const tVal = parseFloat(document.getElementById('input-t').value);
+            const hefVal = parseFloat(document.getElementById('input-hef-factor').value);
+
+            if (!Number.isNaN(hVal) && hVal >= 0.4) state.h = Math.min(8.0, hVal);
+            if (!Number.isNaN(lVal) && lVal >= 0.4) state.l = Math.min(12.0, lVal);
+            if (!Number.isNaN(tVal) && tVal >= 40) state.tMm = Math.min(600, tVal);
+            if (!Number.isNaN(hefVal) && hefVal >= 0.3) state.hefFactor = Math.min(2.5, hefVal);
+
+            rebuildAndRefreshAll();
+        }
+
+        function rebuildAndRefreshAll() {
+            const mat = MASONRY_MATERIALS[state.masonryKey];
+            document.getElementById('legend-fk-label').innerHTML = `f<sub>k</sub> (${mat.fk.toFixed(1)})`;
+            buildMasonryPanelMesh();
+            updatePanelDeformation();
+            drawLoadDeflectionChart();
+            drawPhiSlendernessChart();
+        }
+
+        // Event Listeners
         document.querySelectorAll('.mode-btn').forEach(btn => {
-            btn.addEventListener('click', () => selectMasonryMode(btn.dataset.mode));
+            btn.addEventListener('click', () => {
+                state.currentMode = btn.dataset.mode;
+                syncModeInfoCard();
+                updatePanelDeformation();
+                drawLoadDeflectionChart();
+                drawPhiSlendernessChart();
+            });
         });
 
-        // Camera Presets
         document.querySelectorAll('.cam-btn').forEach(btn => {
             btn.addEventListener('click', () => setCameraPreset(btn.dataset.cam));
         });
 
-        // Masonry Material & Slenderness/Geometry Presets
-        document.getElementById('masonry-preset-select').addEventListener('change', (e) => {
+        document.getElementById('uk-preset-select').addEventListener('change', (e) => {
+            applyPreset(e.target.value);
+        });
+
+        document.getElementById('masonry-type-select').addEventListener('change', (e) => {
             state.masonryKey = e.target.value;
-            buildMasonryPanel();
-            updateMasonryDeformation();
-            drawActionResponseChart();
-            drawEC6PhiChart();
+            rebuildAndRefreshAll();
         });
 
-        document.getElementById('geometry-preset-select').addEventListener('change', (e) => {
-            state.geometryKey = e.target.value;
-            buildMasonryPanel();
-            updateMasonryDeformation();
-            drawActionResponseChart();
-            drawEC6PhiChart();
+        ['input-h', 'input-l', 'input-t', 'input-hef-factor'].forEach(id => {
+            document.getElementById(id).addEventListener('input', readNumericInputs);
+            document.getElementById(id).addEventListener('change', readNumericInputs);
         });
 
-        // Wireframe & Ghost Toggles
         const btnWireframe = document.getElementById('toggle-wireframe');
         btnWireframe.addEventListener('click', () => {
             state.showWireframe = !state.showWireframe;
@@ -1734,7 +1379,6 @@
                 : 'px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 border border-transparent transition flex items-center gap-1.5';
         });
 
-        // Playback Controls
         const btnPlayPause = document.getElementById('btn-play-pause');
         const iconPlay = document.getElementById('icon-play');
         const iconPause = document.getElementById('icon-pause');
@@ -1742,21 +1386,13 @@
 
         function setPlayingState(playing) {
             state.isPlaying = playing;
-            if (playing) {
-                iconPause.classList.remove('hidden');
-                iconPlay.classList.add('hidden');
-                playPauseLabel.textContent = 'Pause';
-            } else {
-                iconPause.classList.add('hidden');
-                iconPlay.classList.remove('hidden');
-                playPauseLabel.textContent = 'Play';
-            }
+            iconPause.classList.toggle('hidden', !playing);
+            iconPlay.classList.toggle('hidden', playing);
+            playPauseLabel.textContent = playing ? 'Pause' : 'Play';
         }
 
         btnPlayPause.addEventListener('click', () => {
-            if (!state.isPlaying && state.loadPercent >= 125) {
-                state.loadPercent = 0;
-            }
+            if (!state.isPlaying && state.loadPercent >= 120) state.loadPercent = 0;
             setPlayingState(!state.isPlaying);
         });
 
@@ -1767,8 +1403,8 @@
             state.loadPercent = 0;
             loadSlider.value = 0;
             loadValueEl.textContent = '0.0%';
-            updateMasonryDeformation();
-            drawActionResponseChart();
+            updatePanelDeformation();
+            drawLoadDeflectionChart();
         });
 
         const speeds = [1.0, 1.5, 2.0, 0.5];
@@ -1784,8 +1420,8 @@
             setPlayingState(false);
             state.loadPercent = parseFloat(e.target.value);
             loadValueEl.textContent = `${state.loadPercent.toFixed(1)}%`;
-            updateMasonryDeformation();
-            drawActionResponseChart();
+            updatePanelDeformation();
+            drawLoadDeflectionChart();
         });
 
         function handleResize() {
@@ -1796,21 +1432,20 @@
                 camera.updateProjectionMatrix();
                 renderer.setSize(width, height);
             }
-            drawActionResponseChart();
-            drawEC6PhiChart();
+            drawLoadDeflectionChart();
+            drawPhiSlendernessChart();
         }
         window.addEventListener('resize', handleResize);
 
         // =========================================================================
-        // 10. MAIN 60FPS ANIMATION LOOP
+        // 8. MAIN ANIMATION LOOP
         // =========================================================================
         let lastFrameTime = performance.now();
-        let holdTimer = 0;
+        let pauseHoldTimer = 0;
 
         function animate(now) {
             requestAnimationFrame(animate);
-
-            const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+            const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
             lastFrameTime = now;
 
             if (cameraTransition) {
@@ -1823,19 +1458,19 @@
             }
 
             if (state.isPlaying) {
-                if (state.loadPercent < 125) {
-                    const baseRate = state.loadPercent > 82 ? 15.0 : 25.0;
-                    state.loadPercent = Math.min(125, state.loadPercent + baseRate * state.speedMultiplier * dt);
+                if (state.loadPercent < 120) {
+                    const baseSpeed = state.loadPercent > 82 ? 15.0 : 25.0;
+                    state.loadPercent = Math.min(120, state.loadPercent + baseSpeed * state.speedMultiplier * dt);
                     loadSlider.value = state.loadPercent;
                     loadValueEl.textContent = `${state.loadPercent.toFixed(1)}%`;
-                    updateMasonryDeformation();
-                    drawActionResponseChart();
-                    holdTimer = 0;
+                    updatePanelDeformation();
+                    drawLoadDeflectionChart();
+                    pauseHoldTimer = 0;
                 } else {
-                    holdTimer += dt;
-                    if (holdTimer > 1.5) {
+                    pauseHoldTimer += dt;
+                    if (pauseHoldTimer > 1.5) {
                         state.loadPercent = 0;
-                        holdTimer = 0;
+                        pauseHoldTimer = 0;
                     }
                 }
             }
@@ -1845,7 +1480,8 @@
         }
 
         window.onload = function () {
-            selectMasonryMode('axial_crushing');
+            syncModeInfoCard();
+            applyPreset('brick_leaf');
             handleResize();
             requestAnimationFrame(animate);
         };
