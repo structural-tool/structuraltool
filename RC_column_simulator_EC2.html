@@ -1,0 +1,1918 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BS EN 1992-1-1 &amp; UK NA Reinforced Concrete Column Failure Modes Simulator</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js (r128) & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        body {
+            background-color: #0a0f1d;
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+        .cad-grid-bg {
+            background-image:
+                linear-gradient(to right, rgba(30, 41, 59, 0.34) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(30, 41, 59, 0.34) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 17px;
+            width: 17px;
+            border-radius: 50%;
+            background: #38bdf8;
+            border: 2px solid #0a0f1d;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.65);
+            transition: transform 0.1s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 5px;
+            cursor: pointer;
+            background: #1e293b;
+            border-radius: 999px;
+            border: 1px solid #334155;
+        }
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            opacity: 0.75;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0a0f1d;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-sky-500/30 selection:text-sky-200">
+
+    <!-- Top Engineering Header Bar -->
+    <header class="bg-[#111827]/95 border-b border-[#1e293b] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 sticky top-0 z-30 backdrop-blur-md">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-lg bg-sky-500/15 border border-sky-500/40 flex items-center justify-center text-sky-400 shadow-inner">
+                <!-- RC Column Tied Cage SVG Icon -->
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="4" y="4" width="16" height="16" rx="1.8" />
+                    <rect x="7" y="7" width="10" height="10" rx="1" stroke-dasharray="2 1.5" />
+                    <circle cx="8" cy="8" r="1.3" fill="currentColor" />
+                    <circle cx="16" cy="8" r="1.3" fill="currentColor" />
+                    <circle cx="8" cy="16" r="1.3" fill="currentColor" />
+                    <circle cx="16" cy="16" r="1.3" fill="currentColor" />
+                    <circle cx="12" cy="8" r="1" fill="currentColor" />
+                    <circle cx="12" cy="16" r="1" fill="currentColor" />
+                </svg>
+            </div>
+            <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <h1 class="text-sm sm:text-base font-bold tracking-tight text-slate-100">BS EN 1992-1-1 &amp; UK NA REINFORCED CONCRETE COLUMN SIMULATOR</h1>
+                    <span class="hidden sm:inline-block text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-400 border border-sky-500/30">BS EN 1992-1-1 &amp; UK NA</span>
+                </div>
+                <p class="text-[11px] text-slate-400">3D Tied Column &amp; Rebar Cage FEA, N&ndash;M Interaction, Slenderness P&ndash;&Delta; (Cl. 5.8.8), Biaxial (Cl. 5.8.9) &amp; Link Confinement (Cl. 9.5.3)</p>
+            </div>
+        </div>
+
+        <!-- Six BS EN 1992-1-1 RC Column Failure Mode Navigation Tabs -->
+        <nav id="mode-tabs" class="flex flex-wrap items-center gap-1" aria-label="BS EN 1992-1-1 RC Column Failure Modes">
+            <button data-mode="pure_axial" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-sky-500/50 bg-sky-500/15 text-sky-300 shadow-sm">
+                1. Pure Axial Squash (Cl. 6.1)
+            </button>
+            <button data-mode="balanced_compression" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-[#1e293b] bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white">
+                2. Compression Eccentric (Cl. 6.1)
+            </button>
+            <button data-mode="tension_bending" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-[#1e293b] bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white">
+                3. Tension Bending (Cl. 6.1)
+            </button>
+            <button data-mode="slenderness_buckling" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-[#1e293b] bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white">
+                4. Slenderness P&ndash;&Delta; (Cl. 5.8.8)
+            </button>
+            <button data-mode="biaxial_bending" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-[#1e293b] bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white">
+                5. Biaxial Bending (Cl. 5.8.9)
+            </button>
+            <button data-mode="link_bursting" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-[#1e293b] bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white">
+                6. Link Bursting (Cl. 9.5.3)
+            </button>
+        </nav>
+    </header>
+
+    <!-- Main Workspace Layout -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-0 overflow-hidden">
+
+        <!-- Left/Center 3D Viewport Area (7 cols on lg) -->
+        <section class="lg:col-span-7 flex flex-col relative bg-[#070b14] border-b lg:border-b-0 lg:border-r border-[#1e293b] min-h-[480px] lg:min-h-[calc(100vh-58px)]">
+
+            <!-- Top Overlay HUD: Camera Presets & 3D Visibility Toggles -->
+            <div class="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+                <!-- 4 Instant Camera Presets -->
+                <div class="flex flex-wrap items-center gap-1 bg-[#111827]/90 backdrop-blur-md p-1 rounded-xl border border-[#1e293b] pointer-events-auto shadow-lg">
+                    <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 px-2">View:</span>
+                    <button data-cam="isometric" class="cam-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40 transition">3D Isometric</button>
+                    <button data-cam="front" class="cam-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition">Front Elevation</button>
+                    <button data-cam="side" class="cam-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition">Side Elevation</button>
+                    <button data-cam="plan" class="cam-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition">Cross-Section Plan</button>
+                </div>
+
+                <!-- 3D Rebar Cage X-Ray, Cracks, FEM Wireframe & Ghost Toggles -->
+                <div class="flex flex-wrap items-center gap-1 bg-[#111827]/90 backdrop-blur-md p-1 rounded-xl border border-[#1e293b] pointer-events-auto shadow-lg">
+                    <button id="toggle-xray" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 text-amber-300 border border-amber-500/40 transition flex items-center gap-1.5" title="Toggle Semi-Transparent Concrete X-Ray to Inspect Rebar Cage">
+                        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        <span>Rebar X-Ray</span>
+                    </button>
+                    <button id="toggle-cracks" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 text-rose-300 border border-rose-500/40 transition flex items-center gap-1.5" title="Toggle 3D Crushing / Tension / Spalling Cracks">
+                        <span>Cracks</span>
+                    </button>
+                    <button id="toggle-wireframe" class="px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 border border-transparent transition flex items-center gap-1.5" title="Toggle FEM Mesh Wireframe">
+                        <span>FEM Mesh</span>
+                    </button>
+                    <button id="toggle-ghost" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 text-sky-300 border border-slate-600/60 transition flex items-center gap-1.5" title="Toggle Undeformed Reference Ghost">
+                        <span>Ghost</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stress Heatmap Legend Overlay (Bottom Left of Canvas) -->
+            <div class="absolute bottom-24 left-3 z-20 bg-[#111827]/90 backdrop-blur-md p-2.5 rounded-xl border border-[#1e293b] pointer-events-none shadow-lg">
+                <div class="text-[10px] font-mono uppercase tracking-wider text-slate-300 mb-1 flex items-center justify-between gap-4">
+                    <span>Von Mises / Stress (&sigma; / f<sub>cd</sub>)</span>
+                    <span id="stress-peak-badge" class="text-sky-400 font-bold tabular-nums">0.00 MPa</span>
+                </div>
+                <div class="w-48 h-2.5 rounded-full" style="background: linear-gradient(90deg, #1d4ed8 0%, #06b6d4 22%, #22c55e 46%, #eab308 70%, #ef4444 88%, #ec4899 100%);"></div>
+                <div class="flex justify-between text-[9px] font-mono text-slate-400 mt-1 tabular-nums">
+                    <span>0</span>
+                    <span>0.5 f<sub>cd</sub></span>
+                    <span id="legend-fcd-label">f<sub>cd</sub> (17.0)</span>
+                    <span>1.25 f<sub>cd</sub></span>
+                </div>
+            </div>
+
+            <!-- Real-Time Column Telemetry Overlay (Bottom Right of Canvas) -->
+            <div class="hidden sm:flex flex-col gap-1 absolute bottom-24 right-3 z-20 bg-[#111827]/90 backdrop-blur-md p-2.5 rounded-xl border border-[#1e293b] pointer-events-none shadow-lg font-mono text-[11px] tabular-nums">
+                <div class="flex justify-between gap-4">
+                    <span class="text-slate-400">Section (b&times;h, L<sub>0</sub>):</span>
+                    <span id="hud-col-dims" class="text-slate-200 font-semibold">400&times;400mm, 3.60m</span>
+                </div>
+                <div class="flex justify-between gap-4">
+                    <span class="text-slate-400">Rebar (&rho;<sub>s</sub> / Links):</span>
+                    <span id="hud-rebar-info" class="text-amber-300 font-semibold">2.0% (8H20) / H8@240</span>
+                </div>
+                <div class="flex justify-between gap-4">
+                    <span class="text-slate-400">Axial N<sub>Ed</sub> / M<sub>Ed</sub>:</span>
+                    <span id="hud-action" class="text-sky-400 font-semibold">0.0 kN / 0.0 kNm</span>
+                </div>
+                <div class="flex justify-between gap-4">
+                    <span class="text-slate-400">Lateral &Delta; / &lambda;<sub>lim</sub>:</span>
+                    <span id="hud-drift-slend" class="text-amber-400 font-semibold">0.0 mm / 31.2 vs 24.5</span>
+                </div>
+                <div class="flex justify-between gap-4 pt-0.5 border-t border-slate-800">
+                    <span class="text-slate-400">BS EN 1992 State:</span>
+                    <span id="hud-state" class="text-emerald-400 font-bold">ELASTIC COMPRESSION</span>
+                </div>
+            </div>
+
+            <!-- 3D WebGL Canvas Container -->
+            <div id="canvas-container" class="w-full h-full flex-1 cursor-grab active:cursor-grabbing relative"></div>
+
+            <!-- Bottom Simulation Playback & Load Ratio Controller Bar -->
+            <div class="bg-[#111827]/95 border-t border-[#1e293b] px-3.5 py-2.5 z-20 flex flex-wrap items-center gap-3">
+                <div class="flex items-center gap-1.5">
+                    <button id="btn-play-pause" class="px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs flex items-center gap-1.5 transition shadow-md shadow-sky-500/20">
+                        <svg id="icon-pause" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M5 4h3v12H5V4zm7 0h3v12h-3V4z"/></svg>
+                        <svg id="icon-play" class="w-3.5 h-3.5 hidden" fill="currentColor" viewBox="0 0 20 20"><path d="M6 4l10 6-10 6V4z"/></svg>
+                        <span id="play-pause-label">Pause</span>
+                    </button>
+                    <button id="btn-reset" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition">
+                        Reset
+                    </button>
+                    <button id="btn-speed" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 text-xs font-mono transition" title="Cycle Animation Speed">
+                        1.0&times;
+                    </button>
+                </div>
+
+                <div class="flex-1 min-w-[210px] flex items-center gap-2.5">
+                    <label for="load-slider" class="text-xs font-mono text-slate-300 whitespace-nowrap">
+                        Load Ratio (<span id="slider-action-label" class="text-sky-400">N<sub>Ed</sub> / N<sub>Rd</sub></span>):
+                    </label>
+                    <input id="load-slider" type="range" min="0" max="125" step="0.5" value="0" class="flex-1">
+                    <span id="load-value" class="font-mono text-sm font-bold text-sky-400 w-14 text-right tabular-nums">0.0%</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right BS EN 1992-1-1 Engineering Dashboard & Explanations Panel (5 cols on lg) -->
+        <aside class="lg:col-span-5 bg-[#0a0f1d]/90 cad-grid-bg flex flex-col overflow-y-auto max-h-none lg:max-h-[calc(100vh-58px)] p-3.5 gap-3.5">
+
+            <!-- 1. Interactive BS EN 1992-1-1 & UK NA Parameter Controls -->
+            <div class="bg-[#111827]/95 border border-[#1e293b] rounded-xl p-3.5 shadow-lg space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#1e293b]">
+                    <span class="text-[11px] font-mono uppercase tracking-wider text-slate-300 font-semibold">BS EN 1992-1-1 &amp; UK NA PARAMETERS</span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label class="text-[11px] font-mono text-slate-400 flex items-center gap-1">
+                            <span>Concrete Grade:</span>
+                            <select id="concrete-grade-select" class="bg-slate-950 border border-slate-700 rounded-md px-2 py-0.5 text-xs font-mono text-sky-300 focus:outline-none focus:border-sky-500">
+                                <option value="C25_30">C25/30 (f_ck=25 MPa)</option>
+                                <option value="C30_37" selected>C30/37 (f_ck=30 MPa)</option>
+                                <option value="C35_45">C35/45 (f_ck=35 MPa)</option>
+                                <option value="C40_50">C40/50 (f_ck=40 MPa)</option>
+                                <option value="C50_60">C50/60 (f_ck=50 MPa)</option>
+                            </select>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- UK RC Column Section Presets + Editable Geometry & Rebar Inputs -->
+                <div class="bg-slate-950/75 border border-[#1e293b] rounded-lg p-2.5 space-y-2">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+                        <label for="uk-col-preset" class="text-[10px] font-mono uppercase tracking-wider text-slate-400">
+                            Column Preset:
+                        </label>
+                        <select id="uk-col-preset" class="bg-slate-900 border border-slate-700 rounded-md px-2 py-1 text-[11px] font-mono text-amber-300 focus:outline-none focus:border-sky-500 flex-1 sm:max-w-[300px]">
+                            <option value="col_300x300">300&times;300 mm (L₀ = 3.2 m, ρₛ = 1.8%)</option>
+                            <option value="col_400x400" selected>400&times;400 mm (L₀ = 3.6 m, ρₛ = 2.0%)</option>
+                            <option value="col_500x500">500&times;500 mm (L₀ = 4.2 m, ρₛ = 2.2%)</option>
+                            <option value="col_600x600">600&times;600 mm (L₀ = 4.8 m, ρₛ = 2.5%)</option>
+                        </select>
+                    </div>
+
+                    <!-- Direct Editable Numeric Inputs: Width b, Depth h, Clear Height L_0, Rho_s %, Eccentricity e_0 -->
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 font-mono tabular-nums">
+                        <div>
+                            <label for="input-b" class="block text-[10px] text-slate-400 mb-0.5">Width b (mm)</label>
+                            <input id="input-b" type="number" min="200" max="1200" step="25" value="400"
+                                class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-md px-2 py-1 text-xs text-slate-100 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="input-h" class="block text-[10px] text-slate-400 mb-0.5">Depth h (mm)</label>
+                            <input id="input-h" type="number" min="200" max="1200" step="25" value="400"
+                                class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-md px-2 py-1 text-xs text-slate-100 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="input-l0" class="block text-[10px] text-slate-400 mb-0.5">Height L<sub>0</sub> (m)</label>
+                            <input id="input-l0" type="number" min="1.5" max="14.0" step="0.2" value="3.6"
+                                class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-md px-2 py-1 text-xs text-slate-100 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="input-rho" class="block text-[10px] text-slate-400 mb-0.5">Rebar &rho;<sub>s</sub> (%)</label>
+                            <input id="input-rho" type="number" min="0.4" max="6.0" step="0.2" value="2.0"
+                                class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-md px-2 py-1 text-xs text-amber-300 focus:outline-none">
+                        </div>
+                        <div class="col-span-2 sm:col-span-1">
+                            <label for="input-e0" class="block text-[10px] text-slate-400 mb-0.5">Ecc. e<sub>0</sub> (mm)</label>
+                            <input id="input-e0" type="number" min="0" max="600" step="10" value="40"
+                                class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-md px-2 py-1 text-xs text-sky-300 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <!-- Live Derived Section Strip: Total Rebar Area A_s, Radius of Gyration i, Slenderness Classification -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-800/80 text-[10px] font-mono tabular-nums">
+                        <span class="text-slate-400">Rebar A<sub>s</sub>: <strong id="strip-as" class="text-amber-300">3200 mm&sup2;</strong> (8H22) | Link s<sub>cl,t</sub>: <strong id="strip-link-s" class="text-slate-200">240 mm</strong></span>
+                        <span class="text-slate-400">Slenderness: <strong id="strip-slenderness" class="text-amber-400">&lambda; = 31.2 &gt; &lambda;<sub>lim</sub> = 24.5</strong></span>
+                    </div>
+                </div>
+
+                <!-- Live 6-Cell Engineering Metrics Grid (f_cd, lambda vs lambda_lim, N_Rd, M_Rd, Peak Stress, Utilization) -->
+                <div class="grid grid-cols-3 gap-2 font-mono tabular-nums">
+                    <div class="bg-slate-950/90 border border-[#1e293b] rounded-lg p-2">
+                        <div class="text-[10px] text-slate-400">Design Concrete f<sub>cd</sub></div>
+                        <div id="ec2-val-fcd" class="text-sm font-bold text-slate-100 mt-0.5">17.00 MPa</div>
+                    </div>
+                    <div class="bg-slate-950/90 border border-[#1e293b] rounded-lg p-2">
+                        <div class="text-[10px] text-slate-400">Slenderness &lambda; vs &lambda;<sub>lim</sub></div>
+                        <div id="ec2-val-lambda" class="text-sm font-bold text-amber-400 mt-0.5">31.2 / 24.5</div>
+                    </div>
+                    <div class="bg-slate-950/90 border border-[#1e293b] rounded-lg p-2">
+                        <div class="text-[10px] text-slate-400">Axial Capacity N<sub>Rd</sub></div>
+                        <div id="ec2-val-nrd" class="text-sm font-bold text-emerald-400 mt-0.5">3652 kN</div>
+                    </div>
+                    <div class="bg-slate-950/90 border border-[#1e293b] rounded-lg p-2">
+                        <div class="text-[10px] text-slate-400">Moment Cap. M<sub>Rd</sub></div>
+                        <div id="ec2-val-mrd" class="text-sm font-bold text-sky-400 mt-0.5">248.5 kNm</div>
+                    </div>
+                    <div class="bg-slate-950/90 border border-[#1e293b] rounded-lg p-2">
+                        <div class="text-[10px] text-slate-400">Peak Stress &sigma;<sub>max</sub></div>
+                        <div id="ec2-val-stress" class="text-sm font-bold text-slate-100 mt-0.5">0.00 MPa</div>
+                    </div>
+                    <div class="bg-slate-950/90 border border-[#1e293b] rounded-lg p-2">
+                        <div class="text-[10px] text-slate-400">Utilization (%)</div>
+                        <div id="ec2-val-util" class="text-sm font-bold text-emerald-400 mt-0.5">0.0%</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Dual Real-Time 2D HTML5 Canvas Engineering Charts -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <!-- Chart (a): N-M Axial-Moment Interaction Envelope -->
+                <div class="bg-[#111827]/95 border border-[#1e293b] rounded-xl p-3 shadow-lg flex flex-col">
+                    <div class="flex items-center justify-between gap-1 mb-1.5">
+                        <div>
+                            <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-200">N&ndash;M Interaction Envelope</h3>
+                            <p class="text-[10px] text-slate-400">BS EN 1992-1-1 Cl. 6.1 Trajectory</p>
+                        </div>
+                        <span id="chart-nm-badge" class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                            Inside
+                        </span>
+                    </div>
+                    <div class="relative w-full h-36 bg-slate-950/95 rounded-lg border border-[#1e293b] p-1.5">
+                        <canvas id="chart-nm-envelope" class="w-full h-full block"></canvas>
+                    </div>
+                    <div class="flex items-center justify-between text-[9px] font-mono text-slate-400 mt-1.5 tabular-nums">
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-sky-400 inline-block"></span> Design N&ndash;M</span>
+                        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span> (M<sub>Ed</sub>, N<sub>Ed</sub>)</span>
+                    </div>
+                </div>
+
+                <!-- Chart (b): Load-Deflection / P-Delta Second-Order Amplification Curve -->
+                <div class="bg-[#111827]/95 border border-[#1e293b] rounded-xl p-3 shadow-lg flex flex-col">
+                    <div class="flex items-center justify-between gap-1 mb-1.5">
+                        <div>
+                            <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-200">Load&ndash;Deflection &amp; P&ndash;&Delta;</h3>
+                            <p class="text-[10px] text-slate-400">1st-Order e<sub>0</sub>+e<sub>i</sub> vs 2nd-Order e<sub>tot</sub></p>
+                        </div>
+                        <span id="chart-pdelta-badge" class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 tabular-nums">
+                            e_tot = 62 mm
+                        </span>
+                    </div>
+                    <div class="relative w-full h-36 bg-slate-950/95 rounded-lg border border-[#1e293b] p-1.5">
+                        <canvas id="chart-pdelta" class="w-full h-full block"></canvas>
+                    </div>
+                    <div class="flex items-center justify-between text-[9px] font-mono text-slate-400 mt-1.5 tabular-nums">
+                        <span class="flex items-center gap-1.5">
+                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-0.5 bg-slate-400 inline-block"></span>1st-Ord</span>
+                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-0.5 bg-rose-400 inline-block"></span>2nd-Ord</span>
+                        </span>
+                        <span class="text-sky-400 font-semibold" id="chart-pdelta-e2">e₂ = 14 mm</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Live Substituted BS EN 1992-1-1 Design Check Formulation Card -->
+            <div class="bg-[#111827]/95 border border-[#1e293b] rounded-xl p-3.5 shadow-lg space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#1e293b]">
+                    <div>
+                        <span id="info-clause" class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                            BS EN 1992-1-1 CL. 6.1 &amp; CL. 3.1.7 — PURE AXIAL SQUASH
+                        </span>
+                        <h2 id="info-title" class="text-sm sm:text-base font-bold text-white mt-1.5">Pure Axial Squash / Concrete Compression Crushing</h2>
+                    </div>
+                    <div class="flex flex-col items-end gap-1">
+                        <span id="ec2-pass-fail-badge" class="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 tabular-nums">
+                            PASS (0.0%)
+                        </span>
+                        <span id="info-ductility" class="text-[10px] font-mono text-rose-400 font-semibold">Brittle Compression Squash</span>
+                    </div>
+                </div>
+
+                <!-- Formula & Live Substituted Numbers -->
+                <div class="p-3 rounded-lg bg-slate-950/95 border border-[#1e293b] font-mono space-y-2">
+                    <div class="flex items-center justify-between text-[10px] uppercase tracking-wider text-slate-400">
+                        <span>BS EN 1992-1-1 Design Check Formulation</span>
+                        <span class="text-sky-400">UK NA Live Substitution</span>
+                    </div>
+                    <div id="info-equation" class="text-xs text-sky-300 font-semibold leading-relaxed bg-slate-900/80 p-2 rounded border border-slate-800/80">
+                        N<sub>Rd</sub> = &alpha;<sub>cc</sub> &middot; f<sub>cd</sub> &middot; A<sub>c</sub> + f<sub>yd</sub> &middot; A<sub>s</sub> &nbsp;|&nbsp; &lambda; = L<sub>0</sub> / i &le; &lambda;<sub>lim</sub> = 20 &middot; A &middot; B &middot; C / &radic;n
+                    </div>
+                    <div id="info-live-calc" class="text-[11px] text-emerald-300 leading-relaxed bg-emerald-950/20 p-2 rounded border border-emerald-500/20 tabular-nums">
+                        Initializing live Eurocode 2 calculation...
+                    </div>
+                    <div id="info-eq-vars" class="text-[10px] text-slate-400 leading-snug">
+                        BS EN 1992-1-1 Cl. 6.1 &amp; Cl. 3.1.7 | &alpha;<sub>cc</sub> = 0.85 (UK NA), &gamma;<sub>c</sub> = 1.50, &gamma;<sub>s</sub> = 1.15 | B500B f<sub>yd</sub> = 434.8 MPa
+                    </div>
+                </div>
+
+                <!-- Side-by-Side How It Occurs & How to Avoid / Mitigate It Engineering Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-0.5">
+                    <div class="p-2.5 rounded-lg bg-rose-950/15 border border-rose-500/25">
+                        <h4 class="text-[11px] font-bold uppercase tracking-wider text-rose-400 mb-1 flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+                            How It Occurs
+                        </h4>
+                        <p id="info-desc" class="text-xs text-slate-300 leading-relaxed">
+                            In a stocky tied column (&lambda; &le; &lambda;<sub>lim</sub>) subjected to concentric axial load with minimum eccentricity e<sub>0</sub> = max(h/30, 20 mm), axial shortening drives Poisson lateral expansion, crushing the concrete core at &varepsilon;<sub>c3</sub> = 0.00175&ndash;0.0035 and spalling the outer concrete cover.
+                        </p>
+                    </div>
+
+                    <div class="p-2.5 rounded-lg bg-emerald-950/15 border border-emerald-500/25">
+                        <h4 class="text-[11px] font-bold uppercase tracking-wider text-emerald-400 mb-1 flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                            How to Avoid / Mitigate It
+                        </h4>
+                        <p id="info-mitigation" class="text-xs text-slate-300 leading-relaxed">
+                            Ensure N<sub>Ed</sub> &le; N<sub>Rd</sub> including minimum eccentricity e<sub>0</sub> = max(h/30, 20 mm) per Cl. 6.1(4), provide longitudinal steel between A<sub>s,min</sub> = max(0.10 N<sub>Ed</sub>/f<sub>yd</sub>, 0.002 A<sub>c</sub>) and A<sub>s,max</sub> = 0.04 A<sub>c</sub>, and detail closely spaced confining links.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Key FEA Visual Signatures -->
+                <div class="pt-1 border-t border-slate-800/80">
+                    <h4 class="text-[10px] font-bold uppercase tracking-wider text-amber-400 mb-1">3D FEA Visual Signatures</h4>
+                    <ul id="info-indicators" class="text-[11px] text-slate-300 space-y-0.5 list-disc list-inside">
+                        <li>Uniform axial vertical shortening accompanied by mid-height Poisson barrel expansion and vertical splitting cracks.</li>
+                        <li>Longitudinal B500B bars reaching design yield compression (f<sub>yd</sub>) uniformly around the cross-section perimeter.</li>
+                    </ul>
+                </div>
+            </div>
+
+        </aside>
+    </main>
+
+    <script>
+        // =========================================================================
+        // 1. BS EN 1992-1-1 & UK NATIONAL ANNEX DATABASE (GRADES, PRESETS, MODES)
+        // =========================================================================
+        const CONCRETE_GRADES = {
+            C25_30: { name: 'C25/30', fck: 25.0, fcm: 33.0, fctm: 2.56, Ecm: 31476, ecu3: 0.0035, ec3: 0.00175 },
+            C30_37: { name: 'C30/37', fck: 30.0, fcm: 38.0, fctm: 2.90, Ecm: 32837, ecu3: 0.0035, ec3: 0.00175 },
+            C35_45: { name: 'C35/45', fck: 35.0, fcm: 43.0, fctm: 3.21, Ecm: 34077, ecu3: 0.0035, ec3: 0.00175 },
+            C40_50: { name: 'C40/50', fck: 40.0, fcm: 48.0, fctm: 3.51, Ecm: 35220, ecu3: 0.0035, ec3: 0.00175 },
+            C50_60: { name: 'C50/60', fck: 50.0, fcm: 58.0, fctm: 4.07, Ecm: 37278, ecu3: 0.0035, ec3: 0.00175 }
+        };
+
+        // BS EN 1992-1-1 & UK National Annex Partial Factors
+        const UK_NA = {
+            alphaCC: 0.85,    // UK NA Table NA.1 for axial & flexural compression
+            gammaC: 1.50,     // Concrete partial safety factor (Table 2.1N)
+            gammaS: 1.15,     // Reinforcing steel partial safety factor (Table 2.1N)
+            fyk: 500.0,       // B500B characteristic yield strength (MPa)
+            Es: 200000.0,     // Steel modulus of elasticity (MPa)
+            eyd: 500.0 / (1.15 * 200000.0), // 0.002174
+            coverNom: 30.0    // Nominal concrete cover c_nom (mm)
+        };
+
+        const COLUMN_PRESETS = {
+            col_300x300: { grade: 'C30_37', b: 300, h: 300, L0: 3.2, rho: 1.8, e0: 30 },
+            col_400x400: { grade: 'C30_37', b: 400, h: 400, L0: 3.6, rho: 2.0, e0: 40 },
+            col_500x500: { grade: 'C35_45', b: 500, h: 500, L0: 4.2, rho: 2.2, e0: 50 },
+            col_600x600: { grade: 'C40_50', b: 600, h: 600, L0: 4.8, rho: 2.5, e0: 60 }
+        };
+
+        const EC2_COLUMN_MODES = {
+            pure_axial: {
+                id: 'pure_axial',
+                clause: 'BS EN 1992-1-1 CL. 6.1 &amp; CL. 3.1.7 — PURE AXIAL SQUASH',
+                ductility: 'Brittle Compression Squash',
+                ductilityColor: 'text-rose-400',
+                title: 'Pure Axial Squash / Concrete Crushing (Stocky Column)',
+                sliderLabel: 'N<sub>Ed</sub> / N<sub>Rd</sub>',
+                desc: 'In a stocky column (&lambda; &le; &lambda;<sub>lim</sub>) under predominantly concentric compression with minimum eccentricity e<sub>0</sub> = max(h/30, 20 mm), vertical shortening drives Poisson lateral dilation, crushing the concrete at &varepsilon;<sub>c3</sub> = 0.00175&ndash;0.0035 and spalling the outer cover.',
+                equation: 'N<sub>Rd</sub> = &alpha;<sub>cc</sub> &middot; f<sub>cd</sub> &middot; A<sub>c</sub> + f<sub>yd</sub> &middot; A<sub>s</sub> &nbsp;|&nbsp; e<sub>0,min</sub> = max(h/30, 20 mm) &nbsp;|&nbsp; &lambda; &le; &lambda;<sub>lim</sub>',
+                eqVars: 'BS EN 1992-1-1 Cl. 6.1(4) &amp; Cl. 3.1.7 | &alpha;<sub>cc</sub> = 0.85 (UK NA), f<sub>cd</sub> = 0.85&middot;f<sub>ck</sub>/1.50, f<sub>yd</sub> = 500/1.15 = 434.8 MPa',
+                mitigation: 'Keep N<sub>Ed</sub> &le; N<sub>Rd</sub> with minimum eccentricity e<sub>0</sub> = max(h/30, 20 mm), provide 0.002 A<sub>c</sub> &le; A<sub>s</sub> &le; 0.04 A<sub>c</sub> (Cl. 9.5.2), and confine core concrete with closely spaced transverse links.',
+                indicators: [
+                    'Uniform axial vertical shortening with mid-height Poisson lateral bulging and vertical splitting cracks.',
+                    'All longitudinal B500B bars uniformly stressed in compression alongside outer concrete cover spalling.'
+                ]
+            },
+            balanced_compression: {
+                id: 'balanced_compression',
+                clause: 'BS EN 1992-1-1 CL. 6.1 — COMPRESSION-CONTROLLED ECCENTRIC FAILURE',
+                ductility: 'Brittle Compression-Controlled',
+                ductilityColor: 'text-rose-400',
+                title: 'Balanced / Compression-Controlled Eccentric Failure',
+                sliderLabel: 'Action / N<sub>Rd,ecc</sub>',
+                desc: 'Under combined axial load and uniaxial bending above the balance point (N<sub>Ed</sub> &gt; N<sub>Rd,bal</sub>, x/d &gt; 0.45), the compression face reaches ultimate concrete strain &varepsilon;<sub>cu3</sub> = 0.0035 and crushes suddenly while the far-face tension steel remains elastic (&varepsilon;<sub>s</sub> &lt; &varepsilon;<sub>yd</sub> = 0.00217).',
+                equation: 'N<sub>Rd</sub> = 0.8 &middot; &eta; &middot; f<sub>cd</sub> &middot; b &middot; x + f<sub>sc</sub> &middot; A<sub>s2</sub> &minus; &sigma;<sub>s1</sub> &middot; A<sub>s1</sub> &nbsp;|&nbsp; &varepsilon;<sub>c</sub> = &varepsilon;<sub>cu3</sub> = 0.0035, &varepsilon;<sub>s1</sub> &lt; &varepsilon;<sub>yd</sub>',
+                eqVars: 'BS EN 1992-1-1 Cl. 6.1 &amp; Cl. 3.1.7 | Balanced point: &varepsilon;<sub>c</sub> = 0.0035 &amp; &varepsilon;<sub>s1</sub> = f<sub>yd</sub>/E<sub>s</sub> = 0.002174 (x<sub>bal</sub>/d = 0.617)',
+                mitigation: 'Increase column depth h in the bending plane, upgrade concrete grade (e.g. C30/37 &rarr; C40/50) to expand the compression zone of the N&ndash;M envelope, or increase symmetrical reinforcement &rho;<sub>s</sub>.',
+                indicators: [
+                    'Unilateral compression face crushing and lateral spall at mid-height while opposite tension face shows minimal cracking.',
+                    'Compression-side rebars yielding in red/magenta while tension-side bars stay blue/cyan (elastic).'
+                ]
+            },
+            tension_bending: {
+                id: 'tension_bending',
+                clause: 'BS EN 1992-1-1 CL. 6.1 — TENSION-CONTROLLED BENDING FAILURE',
+                ductility: 'Ductile Steel Yielding',
+                ductilityColor: 'text-emerald-400',
+                title: 'Tension-Controlled Bending Failure (Large Eccentricity)',
+                sliderLabel: 'M<sub>Ed</sub> / M<sub>Rd</sub>',
+                desc: 'With large eccentricity (e<sub>0</sub>/h &gt; 0.5) and low axial compression (N<sub>Ed</sub> &lt; N<sub>Rd,bal</sub>), the neutral axis lies shallow (x/d &lt; 0.45); tension-face B500B bars yield first at &varepsilon;<sub>yd</sub> = 0.00217, opening wide horizontal flexural cracks prior to secondary compression crushing.',
+                equation: 'M<sub>Rd</sub> = 0.8 &middot; &eta; &middot; f<sub>cd</sub> &middot; b &middot; x &middot; (h/2 &minus; 0.4x) + A<sub>s2</sub> f<sub>yd</sub> (h/2 &minus; d<sub>2</sub>) + A<sub>s1</sub> f<sub>yd</sub> (d &minus; h/2) &nbsp;|&nbsp; x/d &lt; 0.45',
+                eqVars: 'BS EN 1992-1-1 Cl. 6.1 | Low axial force regime below balance point on N&ndash;M interaction diagram',
+                mitigation: 'Increase longitudinal tension/compression bar area A<sub>s</sub>, deepen section h in the direction of bending, or reduce frame transfer moments via beam-column stiffness tuning.',
+                indicators: [
+                    'Wide horizontal flexural tension cracks opening across the tension face and wrapping around the side faces.',
+                    'Tension-face longitudinal bars yielding bright red/magenta with pronounced ductile lateral curvature.'
+                ]
+            },
+            slenderness_buckling: {
+                id: 'slenderness_buckling',
+                clause: 'BS EN 1992-1-1 CL. 5.8.3 &amp; CL. 5.8.8 — SECOND-ORDER SLENDERNESS P&ndash;&Delta;',
+                ductility: 'Second-Order P&ndash;&Delta; Instability',
+                ductilityColor: 'text-rose-400',
+                title: 'Second-Order Slenderness Buckling (Nominal Curvature Method)',
+                sliderLabel: 'N<sub>Ed</sub> / N<sub>Rd,2nd</sub>',
+                desc: 'When slenderness &lambda; = L<sub>0</sub>/i exceeds &lambda;<sub>lim</sub> = 20&middot;A&middot;B&middot;C/&radic;n (Cl. 5.8.3.1), lateral deflection generates an amplified second-order eccentricity e<sub>2</sub> = (1/r)&middot;L<sub>0</sub>&sup2;/c, escalating total design moment M<sub>Ed</sub> = N<sub>Ed</sub>&middot;(e<sub>0</sub> + e<sub>i</sub> + e<sub>2</sub>) into P&ndash;&Delta; instability.',
+                equation: 'M<sub>Ed</sub> = N<sub>Ed</sub> &middot; (e<sub>0</sub> + e<sub>i</sub> + e<sub>2</sub>) &nbsp;|&nbsp; e<sub>2</sub> = (1/r) &middot; L<sub>0</sub>&sup2; / c &nbsp;|&nbsp; 1/r = K<sub>r</sub> &middot; K<sub>&phi;</sub> &middot; (1/r<sub>0</sub>)',
+                eqVars: 'BS EN 1992-1-1 Cl. 5.8.3.1 &amp; Cl. 5.8.8 Eq. (5.33)&ndash;(5.34) | e<sub>i</sub> = L<sub>0</sub> / 400 (Cl. 5.2) | c &approx; 10 | 1/r<sub>0</sub> = &varepsilon;<sub>yd</sub> / (0.45 d)',
+                mitigation: 'Increase minimum cross-section dimension b or h so &lambda; &le; &lambda;<sub>lim</sub>, introduce lateral bracing walls/cores to reduce effective length L<sub>0</sub> (&beta; = 0.7 vs 1.0), or increase &rho;<sub>s</sub> to raise K<sub>r</sub> stiffness.',
+                indicators: [
+                    'Pronounced half-sine lateral P&ndash;&Delta; bowing of the column shaft well beyond the undeformed reference ghost.',
+                    'Combined compression crushing on the concave face and horizontal tension cracking on the convex face at mid-height.'
+                ]
+            },
+            biaxial_bending: {
+                id: 'biaxial_bending',
+                clause: 'BS EN 1992-1-1 CL. 5.8.9 EQ. (5.39) — BIAXIAL BENDING &amp; AXIAL LOAD',
+                ductility: 'Oblique Corner Crushing',
+                ductilityColor: 'text-rose-400',
+                title: 'Biaxial Bending & Axial Load (Oblique Corner Failure)',
+                sliderLabel: 'Biaxial Interaction Ratio',
+                desc: 'Corner and L-frame columns subjected to simultaneous moments M<sub>Edy</sub> and M<sub>Edz</sub> develop an inclined neutral axis; compression concentrates at a single corner prism, failing when (M<sub>Edy</sub>/M<sub>Rdy</sub>)<sup>a</sup> + (M<sub>Edz</sub>/M<sub>Rdz</sub>)<sup>a</sup> &gt; 1.0.',
+                equation: '(M<sub>Edy</sub> / M<sub>Rdy</sub>)<sup>a</sup> + (M<sub>Edz</sub> / M<sub>Rdz</sub>)<sup>a</sup> &le; 1.0 &nbsp;|&nbsp; a = 1.0 to 2.0 (f(N<sub>Ed</sub> / N<sub>Rd</sub>))',
+                eqVars: 'BS EN 1992-1-1 Cl. 5.8.9 Eq. (5.39) &amp; Table 5.1N | N<sub>Ed</sub>/N<sub>Rd</sub> = 0.1 &rarr; a=1.0; 0.7 &rarr; a=1.5; 1.0 &rarr; a=2.0',
+                mitigation: 'Adopt a square or circular column section with symmetrical 8-bar or 12-bar perimeter reinforcement, upsize b and h so uniaxial capacities M<sub>Rdy</sub>, M<sub>Rdz</sub> satisfy Eq. (5.39), and reduce corner beam spans.',
+                indicators: [
+                    'Oblique diagonal deflection along the 45&deg; corner axis with intense localized concrete crushing at one corner.',
+                    'Diagonal tension cracking across the opposite corner and yielding of the corner tension longitudinal bar.'
+                ]
+            },
+            link_bursting: {
+                id: 'link_bursting',
+                clause: 'BS EN 1992-1-1 CL. 9.5.3 — TRANSVERSE LINK BURSTING &amp; BAR BUCKLING',
+                ductility: 'Explosive Tie Rupture &amp; Bar Buckling',
+                ductilityColor: 'text-rose-400',
+                title: 'Transverse Link Bursting & Longitudinal Bar Buckling',
+                sliderLabel: 'N<sub>Ed</sub> / N<sub>Rd,tie</sub>',
+                desc: 'When transverse link spacing s<sub>cl,t</sub> exceeds the Cl. 9.5.3 limit min(20&phi;<sub>l</sub>, b, 400 mm) (reduced by 0.6 in lap zones), compressed longitudinal bars buckle outward like slender struts between widely spaced ties, bursting the cover and rupturing links.',
+                equation: 's<sub>cl,t,max</sub> = min(20 &middot; &phi;<sub>l,min</sub>, b, 400 mm) &nbsp;|&nbsp; &phi;<sub>link</sub> &ge; max(6 mm, &phi;<sub>l,max</sub> / 4)',
+                eqVars: 'BS EN 1992-1-1 Cl. 9.5.3(1)&ndash;(4) | Factor 0.6 applies in sections within h above/below beam/slab and at lapped joints',
+                mitigation: 'Detail transverse links at s<sub>cl,t</sub> &le; min(20&phi;<sub>l</sub>, b, 400 mm) with 0.6&times; spacing in end/lap zones, ensure every corner bar and alternate bar (&le; 150 mm) is restrained by a 135&deg; hook or cross-tie.',
+                indicators: [
+                    'Outward sinusoidal buckling of longitudinal B500B bars between widely spaced transverse ties.',
+                    'Transverse links yielding/bursting in bright red with localized concrete cover blow-out between ties.'
+                ]
+            }
+        };
+
+        // =========================================================================
+        // 2. APPLICATION STATE & BS EN 1992-1-1 + UK NA COLUMN SOLVER
+        // =========================================================================
+        const state = {
+            currentMode: 'pure_axial',
+            gradeKey: 'C30_37',
+            presetKey: 'col_400x400',
+            bMm: 400,
+            hMm: 400,
+            l0M: 3.6,
+            rhoPct: 2.0,
+            e0Mm: 40,
+            loadPercent: 0,       // 0% to 125%
+            isPlaying: true,
+            speedMultiplier: 1.0,
+            showXray: true,
+            showCracks: true,
+            showWireframe: false,
+            showGhost: true,
+            activeCam: 'isometric'
+        };
+
+        function getEC2ColumnCalculations() {
+            const conc = CONCRETE_GRADES[state.gradeKey];
+            const b = Math.max(200, state.bMm);
+            const h = Math.max(200, state.hMm);
+            const L0 = Math.max(1.5, state.l0M);
+            const rho = Math.max(0.004, state.rhoPct / 100.0);
+            const e0Input = Math.max(0, state.e0Mm);
+
+            const Ac = b * h; // mm^2
+            const As = rho * Ac; // Total longitudinal steel area mm^2
+            const fcd = (UK_NA.alphaCC * conc.fck) / UK_NA.gammaC; // MPa
+            const fyd = UK_NA.fyk / UK_NA.gammaS; // 434.78 MPa
+
+            // Infer 8-bar perimeter cage diameter & Cl. 9.5.3 link spacing
+            const numBars = 8;
+            const barDiaMm = Math.max(12, Math.min(40, Math.round(Math.sqrt((4 * (As / numBars)) / Math.PI))));
+            const linkDiaMm = Math.max(8, Math.ceil(barDiaMm / 4.0));
+            const sMaxCl953 = Math.min(20 * barDiaMm, Math.min(b, h), 400);
+            const linkSpacingMm = state.currentMode === 'link_bursting'
+                ? Math.round(sMaxCl953 * 1.48) // Violates Cl. 9.5.3(3)
+                : Math.min(sMaxCl953, 240);
+
+            const d = h - UK_NA.coverNom - linkDiaMm - barDiaMm / 2.0;
+            const d2 = UK_NA.coverNom + linkDiaMm + barDiaMm / 2.0;
+
+            // Slenderness ratio lambda = L_0 / i (BS EN 1992-1-1 Cl. 5.8.3.2)
+            const hMin = Math.min(b, h);
+            const iRadiusMm = hMin / Math.sqrt(12.0); // 0.2887 * h
+            const lambda = (L0 * 1000.0) / iRadiusMm;
+
+            // Pure axial squash resistance N_Rd,0 (Cl. 6.1)
+            const nRd0KN = (fcd * (Ac - As) + fyd * As) / 1e3;
+
+            // Slenderness limit lambda_lim (Cl. 5.8.3.1 Eq. 5.13N) with A=0.7, B=1.1, C=0.7, n=0.65
+            const nRel = 0.65;
+            const lambdaLim = (20.0 * 0.7 * 1.1 * 0.7) / Math.sqrt(nRel); // ~13.4 for C=0.7 or ~26.1 for C=1.7-r_m
+            const lambdaLimRef = (20.0 * 0.7 * 1.1 * 1.35) / Math.sqrt(nRel); // Typical braced column r_m = 0.35 -> C = 1.35 -> ~25.8
+
+            // Uniaxial pure bending capacity M_Rd0 & Balanced capacity (N_Rd,bal, M_Rd,bal)
+            const AsHalf = As / 2.0;
+            const xBal = 0.617 * d; // eps_c = 0.0035, eps_s = 0.002174
+            const nRdBalKN = (0.8 * fcd * b * xBal) / 1e3;
+            const mRdBalKNm = (0.8 * fcd * b * xBal * (h / 2.0 - 0.4 * xBal) + AsHalf * fyd * (d - d2)) / 1e6;
+            const mRd0KNm = (AsHalf * fyd * (d - d2) * 0.92) / 1e6;
+
+            // Mode-specific effective eccentricity, 2nd-order deflection e_2, and active capacity
+            const e0Min = Math.max(h / 30.0, 20.0); // Cl. 6.1(4)
+            const ei = (L0 * 1000.0) / 400.0;       // Cl. 5.2 geometric imperfection
+
+            let effE0 = Math.max(e0Input, e0Min);
+            if (state.currentMode === 'pure_axial') effE0 = e0Min;
+            else if (state.currentMode === 'balanced_compression') effE0 = Math.max(e0Input, 0.32 * h);
+            else if (state.currentMode === 'tension_bending') effE0 = Math.max(e0Input, 0.85 * h);
+            else if (state.currentMode === 'slenderness_buckling') effE0 = Math.max(e0Input, 0.22 * h);
+            else if (state.currentMode === 'biaxial_bending') effE0 = Math.max(e0Input, 0.42 * h);
+
+            // Second-order deflection e_2 (Cl. 5.8.8.2 Nominal Curvature Method)
+            const util = state.loadPercent / 100.0;
+            const invR0 = UK_NA.eyd / (0.45 * d);
+            const kr = Math.min(1.0, (1.0 + rho * (fyd / fcd) - 0.45 * util) / (1.0 + rho * (fyd / fcd) - 0.25));
+            const kPhi = 1.0 + (0.35 + conc.fck / 200.0 - lambda / 150.0) * 1.4; // Creep factor
+            const invR = Math.max(0.25, kr) * Math.max(1.0, kPhi) * invR0;
+            const e2FullMm = (invR * Math.pow(L0 * 1000.0, 2)) / 10.0;
+            const isSlender = lambda > lambdaLimRef || state.currentMode === 'slenderness_buckling';
+            const e2ActiveMm = isSlender ? e2FullMm * Math.pow(util, 1.25) : 0.0;
+            const eTotMm = effE0 + ei + e2ActiveMm;
+
+            // Interpolate capacity along N-M interaction envelope for current eccentricity eTotMm
+            // Approximate N-M capacity intersection: N_cap = N_Rd0 / (1 + (N_Rd0 * eTot) / (M_RdBal * 1000))
+            const eDesignMm = effE0 + ei + (isSlender ? e2FullMm : 0.0);
+            let nCapKN = nRd0KN / (1.0 + (nRd0KN * eDesignMm) / (mRdBalKNm * 1000.0));
+            if (state.currentMode === 'link_bursting') {
+                nCapKN *= 0.84; // Premature bar buckling reduces squash capacity by ~16%
+            }
+            if (state.currentMode === 'biaxial_bending') {
+                nCapKN *= 0.78; // Biaxial interaction Eq. (5.39) reduction
+            }
+            const mCapKNm = Math.max(mRd0KNm * 0.45, (nCapKN * eDesignMm) / 1000.0);
+
+            const nEdKN = nCapKN * util;
+            const mEdKNm = (nEdKN * eTotMm) / 1000.0;
+
+            // Biaxial exponent a (Table 5.1N)
+            const nNorm = Math.min(1.0, Math.max(0.1, nEdKN / nRd0KN));
+            const biaxialExpA = nNorm <= 0.1 ? 1.0 : (nNorm <= 0.7 ? 1.0 + 0.5 * ((nNorm - 0.1) / 0.6) : 1.5 + 0.5 * ((nNorm - 0.7) / 0.3));
+
+            // Peak concrete stress & lateral mid-height deflection Delta (mm)
+            let peakStressMPa = Math.min(fcd * 1.25, fcd * util * 1.02);
+            let lateralDeflMm = e2ActiveMm + (effE0 * 0.22 * util);
+
+            if (state.currentMode === 'pure_axial') {
+                lateralDeflMm = 1.8 * util + (util > 0.9 ? 6.5 * Math.pow((util - 0.9) / 0.35, 1.3) : 0);
+            } else if (state.currentMode === 'slenderness_buckling') {
+                lateralDeflMm = e2ActiveMm * 1.45 + (util > 0.88 ? 48.0 * Math.pow((util - 0.88) / 0.37, 1.4) : 0);
+            } else if (state.currentMode === 'tension_bending') {
+                lateralDeflMm = (effE0 * 0.35 * util) + (util > 0.88 ? 42.0 * Math.pow((util - 0.88) / 0.37, 1.35) : 0);
+            }
+
+            // Live formulation HTML string per mode
+            let liveHtml = '';
+            if (state.currentMode === 'pure_axial') {
+                liveHtml = `N<sub>Rd</sub> = 0.85&times;${(conc.fck / 1.5).toFixed(2)}&times;${Math.round(Ac - As)} + 434.8&times;${Math.round(As)} = <strong>${nRd0KN.toFixed(0)} kN</strong> | N<sub>Ed</sub> = <strong>${nEdKN.toFixed(0)} kN</strong> (e<sub>0,min</sub> = ${e0Min.toFixed(1)} mm)`;
+            } else if (state.currentMode === 'balanced_compression') {
+                liveHtml = `e<sub>tot</sub> = ${effE0.toFixed(0)} + ${ei.toFixed(0)} = <strong>${(effE0 + ei).toFixed(0)} mm</strong> | N<sub>Ed</sub> = <strong>${nEdKN.toFixed(0)} kN</strong> &gt; N<sub>Rd,bal</sub> (${nRdBalKN.toFixed(0)} kN) &rarr; Concrete crushes at &varepsilon;<sub>cu3</sub> = <strong>0.0035</strong>`;
+            } else if (state.currentMode === 'tension_bending') {
+                liveHtml = `e<sub>0</sub> = <strong>${effE0.toFixed(0)} mm</strong> &rarr; M<sub>Ed</sub> = <strong>${mEdKNm.toFixed(1)} kNm</strong> / M<sub>Rd</sub> = <strong>${mCapKNm.toFixed(1)} kNm</strong> | Tension steel &varepsilon;<sub>s1</sub> = <strong>${(0.0028 * util).toFixed(4)} &ge; 0.00217</strong> (Yield)`;
+            } else if (state.currentMode === 'slenderness_buckling') {
+                liveHtml = `&lambda; = ${(L0 * 1000).toFixed(0)}/${iRadiusMm.toFixed(1)} = <strong>${lambda.toFixed(1)}</strong> &gt; &lambda;<sub>lim</sub> (<strong>${lambdaLimRef.toFixed(1)}</strong>) | e<sub>2</sub> = <strong>${e2ActiveMm.toFixed(1)} mm</strong> &rarr; e<sub>tot</sub> = <strong>${eTotMm.toFixed(1)} mm</strong> | M<sub>Ed</sub> = <strong>${mEdKNm.toFixed(1)} kNm</strong>`;
+            } else if (state.currentMode === 'biaxial_bending') {
+                const mY = mEdKNm * 0.72;
+                const mZ = mEdKNm * 0.72;
+                const biaxRatio = Math.pow(mY / mCapKNm, biaxialExpA) + Math.pow(mZ / mCapKNm, biaxialExpA);
+                liveHtml = `N<sub>Ed</sub>/N<sub>Rd</sub> = ${nNorm.toFixed(2)} &rarr; a = <strong>${biaxialExpA.toFixed(2)}</strong> | (${mY.toFixed(0)}/${mCapKNm.toFixed(0)})<sup>${biaxialExpA.toFixed(2)}</sup> + (${mZ.toFixed(0)}/${mCapKNm.toFixed(0)})<sup>${biaxialExpA.toFixed(2)}</sup> = <strong>${biaxRatio.toFixed(2)}</strong> (&le; 1.0)`;
+            } else if (state.currentMode === 'link_bursting') {
+                liveHtml = `s<sub>cl,t,max</sub> = min(20&times;${barDiaMm}, ${hMin}, 400) = <strong>${sMaxCl953} mm</strong> | Provided s<sub>cl,t</sub> = <strong>${linkSpacingMm} mm &gt; ${sMaxCl953} mm</strong> &rarr; Bar buckling at N<sub>Ed</sub> = <strong>${nEdKN.toFixed(0)} kN</strong>`;
+            }
+
+            return {
+                conc, b, h, L0, rho, Ac, As, fcd, fyd, numBars, barDiaMm, linkDiaMm,
+                sMaxCl953, linkSpacingMm, d, d2, iRadiusMm, lambda, lambdaLimRef, isSlender,
+                nRd0KN, nRdBalKN, mRdBalKNm, mRd0KNm, nCapKN, mCapKNm,
+                effE0, ei, e2FullMm, e2ActiveMm, eTotMm,
+                util, nEdKN, mEdKNm, peakStressMPa, lateralDeflMm, liveHtml
+            };
+        }
+
+        // =========================================================================
+        // 3. PROCEDURAL CONCRETE AGGREGATE TEXTURE & THREE.JS SCENE SETUP
+        // =========================================================================
+        function createConcreteTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#d8dde6';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            for (let i = 0; i < 4200; i++) {
+                const x = Math.random() * canvas.width;
+                const y = Math.random() * canvas.height;
+                const r = 0.6 + Math.random() * 1.8;
+                const shade = 165 + Math.floor(Math.random() * 65);
+                ctx.fillStyle = `rgba(${shade}, ${shade + 2}, ${shade + 6}, 0.28)`;
+                ctx.beginPath();
+                ctx.arc(x, y, r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.strokeStyle = 'rgba(100, 116, 139, 0.16)';
+            ctx.lineWidth = 1;
+            for (let y = 40; y < canvas.height; y += 80) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(1, 3);
+            return tex;
+        }
+
+        const concreteTex = createConcreteTexture();
+
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x070b14);
+        scene.fog = new THREE.FogExp2(0x070b14, 0.015);
+
+        const camera = new THREE.PerspectiveCamera(42, Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight), 0.1, 120);
+        camera.position.set(3.8, 2.7, 4.4);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(Math.max(1, container.clientWidth), Math.max(1, container.clientHeight));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.target.set(0, 1.8, 0);
+        controls.minDistance = 1.4;
+        controls.maxDistance = 22;
+
+        scene.add(new THREE.AmbientLight(0xdbeafe, 0.68));
+
+        const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.92);
+        dirLight1.position.set(6, 10, 7);
+        dirLight1.castShadow = true;
+        dirLight1.shadow.mapSize.width = 1024;
+        dirLight1.shadow.mapSize.height = 1024;
+        scene.add(dirLight1);
+
+        const dirLight2 = new THREE.DirectionalLight(0x38bdf8, 0.44);
+        dirLight2.position.set(-6, 5, -5);
+        scene.add(dirLight2);
+
+        const gridHelper = new THREE.GridHelper(20, 40, 0x1e3a5f, 0x111d33);
+        gridHelper.position.y = 0;
+        scene.add(gridHelper);
+
+        // =========================================================================
+        // 4. PARAMETRIC 3D CONCRETE COLUMN, INTERNAL REBAR CAGE, TIES & CRACKS
+        // =========================================================================
+        let colMesh = null;
+        let ghostMesh = null;
+        let wireframeMesh = null;
+        let basePositions = null;
+        let vertexMeta = null;
+        let visualDims = { B: 0.62, H: 0.62, L: 3.6 };
+
+        const rebarGroup = new THREE.Group();
+        scene.add(rebarGroup);
+        let longBars = [];
+        let tieMeshes = [];
+
+        const crackGroup = new THREE.Group();
+        scene.add(crackGroup);
+        let crackPlanes = [];
+
+        const capsGroup = new THREE.Group();
+        scene.add(capsGroup);
+        let topCapGroup = null;
+
+        function buildRCColumnModel() {
+            if (colMesh) {
+                scene.remove(colMesh);
+                colMesh.geometry.dispose();
+                colMesh.material.dispose();
+            }
+            if (ghostMesh) {
+                scene.remove(ghostMesh);
+                ghostMesh.geometry.dispose();
+                ghostMesh.material.dispose();
+            }
+            if (wireframeMesh) {
+                scene.remove(wireframeMesh);
+                wireframeMesh.geometry.dispose();
+                wireframeMesh.material.dispose();
+            }
+
+            const calc = getEC2ColumnCalculations();
+
+            // Three.js axes mapping:
+            // X = Column Depth h (-H/2 to +H/2)
+            // Y = Column Clear Height L_0 (0 to +L, centered at Y = L/2 + 0.16)
+            // Z = Column Width b (-B/2 to +B/2)
+            const visualL = Math.max(2.6, Math.min(5.2, state.l0M * 0.95));
+            const visualB = Math.max(0.42, Math.min(0.92, (state.bMm / 1000.0) * 1.48));
+            const visualH = Math.max(0.42, Math.min(0.92, (state.hMm / 1000.0) * 1.48));
+            visualDims = { B: visualB, H: visualH, L: visualL };
+
+            const segX = 12;
+            const segY = 96;
+            const segZ = 12;
+
+            const geometry = new THREE.BoxGeometry(visualH, visualL, visualB, segX, segY, segZ);
+            const posAttr = geometry.attributes.position;
+            const colors = new Float32Array(posAttr.count * 3);
+
+            basePositions = new Float32Array(posAttr.array.length);
+            basePositions.set(posAttr.array);
+
+            vertexMeta = new Array(posAttr.count);
+            for (let i = 0; i < posAttr.count; i++) {
+                const x = basePositions[i * 3];
+                const y = basePositions[i * 3 + 1];
+                const z = basePositions[i * 3 + 2];
+
+                const nx = x / (visualH / 2); // -1 (left/tension face) to +1 (right/compression face)
+                const ny = y / (visualL / 2); // -1 (base) to +1 (top head)
+                const nz = z / (visualB / 2); // -1 to +1 across width b
+
+                vertexMeta[i] = { nx, ny, nz };
+                colors[i * 3] = 0.11;
+                colors[i * 3 + 1] = 0.31;
+                colors[i * 3 + 2] = 0.85;
+            }
+
+            geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+            const centerY = 0.16 + visualL / 2;
+            const material = new THREE.MeshStandardMaterial({
+                map: concreteTex,
+                vertexColors: true,
+                metalness: 0.05,
+                roughness: 0.72,
+                transparent: state.showXray,
+                opacity: state.showXray ? 0.56 : 1.0,
+                depthWrite: !state.showXray,
+                side: THREE.DoubleSide
+            });
+
+            colMesh = new THREE.Mesh(geometry, material);
+            colMesh.castShadow = true;
+            colMesh.receiveShadow = true;
+            colMesh.position.y = centerY;
+            scene.add(colMesh);
+
+            ghostMesh = new THREE.Mesh(geometry.clone(), new THREE.MeshBasicMaterial({
+                color: 0x38bdf8,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.09
+            }));
+            ghostMesh.position.copy(colMesh.position);
+            ghostMesh.visible = state.showGhost;
+            scene.add(ghostMesh);
+
+            wireframeMesh = new THREE.Mesh(geometry.clone(), new THREE.MeshBasicMaterial({
+                color: 0x93c5fd,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.16
+            }));
+            wireframeMesh.position.copy(colMesh.position);
+            wireframeMesh.visible = state.showWireframe;
+            scene.add(wireframeMesh);
+
+            buildRebarCage(calc);
+            buildCrackOverlays();
+            buildBaseFootingAndTopCap(calc);
+        }
+
+        function buildRebarCage(calc) {
+            while (rebarGroup.children.length > 0) {
+                const obj = rebarGroup.children[0];
+                if (obj.geometry) obj.geometry.dispose();
+                if (obj.material) obj.material.dispose();
+                rebarGroup.remove(obj);
+            }
+            longBars = [];
+            tieMeshes = [];
+
+            const { B, H, L } = visualDims;
+            const centerY = 0.16 + L / 2;
+            const coverX = H * 0.13;
+            const coverZ = B * 0.13;
+            const barLen = L * 0.98;
+            const segsY = 72;
+
+            // 8 Perimeter Longitudinal B500B Bars (4 corners + 4 mid-face bars)
+            const halfX = H / 2 - coverX;
+            const halfZ = B / 2 - coverZ;
+            const barCoords = [
+                { sx: -1, sz: -1 },
+                { sx:  1, sz: -1 },
+                { sx:  1, sz:  1 },
+                { sx: -1, sz:  1 },
+                { sx:  0, sz: -1 },
+                { sx:  0, sz:  1 },
+                { sx: -1, sz:  0 },
+                { sx:  1, sz:  0 }
+            ];
+
+            const barRadius = Math.max(0.015, Math.min(0.026, (calc.barDiaMm / 1000.0) * 0.92));
+
+            barCoords.forEach((coord, idx) => {
+                const xPos = coord.sx * halfX;
+                const zPos = coord.sz * halfZ;
+                const geom = new THREE.CylinderGeometry(barRadius, barRadius, barLen, 12, segsY);
+                const baseArr = new Float32Array(geom.attributes.position.array);
+                const mat = new THREE.MeshStandardMaterial({
+                    color: 0x38bdf8,
+                    emissive: 0x0284c7,
+                    emissiveIntensity: 0.25,
+                    metalness: 0.72,
+                    roughness: 0.28
+                });
+                const mesh = new THREE.Mesh(geom, mat);
+                mesh.position.set(xPos, centerY, zPos);
+                rebarGroup.add(mesh);
+                longBars.push({ mesh, baseArr, sx: coord.sx, sz: coord.sz, idx });
+            });
+
+            // Horizontal Closed Transverse Links / Ties along Column Height L_0
+            const tieCount = state.currentMode === 'link_bursting'
+                ? Math.max(5, Math.min(9, Math.round((state.l0M * 1000.0) / calc.linkSpacingMm)))
+                : Math.max(10, Math.min(24, Math.round((state.l0M * 1000.0) / calc.linkSpacingMm)));
+
+            const cageW = (B - 2 * (coverZ - 0.008));
+            const cageH = (H - 2 * (coverX - 0.008));
+            const tieTube = 0.0085;
+            const hw = cageW / 2;
+            const hh = cageH / 2;
+
+            const loopPts = [
+                new THREE.Vector3(-hh, 0, -hw),
+                new THREE.Vector3( hh, 0, -hw),
+                new THREE.Vector3( hh, 0,  hw),
+                new THREE.Vector3(-hh, 0,  hw),
+                new THREE.Vector3(-hh, 0, -hw)
+            ];
+            const loopCurve = new THREE.CatmullRomCurve3(loopPts, false, 'catmullrom', 0.08);
+            const sharedTieGeom = new THREE.TubeGeometry(loopCurve, 24, tieTube, 8, false);
+
+            for (let i = 0; i < tieCount; i++) {
+                const ny = -0.92 + (1.84 * i) / (tieCount - 1);
+                const yPos = centerY + ny * (L / 2);
+                const mat = new THREE.MeshStandardMaterial({
+                    color: 0x94a3b8,
+                    emissive: 0x475569,
+                    emissiveIntensity: 0.18,
+                    metalness: 0.68,
+                    roughness: 0.35
+                });
+                const mesh = new THREE.Mesh(sharedTieGeom, mat);
+                mesh.position.set(0, yPos, 0);
+                rebarGroup.add(mesh);
+                tieMeshes.push({ mesh, ny, baseY: yPos });
+            }
+        }
+
+        function buildCrackOverlays() {
+            while (crackGroup.children.length > 0) {
+                const obj = crackGroup.children[0];
+                if (obj.geometry) obj.geometry.dispose();
+                if (obj.material) obj.material.dispose();
+                crackGroup.remove(obj);
+            }
+            crackPlanes = [];
+            crackGroup.visible = state.showCracks;
+
+            const { B, H, L } = visualDims;
+            const centerY = 0.16 + L / 2;
+            const matFactory = () => new THREE.MeshBasicMaterial({
+                color: 0xf43f5e,
+                transparent: true,
+                opacity: 0.0,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            });
+
+            if (state.currentMode === 'pure_axial' || state.currentMode === 'link_bursting') {
+                // Vertical axial splitting & cover-spalling cracks around mid-height
+                [-0.18, 0.0, 0.18].forEach(ny => {
+                    const yPos = centerY + ny * (L / 2);
+                    const crackH = L * 0.24;
+                    [-1, 1].forEach(side => {
+                        const geomX = new THREE.PlaneGeometry(0.018, crackH);
+                        const mX = new THREE.Mesh(geomX, matFactory());
+                        mX.position.set(side * (H / 2 + 0.004), yPos, 0);
+                        mX.rotation.y = Math.PI / 2;
+                        crackGroup.add(mX);
+                        crackPlanes.push({ mesh: mX, ny, type: 'vertical', baseX: side * (H / 2 + 0.004), baseZ: 0 });
+
+                        const geomZ = new THREE.PlaneGeometry(0.018, crackH);
+                        const mZ = new THREE.Mesh(geomZ, matFactory());
+                        mZ.position.set(0, yPos, side * (B / 2 + 0.004));
+                        crackGroup.add(mZ);
+                        crackPlanes.push({ mesh: mZ, ny, type: 'vertical', baseX: 0, baseZ: side * (B / 2 + 0.004) });
+                    });
+                });
+            } else if (state.currentMode === 'tension_bending' || state.currentMode === 'slenderness_buckling' || state.currentMode === 'balanced_compression') {
+                // Horizontal flexural tension cracks on the -X tension face
+                const count = state.currentMode === 'balanced_compression' ? 4 : 9;
+                for (let i = 0; i < count; i++) {
+                    const frac = (i / Math.max(1, count - 1)) * 2 - 1;
+                    const ny = frac * 0.55;
+                    const yPos = centerY + ny * (L / 2);
+                    const geom = new THREE.PlaneGeometry(B * 0.88, 0.016);
+                    const mesh = new THREE.Mesh(geom, matFactory());
+                    mesh.position.set(-H / 2 - 0.004, yPos, 0);
+                    mesh.rotation.y = Math.PI / 2;
+                    crackGroup.add(mesh);
+                    crackPlanes.push({ mesh, ny, type: 'horizontal', baseX: -H / 2 - 0.004, baseZ: 0 });
+                }
+            } else if (state.currentMode === 'biaxial_bending') {
+                // Diagonal / oblique cracks across the (-X, -Z) tension corner
+                [-0.25, 0.0, 0.25].forEach(ny => {
+                    const yPos = centerY + ny * (L / 2);
+                    const geom = new THREE.PlaneGeometry(B * 0.72, 0.018);
+                    const mesh = new THREE.Mesh(geom, matFactory());
+                    mesh.position.set(-H / 2 - 0.004, yPos, -B * 0.15);
+                    mesh.rotation.y = Math.PI / 2;
+                    mesh.rotation.z = 0.25;
+                    crackGroup.add(mesh);
+                    crackPlanes.push({ mesh, ny, type: 'biaxial', baseX: -H / 2 - 0.004, baseZ: -B * 0.15 });
+                });
+            }
+        }
+
+        function buildBaseFootingAndTopCap(calc) {
+            while (capsGroup.children.length > 0) capsGroup.remove(capsGroup.children[0]);
+
+            const { B, H, L } = visualDims;
+            const pedMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.45, roughness: 0.65 });
+            const plateMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.75, roughness: 0.28 });
+
+            // Rigid Foundation Footing Plinth at Y = 0..0.16
+            const footing = new THREE.Mesh(new THREE.BoxGeometry(H + 0.55, 0.16, B + 0.55), pedMat);
+            footing.position.set(0, 0.08, 0);
+            footing.receiveShadow = true;
+            capsGroup.add(footing);
+
+            // Top Loading Cap & Downward Axial / Eccentric Load Arrows
+            topCapGroup = new THREE.Group();
+            topCapGroup.position.set(0, 0.16 + L, 0);
+
+            const capPlate = new THREE.Mesh(new THREE.BoxGeometry(H + 0.22, 0.10, B + 0.22), plateMat);
+            capPlate.position.set(0, 0.05, 0);
+            topCapGroup.add(capPlate);
+
+            // Offset load arrow visually according to eccentricity e_0
+            const eccOffsetX = Math.min(H * 0.36, (calc.effE0 / Math.max(200, state.hMm)) * H);
+            const eccOffsetZ = state.currentMode === 'biaxial_bending'
+                ? Math.min(B * 0.32, (calc.effE0 / Math.max(200, state.bMm)) * B)
+                : 0;
+
+            const arrowMat = new THREE.MeshStandardMaterial({
+                color: 0x38bdf8,
+                emissive: 0x0284c7,
+                emissiveIntensity: 0.38,
+                roughness: 0.25
+            });
+            const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.72, 16), arrowMat);
+            shaft.position.set(eccOffsetX, 0.56, eccOffsetZ);
+            const head = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.24, 18), arrowMat);
+            head.rotation.x = Math.PI;
+            head.position.set(eccOffsetX, 0.20, eccOffsetZ);
+            topCapGroup.add(shaft, head);
+
+            capsGroup.add(topCapGroup);
+        }
+
+        // =========================================================================
+        // 5. STRESS COLORMAPPER & REAL-TIME 3D CONCRETE + REBAR CAGE DEFORMATION
+        // =========================================================================
+        const tmpColor = new THREE.Color();
+        function stressToRGB(ratio, targetArray, idx) {
+            const t = Math.max(0, Math.min(1.25, ratio));
+            if (t < 0.22) {
+                const k = t / 0.22;
+                tmpColor.setRGB(0.11 + k * (0.02 - 0.11), 0.31 + k * (0.71 - 0.31), 0.85 + k * (0.83 - 0.85));
+            } else if (t < 0.46) {
+                const k = (t - 0.22) / 0.24;
+                tmpColor.setRGB(0.02 + k * (0.13 - 0.02), 0.71 + k * (0.77 - 0.71), 0.83 + k * (0.37 - 0.83));
+            } else if (t < 0.72) {
+                const k = (t - 0.46) / 0.26;
+                tmpColor.setRGB(0.13 + k * (0.92 - 0.13), 0.77 + k * (0.70 - 0.77), 0.37 + k * (0.03 - 0.37));
+            } else if (t <= 0.96) {
+                const k = (t - 0.72) / 0.24;
+                tmpColor.setRGB(0.92 + k * (0.96 - 0.92), 0.70 - k * 0.52, 0.03 + k * 0.15);
+            } else {
+                const k = (t - 0.96) / 0.29;
+                tmpColor.setRGB(0.96 + k * 0.02, 0.18 - k * 0.10, 0.18 + k * 0.38);
+            }
+            targetArray[idx] = tmpColor.r;
+            targetArray[idx + 1] = tmpColor.g;
+            targetArray[idx + 2] = tmpColor.b;
+        }
+
+        function updateColumnDeformation() {
+            if (!colMesh || !basePositions || !vertexMeta) return;
+
+            const calc = getEC2ColumnCalculations();
+            const posAttr = colMesh.geometry.attributes.position;
+            const colAttr = colMesh.geometry.attributes.color;
+            const positions = posAttr.array;
+            const colors = colAttr.array;
+
+            const util = calc.util; // 0.0 to 1.25
+            const mode = state.currentMode;
+            const postCrit = Math.max(0, (util - 0.90) / 0.35);
+            const postAmp = Math.pow(postCrit, 1.3);
+
+            // Height profile function (1.0 at mid-height ny=0, 0 at ends ny=+/-1)
+            function midHeightEnv(ny) {
+                return Math.cos((ny * Math.PI) / 2);
+            }
+
+            // Lateral shaft deflection (dx, dz) at normalized height ny (-1..1)
+            function evalLateralSway(ny) {
+                const bow = midHeightEnv(ny);
+                if (mode === 'pure_axial' || mode === 'link_bursting') {
+                    return { dx: 0.012 * util * bow, dz: 0 };
+                } else if (mode === 'balanced_compression') {
+                    return { dx: (0.09 * util + 0.12 * postAmp) * bow, dz: 0 };
+                } else if (mode === 'tension_bending') {
+                    return { dx: (0.16 * util + 0.28 * postAmp) * bow, dz: 0 };
+                } else if (mode === 'slenderness_buckling') {
+                    return { dx: (0.18 * util + 0.36 * postAmp) * bow, dz: 0 };
+                } else if (mode === 'biaxial_bending') {
+                    const obl = (0.13 * util + 0.22 * postAmp) * bow;
+                    return { dx: obl, dz: obl * 0.85 };
+                }
+                return { dx: 0, dz: 0 };
+            }
+
+            const axialShorten = (0.045 * util + 0.075 * postAmp);
+            let peakStressMPa = 0;
+
+            for (let i = 0; i < vertexMeta.length; i++) {
+                const idx = i * 3;
+                const x0 = basePositions[idx];
+                const y0 = basePositions[idx + 1];
+                const z0 = basePositions[idx + 2];
+                const { nx, ny, nz } = vertexMeta[i];
+
+                const sway = evalLateralSway(ny);
+                const hEnv = midHeightEnv(ny);
+
+                // Vertical axial shortening proportional to (ny + 1)/2
+                let dx = sway.dx;
+                let dy = -axialShorten * ((ny + 1.0) * 0.5);
+                let dz = sway.dz;
+                let stressRatio = 0;
+
+                if (mode === 'pure_axial') {
+                    // Uniform compression + mid-height Poisson bulging & cover spalling
+                    const bulge = (0.015 * util + 0.075 * postAmp) * Math.pow(hEnv, 1.5);
+                    dx += nx * bulge;
+                    dz += nz * bulge;
+                    stressRatio = (0.94 * util + 0.28 * postAmp) * (0.82 + 0.22 * hEnv);
+
+                } else if (mode === 'balanced_compression') {
+                    // High compression on +X face (nx > 0) with spalling crush; low tension on -X face
+                    const compFace = Math.max(0, (nx + 0.15) / 1.15);
+                    const crushSpall = 0.075 * postAmp * Math.pow(compFace, 1.4) * Math.pow(hEnv, 1.5);
+                    dx += crushSpall;
+                    dz += nz * crushSpall * 0.65;
+                    stressRatio = (0.98 * util + 0.28 * postAmp) * compFace * (0.72 + 0.30 * hEnv)
+                                + 0.25 * util * Math.max(0, -nx);
+
+                } else if (mode === 'tension_bending') {
+                    // Shallow compression on +X face, high tension on -X face
+                    const compFace = Math.max(0, (nx - 0.25) / 0.75);
+                    const tensFace = Math.max(0, (-nx - 0.1) / 0.9);
+                    dx += 0.04 * postAmp * compFace * hEnv;
+                    stressRatio = (0.82 * util + 0.22 * postAmp) * compFace * (0.75 + 0.28 * hEnv)
+                                + (0.88 * util + 0.28 * postAmp) * tensFace * hEnv;
+
+                } else if (mode === 'slenderness_buckling') {
+                    // P-Delta amplified bending + concave (+X) compression crushing
+                    const compFace = Math.max(0, (nx + 0.2) / 1.2);
+                    const tensFace = Math.max(0, (-nx) / 1.0);
+                    const crushSpall = 0.065 * postAmp * compFace * Math.pow(hEnv, 1.5);
+                    dx += crushSpall;
+                    dz += nz * crushSpall * 0.55;
+                    stressRatio = (0.96 * util + 0.30 * postAmp) * compFace * (0.68 + 0.35 * hEnv)
+                                + (0.75 * util + 0.25 * postAmp) * tensFace * hEnv;
+
+                } else if (mode === 'biaxial_bending') {
+                    // Compression concentrates at the (+X, +Z) corner prism
+                    const cornerFactor = Math.max(0, (nx + nz + 0.35) / 2.35);
+                    const oppCorner = Math.max(0, (-nx - nz) / 2.0);
+                    const cornerSpall = 0.085 * postAmp * Math.pow(cornerFactor, 1.5) * Math.pow(hEnv, 1.5);
+                    dx += cornerSpall * 0.75;
+                    dz += cornerSpall * 0.75;
+                    stressRatio = (1.02 * util + 0.28 * postAmp) * cornerFactor * (0.70 + 0.32 * hEnv)
+                                + 0.62 * util * oppCorner * hEnv;
+
+                } else if (mode === 'link_bursting') {
+                    // Localized cover blow-out between widely spaced ties near mid-height
+                    const tieWave = Math.pow(Math.sin(ny * Math.PI * 3.0), 2);
+                    const blowout = (0.015 * util + 0.095 * postAmp) * tieWave * Math.pow(hEnv, 1.3);
+                    dx += nx * blowout;
+                    dz += nz * blowout;
+                    stressRatio = (0.92 * util + 0.30 * postAmp) * (0.75 + 0.30 * tieWave * hEnv);
+                }
+
+                positions[idx] = x0 + dx;
+                positions[idx + 1] = y0 + dy;
+                positions[idx + 2] = z0 + dz;
+
+                stressToRGB(stressRatio, colors, idx);
+
+                const localMPa = stressRatio * calc.fcd;
+                if (localMPa > peakStressMPa) peakStressMPa = localMPa;
+            }
+
+            posAttr.needsUpdate = true;
+            colAttr.needsUpdate = true;
+            colMesh.geometry.computeVertexNormals();
+            if (wireframeMesh) {
+                wireframeMesh.geometry.attributes.position.array.set(positions);
+                wireframeMesh.geometry.attributes.position.needsUpdate = true;
+            }
+
+            // Deform & color internal longitudinal B500B bars
+            longBars.forEach(bar => {
+                const pos = bar.mesh.geometry.attributes.position;
+                const arr = pos.array;
+                const base = bar.baseArr;
+
+                for (let k = 0; k < pos.count; k++) {
+                    const idx = k * 3;
+                    const bx0 = base[idx];
+                    const by0 = base[idx + 1];
+                    const bz0 = base[idx + 2];
+                    const ny = by0 / (visualDims.L / 2);
+                    const sway = evalLateralSway(ny);
+                    const hEnv = midHeightEnv(ny);
+
+                    let barBuckleX = 0;
+                    let barBuckleZ = 0;
+                    if (mode === 'link_bursting') {
+                        // Outward buckling of longitudinal bars between ties
+                        const wave = Math.sin(ny * Math.PI * 3.0) * Math.pow(hEnv, 1.2);
+                        const amp = 0.015 * util + 0.11 * postAmp;
+                        barBuckleX = bar.sx * amp * Math.abs(wave);
+                        barBuckleZ = bar.sz * amp * Math.abs(wave);
+                    }
+
+                    arr[idx] = bx0 + sway.dx + barBuckleX;
+                    arr[idx + 1] = by0 - axialShorten * ((ny + 1.0) * 0.5);
+                    arr[idx + 2] = bz0 + sway.dz + barBuckleZ;
+                }
+                pos.needsUpdate = true;
+
+                // Color longitudinal bars according to stress state per mode
+                let barRatio = util;
+                if (mode === 'balanced_compression') {
+                    // +X bars crush/yield in compression; -X tension bars remain elastic (< 0.70)
+                    barRatio = bar.sx >= 0 ? util * 1.05 : util * 0.58;
+                } else if (mode === 'tension_bending') {
+                    // -X tension bars yield in bright red; +X bars moderate compression
+                    barRatio = bar.sx <= 0 ? util * 1.08 : util * 0.68;
+                } else if (mode === 'biaxial_bending') {
+                    barRatio = (bar.sx + bar.sz >= 1 || bar.sx + bar.sz <= -1) ? util * 1.05 : util * 0.65;
+                }
+
+                if (barRatio < 0.72) {
+                    bar.mesh.material.color.setHex(0x38bdf8);
+                    bar.mesh.material.emissive.setHex(0x0284c7);
+                } else if (barRatio < 0.96) {
+                    bar.mesh.material.color.setHex(0xf59e0b);
+                    bar.mesh.material.emissive.setHex(0xd97706);
+                } else {
+                    bar.mesh.material.color.setHex(0xf43f5e);
+                    bar.mesh.material.emissive.setHex(0xe11d48);
+                }
+            });
+
+            // Deform & color transverse links / ties
+            tieMeshes.forEach(tie => {
+                const sway = evalLateralSway(tie.ny);
+                const hEnv = midHeightEnv(tie.ny);
+                tie.mesh.position.x = sway.dx;
+                tie.mesh.position.y = tie.baseY - axialShorten * ((tie.ny + 1.0) * 0.5);
+                tie.mesh.position.z = sway.dz;
+
+                if (mode === 'link_bursting' && Math.abs(tie.ny) < 0.45 && util > 0.55) {
+                    const burstScale = 1.0 + 0.14 * postAmp * hEnv;
+                    tie.mesh.scale.set(burstScale, 1.0, burstScale);
+                    if (util >= 0.92) {
+                        tie.mesh.material.color.setHex(0xf43f5e);
+                        tie.mesh.material.emissive.setHex(0xe11d48);
+                    } else {
+                        tie.mesh.material.color.setHex(0xf59e0b);
+                        tie.mesh.material.emissive.setHex(0xd97706);
+                    }
+                } else {
+                    tie.mesh.scale.set(1.0, 1.0, 1.0);
+                    tie.mesh.material.color.setHex(0x94a3b8);
+                    tie.mesh.material.emissive.setHex(0x475569);
+                }
+            });
+
+            // Update 3D crack planes visibility & tracking
+            const crackThreshold = 0.35;
+            const crackProgress = Math.max(0, Math.min(1.25, (util - crackThreshold) / (1.0 - crackThreshold)));
+            crackPlanes.forEach(cp => {
+                const sway = evalLateralSway(cp.ny);
+                cp.mesh.position.x = cp.baseX + sway.dx;
+                cp.mesh.position.z = cp.baseZ + sway.dz;
+                cp.mesh.material.opacity = Math.min(0.88, crackProgress * 0.80);
+                if (cp.type === 'vertical') {
+                    cp.mesh.scale.set(1.0 + 2.5 * crackProgress, 0.4 + 0.75 * Math.min(1, crackProgress), 1.0);
+                } else {
+                    cp.mesh.scale.set(0.45 + 0.65 * Math.min(1, crackProgress), 1.0 + 2.4 * crackProgress, 1.0);
+                }
+            });
+
+            // Update Top Loading Cap vertical settlement
+            if (topCapGroup) {
+                topCapGroup.position.y = 0.16 + visualDims.L - axialShorten;
+            }
+
+            // Update Telemetry Cards & Canvas HUD
+            document.getElementById('legend-fcd-label').innerHTML = `f<sub>cd</sub> (${calc.fcd.toFixed(1)})`;
+            document.getElementById('stress-peak-badge').textContent = `${peakStressMPa.toFixed(2)} MPa`;
+
+            document.getElementById('hud-col-dims').textContent = `${calc.b}×${calc.h}mm, ${calc.L0.toFixed(2)}m`;
+            document.getElementById('hud-rebar-info').textContent = `${state.rhoPct.toFixed(1)}% (8H${calc.barDiaMm}) / H${calc.linkDiaMm}@${calc.linkSpacingMm}`;
+            document.getElementById('hud-action').textContent = `${calc.nEdKN.toFixed(0)} kN / ${calc.mEdKNm.toFixed(1)} kNm`;
+            document.getElementById('hud-drift-slend').textContent = `${calc.lateralDeflMm.toFixed(1)} mm / ${calc.lambda.toFixed(1)} vs ${calc.lambdaLimRef.toFixed(1)}`;
+
+            document.getElementById('strip-as').textContent = `${Math.round(calc.As)} mm²`;
+            document.getElementById('strip-link-s').textContent = `${calc.linkSpacingMm} mm (max ${calc.sMaxCl953})`;
+            const stripSlendEl = document.getElementById('strip-slenderness');
+            if (calc.isSlender) {
+                stripSlendEl.textContent = `λ = ${calc.lambda.toFixed(1)} > λ_lim = ${calc.lambdaLimRef.toFixed(1)} (Slender)`;
+                stripSlendEl.className = 'text-amber-400';
+            } else {
+                stripSlendEl.textContent = `λ = ${calc.lambda.toFixed(1)} ≤ λ_lim = ${calc.lambdaLimRef.toFixed(1)} (Stocky)`;
+                stripSlendEl.className = 'text-emerald-400';
+            }
+
+            document.getElementById('ec2-val-fcd').textContent = `${calc.fcd.toFixed(2)} MPa`;
+            document.getElementById('ec2-val-lambda').textContent = `${calc.lambda.toFixed(1)} / ${calc.lambdaLimRef.toFixed(1)}`;
+            document.getElementById('ec2-val-nrd').textContent = `${calc.nCapKN.toFixed(0)} kN`;
+            document.getElementById('ec2-val-mrd').textContent = `${calc.mCapKNm.toFixed(1)} kNm`;
+            document.getElementById('ec2-val-stress').textContent = `${peakStressMPa.toFixed(2)} MPa`;
+
+            const utilValEl = document.getElementById('ec2-val-util');
+            utilValEl.textContent = `${state.loadPercent.toFixed(1)}%`;
+            utilValEl.className = util <= 1.00 ? 'text-sm font-bold text-emerald-400 mt-0.5' : 'text-sm font-bold text-rose-400 mt-0.5';
+
+            document.getElementById('chart-pdelta-badge').textContent = `e_tot = ${Math.round(calc.eTotMm)} mm`;
+            document.getElementById('chart-pdelta-e2').textContent = `e₂ = ${Math.round(calc.e2ActiveMm)} mm`;
+
+            const liveCalcEl = document.getElementById('info-live-calc');
+            liveCalcEl.innerHTML = calc.liveHtml;
+
+            const passFailEl = document.getElementById('ec2-pass-fail-badge');
+            const nmBadge = document.getElementById('chart-nm-badge');
+            const hudState = document.getElementById('hud-state');
+
+            if (util <= 1.00) {
+                passFailEl.textContent = `PASS (${state.loadPercent.toFixed(0)}%)`;
+                passFailEl.className = 'text-[11px] font-mono font-bold px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 tabular-nums';
+                liveCalcEl.className = 'text-[11px] text-emerald-300 leading-relaxed bg-emerald-950/20 p-2 rounded border border-emerald-500/20 tabular-nums';
+                nmBadge.textContent = 'Inside';
+                nmBadge.className = 'text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+                hudState.textContent = util < 0.35 ? 'ELASTIC COMPRESSION' : 'CRACKED / 2ND-ORDER ACTIVE';
+                hudState.className = 'text-emerald-400 font-bold';
+            } else {
+                passFailEl.textContent = `FAIL (${state.loadPercent.toFixed(0)}%)`;
+                passFailEl.className = 'text-[11px] font-mono font-bold px-2.5 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/50 tabular-nums';
+                liveCalcEl.className = 'text-[11px] text-rose-300 leading-relaxed bg-rose-950/25 p-2 rounded border border-rose-500/30 tabular-nums';
+                nmBadge.textContent = 'Exceeded';
+                nmBadge.className = 'text-[9px] font-mono px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30';
+                hudState.textContent = 'ULS CAPACITY EXCEEDED';
+                hudState.className = 'text-rose-400 font-bold';
+            }
+        }
+
+        // =========================================================================
+        // 6. DUAL REAL-TIME 2D CHARTS (N-M INTERACTION ENVELOPE & P-DELTA CURVE)
+        // =========================================================================
+        const canvasNM = document.getElementById('chart-nm-envelope');
+        const ctxNM = canvasNM.getContext('2d');
+        const canvasPD = document.getElementById('chart-pdelta');
+        const ctxPD = canvasPD.getContext('2d');
+
+        function drawNMInteractionEnvelope() {
+            const rect = canvasNM.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            const w = rect.width - 12;
+            const h = rect.height - 12;
+            if (w <= 0 || h <= 0) return;
+
+            canvasNM.width = w * dpr;
+            canvasNM.height = h * dpr;
+            ctxNM.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctxNM.clearRect(0, 0, w, h);
+
+            const calc = getEC2ColumnCalculations();
+            const padL = 28, padR = 10, padT = 10, padB = 18;
+            const plotW = w - padL - padR;
+            const plotH = h - padT - padB;
+
+            // Grid lines
+            ctxNM.strokeStyle = 'rgba(51, 65, 85, 0.45)';
+            ctxNM.lineWidth = 1;
+            for (let i = 0; i <= 4; i++) {
+                const y = padT + (plotH * i) / 4;
+                ctxNM.beginPath();
+                ctxNM.moveTo(padL, y);
+                ctxNM.lineTo(padL + plotW, y);
+                ctxNM.stroke();
+            }
+
+            // Axes
+            ctxNM.strokeStyle = '#64748b';
+            ctxNM.lineWidth = 1.2;
+            ctxNM.beginPath();
+            ctxNM.moveTo(padL, padT);
+            ctxNM.lineTo(padL, padT + plotH);
+            ctxNM.lineTo(padL + plotW, padT + plotH);
+            ctxNM.stroke();
+
+            ctxNM.fillStyle = '#94a3b8';
+            ctxNM.font = '8px "JetBrains Mono", monospace';
+            ctxNM.fillText('N_Rd', 3, padT + 6);
+            ctxNM.fillText('0', 14, padT + plotH + 3);
+            ctxNM.fillText('Moment M_Ed →', padL + plotW * 0.25, h - 4);
+
+            // Construct classic BS EN 1992-1-1 N-M Interaction Envelope (Normalized N/N_Rd0 vs M/M_RdBal)
+            const envPts = [
+                { n: 1.00, m: 0.00 },
+                { n: 0.90, m: 0.34 },
+                { n: 0.72, m: 0.72 },
+                { n: 0.46, m: 1.00 }, // Balance point (eps_c = 0.0035, eps_s = 0.00217)
+                { n: 0.22, m: 0.84 },
+                { n: 0.00, m: 0.62 }
+            ];
+
+            ctxNM.fillStyle = 'rgba(56, 189, 248, 0.12)';
+            ctxNM.strokeStyle = '#38bdf8';
+            ctxNM.lineWidth = 2.0;
+            ctxNM.beginPath();
+            ctxNM.moveTo(padL, padT + plotH);
+            envPts.forEach(pt => {
+                const px = padL + (pt.m / 1.15) * plotW;
+                const py = padT + plotH * (1 - pt.n / 1.10);
+                ctxNM.lineTo(px, py);
+            });
+            ctxNM.lineTo(padL, padT + plotH);
+            ctxNM.closePath();
+            ctxNM.fill();
+            ctxNM.stroke();
+
+            // Balance point marker
+            const balX = padL + (1.00 / 1.15) * plotW;
+            const balY = padT + plotH * (1 - 0.46 / 1.10);
+            ctxNM.fillStyle = '#94a3b8';
+            ctxNM.beginPath();
+            ctxNM.arc(balX, balY, 2.8, 0, Math.PI * 2);
+            ctxNM.fill();
+
+            // Current load trajectory ray & point (M_Ed, N_Ed)
+            const normN = Math.min(1.08, calc.nEdKN / calc.nRd0KN);
+            const normM = Math.min(1.12, calc.mEdKNm / calc.mRdBalKNm);
+            const curX = padL + (normM / 1.15) * plotW;
+            const curY = padT + plotH * (1 - normN / 1.10);
+
+            ctxNM.save();
+            ctxNM.setLineDash([3, 3]);
+            ctxNM.strokeStyle = state.loadPercent > 100 ? '#f43f5e' : '#fbbf24';
+            ctxNM.lineWidth = 1.2;
+            ctxNM.beginPath();
+            ctxNM.moveTo(padL, padT + plotH);
+            ctxNM.lineTo(curX, curY);
+            ctxNM.stroke();
+            ctxNM.restore();
+
+            ctxNM.fillStyle = state.loadPercent > 100 ? '#f43f5e' : '#fbbf24';
+            ctxNM.strokeStyle = '#ffffff';
+            ctxNM.lineWidth = 1.5;
+            ctxNM.beginPath();
+            ctxNM.arc(curX, curY, 4.0, 0, Math.PI * 2);
+            ctxNM.fill();
+            ctxNM.stroke();
+        }
+
+        function drawPDeltaAmplificationChart() {
+            const rect = canvasPD.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            const w = rect.width - 12;
+            const h = rect.height - 12;
+            if (w <= 0 || h <= 0) return;
+
+            canvasPD.width = w * dpr;
+            canvasPD.height = h * dpr;
+            ctxPD.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctxPD.clearRect(0, 0, w, h);
+
+            const padL = 28, padR = 10, padT = 10, padB = 18;
+            const plotW = w - padL - padR;
+            const plotH = h - padT - padB;
+
+            ctxPD.strokeStyle = 'rgba(51, 65, 85, 0.45)';
+            ctxPD.lineWidth = 1;
+            for (let i = 0; i <= 4; i++) {
+                const y = padT + (plotH * i) / 4;
+                ctxPD.beginPath();
+                ctxPD.moveTo(padL, y);
+                ctxPD.lineTo(padL + plotW, y);
+                ctxPD.stroke();
+            }
+
+            ctxPD.strokeStyle = '#64748b';
+            ctxPD.lineWidth = 1.2;
+            ctxPD.beginPath();
+            ctxPD.moveTo(padL, padT);
+            ctxPD.lineTo(padL, padT + plotH);
+            ctxPD.lineTo(padL + plotW, padT + plotH);
+            ctxPD.stroke();
+
+            ctxPD.fillStyle = '#94a3b8';
+            ctxPD.font = '8px "JetBrains Mono", monospace';
+            ctxPD.fillText('1.25', 2, padT + 5);
+            ctxPD.fillText('1.0', 5, padT + plotH * 0.20 + 3);
+            ctxPD.fillText('0', 14, padT + plotH + 3);
+            ctxPD.fillText('Lateral Defl. Δ / e₂ →', padL + plotW * 0.14, h - 4);
+
+            // 1st-Order Linear Reference Line
+            ctxPD.save();
+            ctxPD.setLineDash([3, 3]);
+            ctxPD.strokeStyle = '#94a3b8';
+            ctxPD.lineWidth = 1.3;
+            ctxPD.beginPath();
+            ctxPD.moveTo(padL, padT + plotH);
+            ctxPD.lineTo(padL + plotW * 0.58, padT);
+            ctxPD.stroke();
+            ctxPD.restore();
+
+            // 2nd-Order Nonlinear P-Delta Amplification Curve
+            const steps = 60;
+            const pts = [];
+            for (let s = 0; s <= steps; s++) {
+                const t = s / steps; // normalized lateral deflection 0..1
+                const loadRatio = 1.06 * (1.0 - Math.exp(-3.1 * t)) + 0.12 * t * (state.currentMode === 'tension_bending' ? 1.4 : 0.4);
+                pts.push({
+                    x: padL + t * plotW,
+                    y: padT + plotH * (1 - Math.min(1.25, loadRatio) / 1.25)
+                });
+            }
+
+            ctxPD.strokeStyle = '#fb7185';
+            ctxPD.lineWidth = 2.1;
+            ctxPD.beginPath();
+            pts.forEach((pt, idx) => idx === 0 ? ctxPD.moveTo(pt.x, pt.y) : ctxPD.lineTo(pt.x, pt.y));
+            ctxPD.stroke();
+
+            // Active operating point
+            const normP = state.loadPercent / 125.0;
+            const activeIdx = Math.min(steps, Math.max(0, Math.round(Math.pow(normP, 0.85) * steps)));
+            const activePt = pts[activeIdx];
+
+            ctxPD.fillStyle = '#ffffff';
+            ctxPD.strokeStyle = '#fb7185';
+            ctxPD.lineWidth = 2;
+            ctxPD.beginPath();
+            ctxPD.arc(activePt.x, activePt.y, 4.0, 0, Math.PI * 2);
+            ctxPD.fill();
+            ctxPD.stroke();
+        }
+
+        // =========================================================================
+        // 7. CAMERA PRESETS & UI EVENT BINDINGS
+        // =========================================================================
+        const CAMERA_PRESETS = {
+            isometric: { pos: new THREE.Vector3(3.8, 2.7, 4.4), target: new THREE.Vector3(0, 1.8, 0) },
+            front:     { pos: new THREE.Vector3(0.0, 1.9, 5.6), target: new THREE.Vector3(0, 1.8, 0) },
+            side:      { pos: new THREE.Vector3(5.6, 1.9, 0.0), target: new THREE.Vector3(0, 1.8, 0) },
+            plan:      { pos: new THREE.Vector3(0.01, 6.2, 0.01), target: new THREE.Vector3(0, 1.8, 0) }
+        };
+
+        let cameraTransition = null;
+
+        function setCameraPreset(camName) {
+            const preset = CAMERA_PRESETS[camName];
+            if (!preset) return;
+            state.activeCam = camName;
+            document.querySelectorAll('.cam-btn').forEach(btn => {
+                const active = btn.dataset.cam === camName;
+                btn.className = active
+                    ? 'cam-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40 transition'
+                    : 'cam-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition';
+            });
+            cameraTransition = {
+                startPos: camera.position.clone(),
+                endPos: preset.pos.clone(),
+                startTarget: controls.target.clone(),
+                endTarget: preset.target.clone(),
+                progress: 0
+            };
+        }
+
+        function syncModeInfoCard() {
+            const modeObj = EC2_COLUMN_MODES[state.currentMode];
+            document.getElementById('info-clause').innerHTML = modeObj.clause;
+            document.getElementById('info-title').innerHTML = modeObj.title;
+            const ductEl = document.getElementById('info-ductility');
+            ductEl.innerHTML = modeObj.ductility;
+            ductEl.className = `text-[10px] font-mono font-semibold ${modeObj.ductilityColor}`;
+            document.getElementById('info-equation').innerHTML = modeObj.equation;
+            document.getElementById('info-eq-vars').innerHTML = modeObj.eqVars;
+            document.getElementById('info-desc').innerHTML = modeObj.desc;
+            document.getElementById('info-mitigation').innerHTML = modeObj.mitigation;
+            document.getElementById('info-indicators').innerHTML = modeObj.indicators.map(txt => `<li>${txt}</li>`).join('');
+            document.getElementById('slider-action-label').innerHTML = modeObj.sliderLabel;
+
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                const active = btn.dataset.mode === state.currentMode;
+                btn.className = active
+                    ? 'mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-sky-500/50 bg-sky-500/15 text-sky-300 shadow-sm'
+                    : 'mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-[#1e293b] bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white';
+            });
+        }
+
+        function applyPreset(presetKey) {
+            const p = COLUMN_PRESETS[presetKey];
+            if (!p) return;
+            state.presetKey = presetKey;
+            state.gradeKey = p.grade;
+            state.bMm = p.b;
+            state.hMm = p.h;
+            state.l0M = p.L0;
+            state.rhoPct = p.rho;
+            state.e0Mm = p.e0;
+
+            document.getElementById('concrete-grade-select').value = p.grade;
+            document.getElementById('input-b').value = p.b;
+            document.getElementById('input-h').value = p.h;
+            document.getElementById('input-l0').value = p.L0.toFixed(1);
+            document.getElementById('input-rho').value = p.rho.toFixed(1);
+            document.getElementById('input-e0').value = p.e0;
+
+            rebuildAndRefreshAll();
+        }
+
+        function readInputs() {
+            const bVal = parseFloat(document.getElementById('input-b').value);
+            const hVal = parseFloat(document.getElementById('input-h').value);
+            const l0Val = parseFloat(document.getElementById('input-l0').value);
+            const rhoVal = parseFloat(document.getElementById('input-rho').value);
+            const e0Val = parseFloat(document.getElementById('input-e0').value);
+
+            if (!Number.isNaN(bVal) && bVal >= 200) state.bMm = Math.min(1200, bVal);
+            if (!Number.isNaN(hVal) && hVal >= 200) state.hMm = Math.min(1200, hVal);
+            if (!Number.isNaN(l0Val) && l0Val >= 1.5) state.l0M = Math.min(14.0, l0Val);
+            if (!Number.isNaN(rhoVal) && rhoVal >= 0.4) state.rhoPct = Math.min(6.0, rhoVal);
+            if (!Number.isNaN(e0Val) && e0Val >= 0) state.e0Mm = Math.min(600, e0Val);
+
+            state.gradeKey = document.getElementById('concrete-grade-select').value;
+            rebuildAndRefreshAll();
+        }
+
+        function rebuildAndRefreshAll() {
+            buildRCColumnModel();
+            updateColumnDeformation();
+            drawNMInteractionEnvelope();
+            drawPDeltaAmplificationChart();
+        }
+
+        // Event Listeners
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.currentMode = btn.dataset.mode;
+                syncModeInfoCard();
+                rebuildAndRefreshAll();
+            });
+        });
+
+        document.querySelectorAll('.cam-btn').forEach(btn => {
+            btn.addEventListener('click', () => setCameraPreset(btn.dataset.cam));
+        });
+
+        document.getElementById('uk-col-preset').addEventListener('change', (e) => {
+            applyPreset(e.target.value);
+        });
+
+        ['concrete-grade-select', 'input-b', 'input-h', 'input-l0', 'input-rho', 'input-e0'].forEach(id => {
+            document.getElementById(id).addEventListener('input', readInputs);
+            document.getElementById(id).addEventListener('change', readInputs);
+        });
+
+        const btnXray = document.getElementById('toggle-xray');
+        btnXray.addEventListener('click', () => {
+            state.showXray = !state.showXray;
+            if (colMesh) {
+                colMesh.material.transparent = state.showXray;
+                colMesh.material.opacity = state.showXray ? 0.56 : 1.0;
+                colMesh.material.depthWrite = !state.showXray;
+                colMesh.material.needsUpdate = true;
+            }
+            btnXray.className = state.showXray
+                ? 'px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 text-amber-300 border border-amber-500/40 transition flex items-center gap-1.5'
+                : 'px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 border border-transparent transition flex items-center gap-1.5';
+        });
+
+        const btnCracks = document.getElementById('toggle-cracks');
+        btnCracks.addEventListener('click', () => {
+            state.showCracks = !state.showCracks;
+            crackGroup.visible = state.showCracks;
+            btnCracks.className = state.showCracks
+                ? 'px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 text-rose-300 border border-rose-500/40 transition flex items-center gap-1.5'
+                : 'px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 border border-transparent transition flex items-center gap-1.5';
+        });
+
+        const btnWireframe = document.getElementById('toggle-wireframe');
+        btnWireframe.addEventListener('click', () => {
+            state.showWireframe = !state.showWireframe;
+            if (wireframeMesh) wireframeMesh.visible = state.showWireframe;
+            btnWireframe.className = state.showWireframe
+                ? 'px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 text-sky-300 border border-slate-600/60 transition flex items-center gap-1.5'
+                : 'px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 border border-transparent transition flex items-center gap-1.5';
+        });
+
+        const btnGhost = document.getElementById('toggle-ghost');
+        btnGhost.addEventListener('click', () => {
+            state.showGhost = !state.showGhost;
+            if (ghostMesh) ghostMesh.visible = state.showGhost;
+            btnGhost.className = state.showGhost
+                ? 'px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 text-sky-300 border border-slate-600/60 transition flex items-center gap-1.5'
+                : 'px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 border border-transparent transition flex items-center gap-1.5';
+        });
+
+        const btnPlayPause = document.getElementById('btn-play-pause');
+        const iconPlay = document.getElementById('icon-play');
+        const iconPause = document.getElementById('icon-pause');
+        const playPauseLabel = document.getElementById('play-pause-label');
+
+        function setPlayingState(playing) {
+            state.isPlaying = playing;
+            iconPause.classList.toggle('hidden', !playing);
+            iconPlay.classList.toggle('hidden', playing);
+            playPauseLabel.textContent = playing ? 'Pause' : 'Play';
+        }
+
+        btnPlayPause.addEventListener('click', () => {
+            if (!state.isPlaying && state.loadPercent >= 125) state.loadPercent = 0;
+            setPlayingState(!state.isPlaying);
+        });
+
+        const loadSlider = document.getElementById('load-slider');
+        const loadValueEl = document.getElementById('load-value');
+
+        document.getElementById('btn-reset').addEventListener('click', () => {
+            state.loadPercent = 0;
+            loadSlider.value = 0;
+            loadValueEl.textContent = '0.0%';
+            updateColumnDeformation();
+            drawNMInteractionEnvelope();
+            drawPDeltaAmplificationChart();
+        });
+
+        const speeds = [1.0, 1.5, 2.0, 0.5];
+        let speedIdx = 0;
+        const btnSpeed = document.getElementById('btn-speed');
+        btnSpeed.addEventListener('click', () => {
+            speedIdx = (speedIdx + 1) % speeds.length;
+            state.speedMultiplier = speeds[speedIdx];
+            btnSpeed.textContent = `${state.speedMultiplier.toFixed(1)}×`;
+        });
+
+        loadSlider.addEventListener('input', (e) => {
+            setPlayingState(false);
+            state.loadPercent = parseFloat(e.target.value);
+            loadValueEl.textContent = `${state.loadPercent.toFixed(1)}%`;
+            updateColumnDeformation();
+            drawNMInteractionEnvelope();
+            drawPDeltaAmplificationChart();
+        });
+
+        function handleResize() {
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            if (width > 0 && height > 0) {
+                camera.aspect = width / height;
+                camera.updateProjectionMatrix();
+                renderer.setSize(width, height);
+            }
+            drawNMInteractionEnvelope();
+            drawPDeltaAmplificationChart();
+        }
+        window.addEventListener('resize', handleResize);
+
+        // =========================================================================
+        // 8. MAIN 60FPS ANIMATION LOOP
+        // =========================================================================
+        let lastFrameTime = performance.now();
+        let pauseHoldTimer = 0;
+
+        function animate(now) {
+            requestAnimationFrame(animate);
+            const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+            lastFrameTime = now;
+
+            if (cameraTransition) {
+                cameraTransition.progress += dt * 2.6;
+                const t = Math.min(1, cameraTransition.progress);
+                const ease = 1 - Math.pow(1 - t, 3);
+                camera.position.lerpVectors(cameraTransition.startPos, cameraTransition.endPos, ease);
+                controls.target.lerpVectors(cameraTransition.startTarget, cameraTransition.endTarget, ease);
+                if (t >= 1) cameraTransition = null;
+            }
+
+            if (state.isPlaying) {
+                if (state.loadPercent < 125) {
+                    const baseSpeed = state.loadPercent > 85 ? 14.0 : 25.0;
+                    state.loadPercent = Math.min(125, state.loadPercent + baseSpeed * state.speedMultiplier * dt);
+                    loadSlider.value = state.loadPercent;
+                    loadValueEl.textContent = `${state.loadPercent.toFixed(1)}%`;
+                    updateColumnDeformation();
+                    drawNMInteractionEnvelope();
+                    drawPDeltaAmplificationChart();
+                    pauseHoldTimer = 0;
+                } else {
+                    pauseHoldTimer += dt;
+                    if (pauseHoldTimer > 1.5) {
+                        state.loadPercent = 0;
+                        pauseHoldTimer = 0;
+                    }
+                }
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        window.onload = function () {
+            syncModeInfoCard();
+            applyPreset('col_400x400');
+            handleResize();
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html>
