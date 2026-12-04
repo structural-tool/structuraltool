@@ -1,0 +1,1931 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BS EN 1992-1-1 &amp; UK NA — RC Flat Slab Failure Modes Simulator</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js (r128) & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        body {
+            background-color: #0b0f17;
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+        .cad-grid-bg {
+            background-image:
+                linear-gradient(to right, rgba(30, 41, 59, 0.34) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(30, 41, 59, 0.34) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 17px;
+            width: 17px;
+            border-radius: 50%;
+            background: #38bdf8;
+            border: 2px solid #0b0f17;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.65);
+            transition: transform 0.1s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 5px;
+            cursor: pointer;
+            background: #1e293b;
+            border-radius: 999px;
+            border: 1px solid #334155;
+        }
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            opacity: 0.75;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b0f17;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-sky-500/30 selection:text-sky-200">
+
+    <!-- Top Engineering Header Bar -->
+    <header class="bg-[#111827]/95 border-b border-[#1e293b] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 sticky top-0 z-30 backdrop-blur-md">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-lg bg-sky-500/15 border border-sky-500/40 flex items-center justify-center text-sky-400 shadow-inner">
+                <!-- Flat Slab & Punching Control Perimeter u1 SVG Icon -->
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="4" width="18" height="4" rx="1" />
+                    <path d="M9 8 L7 12 M15 8 L17 12" stroke-dasharray="2 1.5" />
+                    <rect x="9.5" y="8" width="5" height="12" rx="0.8" />
+                    <line x1="6" y1="6" x2="18" y2="6" stroke="currentColor" stroke-width="1.2" />
+                </svg>
+            </div>
+            <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <h1 class="text-sm sm:text-base font-bold tracking-tight text-slate-100">BS EN 1992-1-1 &amp; UK NA &mdash; RC FLAT SLAB FAILURE MODES SIMULATOR</h1>
+                    <span class="hidden sm:inline-block text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-400 border border-sky-500/30">BS EN 1992-1-1 &amp; UK NA</span>
+                </div>
+                <p class="text-[11px] text-slate-400">3D Flat Slab &amp; Stud Rail FEA, Punching Perimeters u<sub>0</sub>/u<sub>1</sub>/u<sub>out,ef</sub> (Cl. 6.4), Yield Lines (Annex I), SLS Cracking (Cl. 7.3) &amp; Span/Depth Creep (Cl. 7.4.2)</p>
+            </div>
+        </div>
+
+        <!-- Six BS EN 1992-1-1 Flat Slab Failure Mode Navigation Tabs -->
+        <nav id="mode-tabs" class="flex flex-wrap items-center gap-1" aria-label="BS EN 1992-1-1 RC Flat Slab Failure Modes">
+            <button data-mode="punching_internal" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-sky-500/50 bg-sky-500/15 text-sky-300 shadow-sm">
+                1. Internal Punching v<sub>Rd,c</sub> (Cl. 6.4.4)
+            </button>
+            <button data-mode="punching_studs" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-[#1e293b] bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white">
+                2. Shear Studs v<sub>Rd,cs</sub> / v<sub>Rd,max</sub> (Cl. 6.4.5)
+            </button>
+            <button data-mode="flexural_yield" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-[#1e293b] bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white">
+                3. Hogging/Sagging Yield (Annex I)
+            </button>
+            <button data-mode="edge_corner_punching" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-[#1e293b] bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white">
+                4. Edge/Corner Moment u<sub>1</sub>* (Cl. 6.4.3)
+            </button>
+            <button data-mode="flexural_cracking" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-[#1e293b] bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white">
+                5. SLS Cracking w<sub>k</sub> (Cl. 7.3)
+            </button>
+            <button data-mode="longterm_deflection" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-[#1e293b] bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white">
+                6. Span/Depth &amp; Creep (Cl. 7.4.2)
+            </button>
+        </nav>
+    </header>
+
+    <!-- Main Workspace Layout -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-0 overflow-hidden">
+
+        <!-- Left/Center 3D Viewport Area (7 cols on lg) -->
+        <section class="lg:col-span-7 flex flex-col relative bg-[#070b14] border-b lg:border-b-0 lg:border-r border-[#1e293b] min-h-[480px] lg:min-h-[calc(100vh-58px)]">
+
+            <!-- Top Overlay HUD: Camera Presets & 3D Visibility Toggles -->
+            <div class="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+                <!-- 4 Instant Camera Presets -->
+                <div class="flex flex-wrap items-center gap-1 bg-[#111827]/90 backdrop-blur-md p-1 rounded-xl border border-[#1e293b] pointer-events-auto shadow-lg">
+                    <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 px-2">View:</span>
+                    <button data-cam="isometric" class="cam-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40 transition">3D Isometric</button>
+                    <button data-cam="soffit" class="cam-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition">Soffit Punching Cone</button>
+                    <button data-cam="plan" class="cam-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition">Top Plan Yield Lines</button>
+                    <button data-cam="elevation" class="cam-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition">Section Elevation</button>
+                </div>
+
+                <!-- 3D Rebar/Studs X-Ray, Cracks, FEM Wireframe & Ghost Toggles -->
+                <div class="flex flex-wrap items-center gap-1 bg-[#111827]/90 backdrop-blur-md p-1 rounded-xl border border-[#1e293b] pointer-events-auto shadow-lg">
+                    <button id="toggle-xray" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 text-amber-300 border border-amber-500/40 transition flex items-center gap-1.5" title="Toggle Semi-Transparent Slab X-Ray to Inspect Top/Bottom Mesh & Shear Studs">
+                        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        <span>Mesh/Studs X-Ray</span>
+                    </button>
+                    <button id="toggle-cracks" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 text-rose-300 border border-rose-500/40 transition flex items-center gap-1.5" title="Toggle 3D Punching Perimeter u1 / Yield Lines / Crack Overlay">
+                        <span>Cracks &amp; u<sub>1</sub></span>
+                    </button>
+                    <button id="toggle-wireframe" class="px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 border border-transparent transition flex items-center gap-1.5" title="Toggle FEM Mesh Wireframe">
+                        <span>FEM Mesh</span>
+                    </button>
+                    <button id="toggle-ghost" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 text-sky-300 border border-slate-600/60 transition flex items-center gap-1.5" title="Toggle Undeformed Reference Ghost">
+                        <span>Ghost</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stress Heatmap Legend Overlay (Bottom Left of Canvas) -->
+            <div class="absolute bottom-24 left-3 z-20 bg-[#111827]/90 backdrop-blur-md p-2.5 rounded-xl border border-[#1e293b] pointer-events-none shadow-lg">
+                <div class="text-[10px] font-mono uppercase tracking-wider text-slate-300 mb-1 flex items-center justify-between gap-4">
+                    <span>Principal / Shear Stress Ratio</span>
+                    <span id="stress-peak-badge" class="text-sky-400 font-bold tabular-nums">0.00 MPa</span>
+                </div>
+                <div class="w-48 h-2.5 rounded-full" style="background: linear-gradient(90deg, #1d4ed8 0%, #06b6d4 22%, #22c55e 46%, #eab308 70%, #ef4444 88%, #ec4899 100%);"></div>
+                <div class="flex justify-between text-[9px] font-mono text-slate-400 mt-1 tabular-nums">
+                    <span>0</span>
+                    <span>0.5 v<sub>Rd</sub></span>
+                    <span id="legend-limit-label">1.0 Limit</span>
+                    <span>1.25</span>
+                </div>
+            </div>
+
+            <!-- Real-Time Flat Slab Telemetry Overlay (Bottom Right of Canvas) -->
+            <div class="hidden sm:flex flex-col gap-1 absolute bottom-24 right-3 z-20 bg-[#111827]/90 backdrop-blur-md p-2.5 rounded-xl border border-[#1e293b] pointer-events-none shadow-lg font-mono text-[11px] tabular-nums">
+                <div class="flex justify-between gap-4">
+                    <span class="text-slate-400">Slab h / Bay L / Col c:</span>
+                    <span id="hud-slab-dims" class="text-slate-200 font-semibold">250mm / 7.5m / 400mm</span>
+                </div>
+                <div class="flex justify-between gap-4">
+                    <span class="text-slate-400">Eff. Depth d / &rho;<sub>l</sub>:</span>
+                    <span id="hud-rebar-info" class="text-amber-300 font-semibold">208 mm / 0.85%</span>
+                </div>
+                <div class="flex justify-between gap-4">
+                    <span class="text-slate-400">Perimeter u<sub>1</sub> / &beta;:</span>
+                    <span id="hud-perim-beta" class="text-sky-400 font-semibold">4213 mm / &beta;=1.15</span>
+                </div>
+                <div class="flex justify-between gap-4">
+                    <span class="text-slate-400">Mid-Bay &delta; / Crack w<sub>k</sub>:</span>
+                    <span id="hud-defl-crack" class="text-amber-400 font-semibold">0.0 mm / 0.00 mm</span>
+                </div>
+                <div class="flex justify-between gap-4 pt-0.5 border-t border-slate-800">
+                    <span class="text-slate-400">BS EN 1992 State:</span>
+                    <span id="hud-state" class="text-emerald-400 font-bold">ELASTIC UNCRACKED</span>
+                </div>
+            </div>
+
+            <!-- 3D WebGL Canvas Container -->
+            <div id="canvas-container" class="w-full h-full flex-1 cursor-grab active:cursor-grabbing relative"></div>
+
+            <!-- Bottom Simulation Playback & Load Ratio Controller Bar -->
+            <div class="bg-[#111827]/95 border-t border-[#1e293b] px-3.5 py-2.5 z-20 flex flex-wrap items-center gap-3">
+                <div class="flex items-center gap-1.5">
+                    <button id="btn-play-pause" class="px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs flex items-center gap-1.5 transition shadow-md shadow-sky-500/20">
+                        <svg id="icon-pause" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M5 4h3v12H5V4zm7 0h3v12h-3V4z"/></svg>
+                        <svg id="icon-play" class="w-3.5 h-3.5 hidden" fill="currentColor" viewBox="0 0 20 20"><path d="M6 4l10 6-10 6V4z"/></svg>
+                        <span id="play-pause-label">Pause</span>
+                    </button>
+                    <button id="btn-reset" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition">
+                        Reset
+                    </button>
+                    <button id="btn-speed" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 text-xs font-mono transition" title="Cycle Animation Speed">
+                        1.0&times;
+                    </button>
+                </div>
+
+                <div class="flex-1 min-w-[210px] flex items-center gap-2.5">
+                    <label for="load-slider" class="text-xs font-mono text-slate-300 whitespace-nowrap">
+                        Load Ratio (<span id="slider-action-label" class="text-sky-400">v<sub>Ed</sub> / v<sub>Rd,c</sub></span>):
+                    </label>
+                    <input id="load-slider" type="range" min="0" max="125" step="0.5" value="0" class="flex-1">
+                    <span id="load-value" class="font-mono text-sm font-bold text-sky-400 w-14 text-right tabular-nums">0.0%</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right BS EN 1992-1-1 Engineering Dashboard & Explanations Panel (5 cols on lg) -->
+        <aside class="lg:col-span-5 bg-[#0b0f17]/95 cad-grid-bg flex flex-col overflow-y-auto max-h-none lg:max-h-[calc(100vh-58px)] p-3.5 gap-3.5">
+
+            <!-- 1. Interactive BS EN 1992-1-1 & UK NA Flat Slab Parameter Controls -->
+            <div class="bg-[#111827]/95 border border-[#1e293b] rounded-xl p-3.5 shadow-lg space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#1e293b]">
+                    <span class="text-[11px] font-mono uppercase tracking-wider text-slate-300 font-semibold">BS EN 1992-1-1 &amp; UK NA PARAMETERS</span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label class="text-[11px] font-mono text-slate-400 flex items-center gap-1">
+                            <span>Concrete Grade:</span>
+                            <select id="concrete-grade-select" class="bg-slate-950 border border-slate-700 rounded-md px-2 py-0.5 text-xs font-mono text-sky-300 focus:outline-none focus:border-sky-500">
+                                <option value="C28_35">C28/35 (f_ck=28 MPa)</option>
+                                <option value="C32_40" selected>C32/40 (f_ck=32 MPa)</option>
+                                <option value="C35_45">C35/45 (f_ck=35 MPa)</option>
+                                <option value="C40_50">C40/50 (f_ck=40 MPa)</option>
+                            </select>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Flat Slab Geometry & Reinforcement Controls -->
+                <div class="bg-slate-950/75 border border-[#1e293b] rounded-lg p-2.5 space-y-2">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono tabular-nums">
+                        <div>
+                            <label for="input-h" class="block text-[10px] text-slate-400 mb-0.5">Slab h (mm)</label>
+                            <input id="input-h" type="number" min="200" max="350" step="10" value="250"
+                                class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-md px-2 py-1 text-xs text-slate-100 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="input-l" class="block text-[10px] text-slate-400 mb-0.5">Bay Span L (m)</label>
+                            <input id="input-l" type="number" min="6.0" max="9.0" step="0.25" value="7.5"
+                                class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-md px-2 py-1 text-xs text-slate-100 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="input-c" class="block text-[10px] text-slate-400 mb-0.5">Column c (mm)</label>
+                            <input id="input-c" type="number" min="300" max="600" step="25" value="400"
+                                class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-md px-2 py-1 text-xs text-amber-300 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="input-rho" class="block text-[10px] text-slate-400 mb-0.5">Rebar &rho;<sub>l</sub> (%)</label>
+                            <input id="input-rho" type="number" min="0.50" max="1.50" step="0.05" value="0.85"
+                                class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-md px-2 py-1 text-xs text-sky-300 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <!-- Live Derived Flat Slab Strip -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-800/80 text-[10px] font-mono tabular-nums">
+                        <span class="text-slate-400">Mean Eff. Depth d: <strong id="strip-eff-d" class="text-slate-200">208 mm</strong> | k = <strong id="strip-k" class="text-amber-300">1.98</strong></span>
+                        <span class="text-slate-400">UK NA: <strong class="text-sky-400">&alpha;<sub>cc</sub> = 0.85, &gamma;<sub>c</sub> = 1.50, &gamma;<sub>s</sub> = 1.15</strong></span>
+                    </div>
+                </div>
+
+                <!-- Live 6-Cell Engineering Metrics Grid -->
+                <div class="grid grid-cols-3 gap-2 font-mono tabular-nums">
+                    <div class="bg-slate-950/90 border border-[#1e293b] rounded-lg p-2">
+                        <div class="text-[10px] text-slate-400" id="ec2-label-1">Concrete f<sub>cd</sub></div>
+                        <div id="ec2-val-1" class="text-sm font-bold text-slate-100 mt-0.5">18.13 MPa</div>
+                    </div>
+                    <div class="bg-slate-950/90 border border-[#1e293b] rounded-lg p-2">
+                        <div class="text-[10px] text-slate-400" id="ec2-label-2">Perimeter u<sub>1</sub></div>
+                        <div id="ec2-val-2" class="text-sm font-bold text-sky-400 mt-0.5">4213 mm</div>
+                    </div>
+                    <div class="bg-slate-950/90 border border-[#1e293b] rounded-lg p-2">
+                        <div class="text-[10px] text-slate-400" id="ec2-label-3">Factor &beta; / L/d</div>
+                        <div id="ec2-val-3" class="text-sm font-bold text-amber-400 mt-0.5">&beta; = 1.15</div>
+                    </div>
+                    <div class="bg-slate-950/90 border border-[#1e293b] rounded-lg p-2">
+                        <div class="text-[10px] text-slate-400" id="ec2-label-4">Resistance</div>
+                        <div id="ec2-val-4" class="text-sm font-bold text-emerald-400 mt-0.5">0.78 MPa</div>
+                    </div>
+                    <div class="bg-slate-950/90 border border-[#1e293b] rounded-lg p-2">
+                        <div class="text-[10px] text-slate-400" id="ec2-label-5">Design Action</div>
+                        <div id="ec2-val-5" class="text-sm font-bold text-slate-100 mt-0.5">0.00 MPa</div>
+                    </div>
+                    <div class="bg-slate-950/90 border border-[#1e293b] rounded-lg p-2">
+                        <div class="text-[10px] text-slate-400" id="ec2-label-6">Utilization (%)</div>
+                        <div id="ec2-val-6" class="text-sm font-bold text-emerald-400 mt-0.5">0.0%</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Dual Real-Time 2D HTML5 Canvas Engineering Charts -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <!-- Chart (a): Load-Deflection Curve (Elastic -> Cracked -> Punching / Yield) -->
+                <div class="bg-[#111827]/95 border border-[#1e293b] rounded-xl p-3 shadow-lg flex flex-col">
+                    <div class="flex items-center justify-between gap-1 mb-1.5">
+                        <div>
+                            <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-200">Load&ndash;Deflection Curve</h3>
+                            <p class="text-[10px] text-slate-400">Uncracked &rarr; Cracked &rarr; Limit</p>
+                        </div>
+                        <span id="chart-ld-badge" class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                            Stage I
+                        </span>
+                    </div>
+                    <div class="relative w-full h-36 bg-slate-950/95 rounded-lg border border-[#1e293b] p-1.5">
+                        <canvas id="chart-load-defl" class="w-full h-full block"></canvas>
+                    </div>
+                    <div class="flex items-center justify-between text-[9px] font-mono text-slate-400 mt-1.5">
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-sky-400 inline-block"></span> V&ndash;&delta; / q&ndash;&delta;</span>
+                        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500 inline-block"></span> 1.0 Design Limit</span>
+                    </div>
+                </div>
+
+                <!-- Chart (b): Punching Shear Stress Profile vs Distance from Column Face -->
+                <div class="bg-[#111827]/95 border border-[#1e293b] rounded-xl p-3 shadow-lg flex flex-col">
+                    <div class="flex items-center justify-between gap-1 mb-1.5">
+                        <div>
+                            <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-200">Punching Shear Profile</h3>
+                            <p class="text-[10px] text-slate-400">v<sub>Ed</sub>(r) vs v<sub>Rd,max</sub>, v<sub>Rd,cs</sub>, v<sub>Rd,c</sub></p>
+                        </div>
+                        <span id="chart-shear-badge" class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 tabular-nums">
+                            u₁ @ 2d
+                        </span>
+                    </div>
+                    <div class="relative w-full h-36 bg-slate-950/95 rounded-lg border border-[#1e293b] p-1.5">
+                        <canvas id="chart-shear-profile" class="w-full h-full block"></canvas>
+                    </div>
+                    <div class="flex items-center justify-between text-[9px] font-mono text-slate-400 mt-1.5 tabular-nums">
+                        <span class="flex items-center gap-1.5">
+                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-0.5 bg-sky-400 inline-block"></span>v<sub>Ed</sub></span>
+                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-0.5 bg-emerald-400 inline-block"></span>v<sub>Rd,c</sub></span>
+                        </span>
+                        <span class="text-amber-400 font-semibold" id="chart-uout-label">u_out @ 2.5d</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Live Substituted BS EN 1992-1-1 Design Check Formulation Card -->
+            <div class="bg-[#111827]/95 border border-[#1e293b] rounded-xl p-3.5 shadow-lg space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#1e293b]">
+                    <div>
+                        <span id="info-clause" class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                            BS EN 1992-1-1 CL. 6.4.2 &amp; CL. 6.4.4 — INTERNAL PUNCHING SHEAR
+                        </span>
+                        <h2 id="info-title" class="text-sm sm:text-base font-bold text-white mt-1.5">Punching Shear at Internal Column (Unreinforced Slab)</h2>
+                    </div>
+                    <div class="flex flex-col items-end gap-1">
+                        <span id="ec2-pass-fail-badge" class="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 tabular-nums">
+                            PASS (0.0%)
+                        </span>
+                        <span id="info-ductility" class="text-[10px] font-mono text-rose-400 font-semibold">Brittle Truncated Cone Punch-Through</span>
+                    </div>
+                </div>
+
+                <!-- Formula & Live Substituted Numbers -->
+                <div class="p-3 rounded-lg bg-slate-950/95 border border-[#1e293b] font-mono space-y-2">
+                    <div class="flex items-center justify-between text-[10px] uppercase tracking-wider text-slate-400">
+                        <span>BS EN 1992-1-1 Design Check Formulation</span>
+                        <span class="text-sky-400">UK NA Live Substitution</span>
+                    </div>
+                    <div id="info-equation" class="text-xs text-sky-300 font-semibold leading-relaxed bg-slate-900/80 p-2 rounded border border-slate-800/80">
+                        v<sub>Ed</sub> = (&beta; &middot; V<sub>Ed</sub>) / (u<sub>1</sub> &middot; d) &le; v<sub>Rd,c</sub> = C<sub>Rd,c</sub> &middot; k &middot; (100 &middot; &rho;<sub>l</sub> &middot; f<sub>ck</sub>)<sup>1/3</sup> &ge; v<sub>min</sub>
+                    </div>
+                    <div id="info-live-calc" class="text-[11px] text-emerald-300 leading-relaxed bg-emerald-950/20 p-2 rounded border border-emerald-500/20 tabular-nums">
+                        Initializing live Eurocode 2 calculation...
+                    </div>
+                    <div id="info-eq-vars" class="text-[10px] text-slate-400 leading-snug">
+                        BS EN 1992-1-1 Cl. 6.4.2 &amp; Cl. 6.4.4 Eq. (6.47) | u<sub>1</sub> = 4c + 4&pi;d (at 2d) | &beta; = 1.15 (internal column, Cl. 6.4.3(6)) | C<sub>Rd,c</sub> = 0.18/&gamma;<sub>c</sub> = 0.12
+                    </div>
+                </div>
+
+                <!-- Side-by-Side How It Occurs & How to Avoid / Mitigate It Engineering Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-0.5">
+                    <div class="p-2.5 rounded-lg bg-rose-950/15 border border-rose-500/25">
+                        <h4 class="text-[11px] font-bold uppercase tracking-wider text-rose-400 mb-1 flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+                            How It Occurs
+                        </h4>
+                        <p id="info-desc" class="text-xs text-slate-300 leading-relaxed">
+                            High concentrated column reaction V<sub>Ed</sub> generates inclined diagonal tension stresses around the column head; once design shear stress v<sub>Ed</sub> along control perimeter u<sub>1</sub> (at 2d) exceeds concrete punching resistance v<sub>Rd,c</sub>, a brittle truncated conical plug punches suddenly through the slab.
+                        </p>
+                    </div>
+
+                    <div class="p-2.5 rounded-lg bg-emerald-950/15 border border-emerald-500/25">
+                        <h4 class="text-[11px] font-bold uppercase tracking-wider text-emerald-400 mb-1 flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                            How to Avoid / Mitigate It
+                        </h4>
+                        <p id="info-mitigation" class="text-xs text-slate-300 leading-relaxed">
+                            Install radial headed punching shear stud rails (Cl. 6.4.5 &amp; Cl. 9.4.3) extending to 1.5d inside u<sub>out,ef</sub>, increase slab depth h, enlarge column cross-section c or add flared drop panels/column capitals, or locally concentrate top flexural bars &rho;<sub>l</sub> over the column.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Key FEA Visual Signatures -->
+                <div class="pt-1 border-t border-slate-800/80">
+                    <h4 class="text-[10px] font-bold uppercase tracking-wider text-amber-400 mb-1">3D FEA Visual Signatures</h4>
+                    <ul id="info-indicators" class="text-[11px] text-slate-300 space-y-0.5 list-disc list-inside">
+                        <li>Circumferential shear crack ring around the 2d control perimeter u<sub>1</sub> with radial cracks fanning outward on the top surface.</li>
+                        <li>Sudden downward punching drop of the surrounding slab relative to the rigid central column head above 100% v<sub>Rd,c</sub>.</li>
+                    </ul>
+                </div>
+            </div>
+
+        </aside>
+    </main>
+
+    <script>
+        // =========================================================================
+        // 1. BS EN 1992-1-1 & UK NATIONAL ANNEX DATABASE (GRADES & 6 SLAB MODES)
+        // =========================================================================
+        const CONCRETE_GRADES = {
+            C28_35: { name: 'C28/35', fck: 28.0, fcm: 36.0, fctm: 2.77, Ecm: 32308 },
+            C32_40: { name: 'C32/40', fck: 32.0, fcm: 40.0, fctm: 3.02, Ecm: 33346 },
+            C35_45: { name: 'C35/45', fck: 35.0, fcm: 43.0, fctm: 3.21, Ecm: 34077 },
+            C40_50: { name: 'C40/50', fck: 40.0, fcm: 48.0, fctm: 3.51, Ecm: 35220 }
+        };
+
+        const UK_NA = {
+            alphaCC_flex: 0.85,    // UK NA Table NA.1 flexure
+            alphaCC_shear: 1.00,   // UK NA PD 6687 for v_Rd,max
+            gammaC: 1.50,          // Concrete partial factor
+            gammaS: 1.15,          // Steel partial factor
+            fyk: 500.0,            // B500B yield strength (MPa)
+            Es: 200000.0,          // Modulus of elasticity (MPa)
+            coverNom: 30.0         // Nominal cover (mm)
+        };
+
+        const EC2_SLAB_MODES = {
+            punching_internal: {
+                id: 'punching_internal',
+                clause: 'BS EN 1992-1-1 CL. 6.4.2 &amp; CL. 6.4.4 — INTERNAL PUNCHING SHEAR',
+                ductility: 'Brittle Truncated Cone Punch-Through',
+                ductilityColor: 'text-rose-400',
+                title: 'Punching Shear at Internal Column (Unreinforced Slab)',
+                sliderLabel: 'v<sub>Ed</sub> / v<sub>Rd,c</sub>',
+                desc: 'High concentrated column reaction V<sub>Ed</sub> generates inclined diagonal tension stresses around the column head; once design shear stress v<sub>Ed</sub> along control perimeter u<sub>1</sub> (at 2d) exceeds concrete punching resistance v<sub>Rd,c</sub>, a brittle truncated conical plug punches suddenly through the slab.',
+                equation: 'v<sub>Ed</sub> = (&beta; &middot; V<sub>Ed</sub>) / (u<sub>1</sub> &middot; d) &le; v<sub>Rd,c</sub> = C<sub>Rd,c</sub> &middot; k &middot; (100 &middot; &rho;<sub>l</sub> &middot; f<sub>ck</sub>)<sup>1/3</sup> &ge; v<sub>min</sub>',
+                eqVars: 'BS EN 1992-1-1 Cl. 6.4.2 &amp; Cl. 6.4.4 Eq. (6.47) | u<sub>1</sub> = 4c + 4&pi;d (at 2d) | &beta; = 1.15 (internal column, Cl. 6.4.3(6)) | C<sub>Rd,c</sub> = 0.18/&gamma;<sub>c</sub> = 0.12',
+                mitigation: 'Install radial headed punching shear stud rails (Cl. 6.4.5 &amp; Cl. 9.4.3) extending to 1.5d inside u<sub>out,ef</sub>, increase slab depth h, enlarge column cross-section c or add flared drop panels, or locally concentrate top flexural bars &rho;<sub>l</sub> over the column.',
+                indicators: [
+                    'Circumferential shear crack ring around the 2d control perimeter u<sub>1</sub> with radial cracks fanning outward on the top surface.',
+                    'Sudden downward punching drop of the surrounding slab relative to the rigid central column head above 100% v<sub>Rd,c</sub>.'
+                ]
+            },
+            punching_studs: {
+                id: 'punching_studs',
+                clause: 'BS EN 1992-1-1 CL. 6.4.5 — PUNCHING WITH SHEAR STUDS (v<sub>Rd,cs</sub> &amp; v<sub>Rd,max</sub>)',
+                ductility: 'Ductile Stud Yield vs. u<sub>0</sub> Crushing',
+                ductilityColor: 'text-amber-400',
+                title: 'Punching Shear with Headed Shear Studs & Perimeter u<sub>out,ef</sub>',
+                sliderLabel: 'v<sub>Ed</sub> / v<sub>Rd,cs</sub>',
+                desc: 'When v<sub>Ed</sub> &gt; v<sub>Rd,c</sub>, radial shear studs carry diagonal tension up to v<sub>Rd,cs</sub> = 0.75 v<sub>Rd,c</sub> + 1.5(d/s<sub>r</sub>)A<sub>sw</sub>f<sub>ywd,ef</sub>/(u<sub>1</sub>d), capped by maximum crushing resistance v<sub>Rd,max</sub> = 0.4 &nu; f<sub>cd</sub> at column face u<sub>0</sub> and requiring v<sub>Ed</sub> &le; v<sub>Rd,c</sub> outside u<sub>out,ef</sub>.',
+                equation: 'v<sub>Rd,cs</sub> = 0.75 v<sub>Rd,c</sub> + 1.5(d/s<sub>r</sub>) A<sub>sw</sub> f<sub>ywd,ef</sub> / (u<sub>1</sub> d) &nbsp;|&nbsp; v<sub>Ed,u0</sub> &le; v<sub>Rd,max</sub> = 0.4 &nu; f<sub>cd</sub>',
+                eqVars: 'BS EN 1992-1-1 Cl. 6.4.5 Eq. (6.52) &amp; Eq. (6.53) | f<sub>ywd,ef</sub> = 250 + 0.25d &le; f<sub>ywd</sub> | Outer stud perimeter within 1.5d of u<sub>out,ef</sub> = &beta;V<sub>Ed</sub>/(v<sub>Rd,c</sub>d)',
+                mitigation: 'Provide at least 2 perimeters of headed studs (s<sub>0</sub> &le; 0.5d, s<sub>r</sub> &le; 0.75d, s<sub>t</sub> &le; 1.5d inside u<sub>1</sub>), extend stud rails to 1.5d inside u<sub>out,ef</sub>, and increase column size c or concrete grade if u<sub>0</sub> crushing governs.',
+                indicators: [
+                    'Radial headed shear stud rails glowing amber/red as they bridge the inclined 35&deg; punching cone inside u<sub>1</sub>.',
+                    'Intense compressive stress ring concentrated directly against the column face perimeter u<sub>0</sub> = 4c.'
+                ]
+            },
+            flexural_yield: {
+                id: 'flexural_yield',
+                clause: 'BS EN 1992-1-1 CL. 6.1 &amp; ANNEX I — COLUMN &amp; MIDDLE STRIP FLEXURAL YIELD',
+                ductility: 'Ductile Yield-Line Mechanism',
+                ductilityColor: 'text-emerald-400',
+                title: 'Flexural Yielding — Column & Middle Strip Hogging / Sagging',
+                sliderLabel: 'M<sub>Ed</sub> / M<sub>Rd</sub>',
+                desc: 'Under distributed floor gravity loading, negative hogging bending peaks sharply in the column strips (70&ndash;80% of total hogging moment per Annex I Table I.1), yielding top orthogonal rebar mats around the column before positive sagging yield lines form along mid-bay centrelines.',
+                equation: 'M<sub>Rd</sub> = A<sub>s</sub> &middot; f<sub>yd</sub> &middot; (d &minus; 0.4x) &nbsp;|&nbsp; Column Strip: 75% M<sub>hog</sub>, 55% M<sub>sag</sub> (Annex I)',
+                eqVars: 'BS EN 1992-1-1 Cl. 6.1 &amp; Informative Annex I Table I.1 | Middle Strip: 25% M<sub>hog</sub>, 45% M<sub>sag</sub> | x/d &le; 0.45 (UK NA)',
+                mitigation: 'Concentrate at least 50% of top hogging reinforcement within a central width of 0.25 L over the column (Cl. 9.4.1(2)), ensure adequate bottom integrity bars (2 bars passing through column per Cl. 9.4.1(3)), or deepen slab h.',
+                indicators: [
+                    'Top orthogonal hogging rebar mat yielding red over the column head with circular/radial top hogging yield cracks.',
+                    'Bottom mid-bay sagging rebar mat yielding along orthogonal mid-span yield-line creases.'
+                ]
+            },
+            edge_corner_punching: {
+                id: 'edge_corner_punching',
+                clause: 'BS EN 1992-1-1 CL. 6.4.3 — ECCENTRIC UNBALANCED MOMENT PUNCHING',
+                ductility: 'Eccentric Brittle Shear',
+                ductilityColor: 'text-rose-400',
+                title: 'Corner / Edge Column Unbalanced Moment Punching (u1* & beta)',
+                sliderLabel: 'v<sub>Ed,ecc</sub> / v<sub>Rd,c</sub>',
+                desc: 'At edge and corner columns, unbalanced slab-column frame moment M<sub>Ed</sub> produces non-uniform shear around the truncated control perimeter u<sub>1</sub>*, amplifying peak shear stress by &beta; = 1.40 (edge) or &beta; = 1.50 (corner) per Cl. 6.4.3(6) Fig. 6.21N.',
+                equation: 'v<sub>Ed</sub> = (&beta; &middot; V<sub>Ed</sub>) / (u<sub>1</sub>* &middot; d) &le; v<sub>Rd,c</sub> &nbsp;|&nbsp; &beta; = 1.40 (Edge) / &beta; = 1.50 (Corner)',
+                eqVars: 'BS EN 1992-1-1 Cl. 6.4.3 Eq. (6.38) &amp; Fig. 6.21N | Reduced perimeter u<sub>1</sub>* bounded by slab free edges (c<sub>1</sub> + 2c<sub>2</sub> + &pi;d for edge)',
+                mitigation: 'Provide a perimeter spandrel edge beam or slab cantilever overhang (&ge; 2d beyond column face) to restore full closed perimeter u<sub>1</sub>, install edge shear studs, and detail U-bars around the slab free edge (Cl. 9.4.2).',
+                indicators: [
+                    'Asymmetric eccentric punching shear concentration localized on the inner face of the edge/corner column.',
+                    'Open C-shaped / L-shaped punching crack perimeter breaking out directly to the free slab edge.'
+                ]
+            },
+            flexural_cracking: {
+                id: 'flexural_cracking',
+                clause: 'BS EN 1992-1-1 CL. 7.3 &amp; CL. 9.2.1.1 — SLS FLEXURAL CRACKING',
+                ductility: 'Serviceability Limit State (SLS)',
+                ductilityColor: 'text-amber-400',
+                title: 'Flexural Cracking & Minimum Reinforcement Check (w_k <= 0.30 mm)',
+                sliderLabel: 'M<sub>qp</sub> / M<sub>SLS,lim</sub>',
+                desc: 'Under quasi-permanent service loads (G<sub>k</sub> + &psi;<sub>2</sub>Q<sub>k</sub>) combined with early-age thermal/shrinkage restraint, excessive bar spacing or &rho;<sub>l</sub> &lt; &rho;<sub>min</sub> causes top hogging cracks over column heads to exceed w<sub>max</sub> = 0.30 mm (UK NA Table NA.4).',
+                equation: 'w<sub>k</sub> = s<sub>r,max</sub> &middot; (&varepsilon;<sub>sm</sub> &minus; &varepsilon;<sub>cm</sub>) &le; 0.30 mm &nbsp;|&nbsp; A<sub>s,min</sub> = 0.26 (f<sub>ctm</sub>/f<sub>yk</sub>) b<sub>t</sub> d',
+                eqVars: 'BS EN 1992-1-1 Cl. 7.3.4 Eq. (7.8) &amp; Cl. 9.2.1.1 Eq. (9.1N) | Max bar spacing s<sub>max,slabs</sub> &le; min(3h, 400 mm) (Cl. 9.3.1.1)',
+                mitigation: 'Use smaller closely spaced bars (e.g. H12@125 instead of H20@300) over column heads to cut s<sub>r,max</sub>, verify A<sub>s</sub> &ge; A<sub>s,min</sub> across both strips, and control concrete curing/shrinkage.',
+                indicators: [
+                    'Dense orthogonal grid of top flexural cracks radiating across the column strip highlighted in amber/red once w<sub>k</sub> &gt; 0.30 mm.',
+                    'Mid-bay soffit cracks opening along the orthogonal sagging bands.'
+                ]
+            },
+            longterm_deflection: {
+                id: 'longterm_deflection',
+                clause: 'BS EN 1992-1-1 CL. 7.4.2 &amp; UK NA — SPAN-TO-DEPTH &amp; CREEP',
+                ductility: 'Serviceability Deflection Bowl',
+                ductilityColor: 'text-amber-400',
+                title: 'Long-Term Span-to-Depth Deflection & Creep Bowl (L/250)',
+                sliderLabel: 'q<sub>qp</sub> / q<sub>SLS,lim</sub>',
+                desc: 'Two-way flat slabs are highly sensitive to tension stiffening loss after cracking and long-term concrete creep (&phi;(&infin;,t<sub>0</sub>) &approx; 2.0) + drying shrinkage, causing total mid-panel deflection &delta;<sub>tot</sub> to exceed the quasi-permanent L/250 limit (or L/500 after partition installation).',
+                equation: '(l / d)<sub>lim</sub> = K &middot; [11 + 1.5&radic;f<sub>ck</sub>(&rho;<sub>0</sub>/&rho;) + 3.2&radic;f<sub>ck</sub>(&rho;<sub>0</sub>/&rho; &minus; 1)<sup>3/2</sup>] &middot; (310 / &sigma;<sub>s</sub>)',
+                eqVars: 'BS EN 1992-1-1 Cl. 7.4.2 Eq. (7.16a/b) &amp; UK NA Table NA.5 | Flat slab structural system factor K = 1.2 | &rho;<sub>0</sub> = 10<sup>&minus;3</sup>&radic;f<sub>ck</sub>',
+                mitigation: 'Increase slab thickness h so actual L/d &le; allowable (l/d)<sub>lim</sub> (typically L/d &le; 26&ndash;30 for interior flat slab bays), increase &rho;<sub>l</sub> to lower service steel stress &sigma;<sub>s</sub>, or delay brittle partition installation.',
+                indicators: [
+                    'Deep two-way dish-shaped mid-panel deflection bowl sagging well below the undeformed reference ghost grid.',
+                    'Elevated long-term creep curvature concentrated across the central middle-strip intersection.'
+                ]
+            }
+        };
+
+        // =========================================================================
+        // 2. APPLICATION STATE & BS EN 1992-1-1 + UK NA FLAT SLAB SOLVER
+        // =========================================================================
+        const state = {
+            currentMode: 'punching_internal',
+            gradeKey: 'C32_40',
+            hMm: 250,
+            spanM: 7.5,
+            colCMm: 400,
+            rhoPct: 0.85,
+            loadPercent: 0,       // 0% to 125%
+            isPlaying: true,
+            speedMultiplier: 1.0,
+            showXray: true,
+            showCracks: true,
+            showWireframe: false,
+            showGhost: true,
+            activeCam: 'isometric'
+        };
+
+        function getEC2FlatSlabCalculations() {
+            const conc = CONCRETE_GRADES[state.gradeKey];
+            const h = Math.max(200, Math.min(350, state.hMm));
+            const L = Math.max(6.0, Math.min(9.0, state.spanM));
+            const c = Math.max(300, Math.min(600, state.colCMm));
+            const rho = Math.max(0.005, Math.min(0.015, state.rhoPct / 100.0));
+
+            // Mean effective depth d = h - c_nom - barDia (assuming H16 orthogonal bars -> d = h - 30 - 16 = h - 46)
+            const barDia = 16.0;
+            const d = Math.max(140, h - UK_NA.coverNom - barDia);
+
+            // Design strengths (MPa)
+            const fcd = (UK_NA.alphaCC_flex * conc.fck) / UK_NA.gammaC;
+            const fcdShear = (UK_NA.alphaCC_shear * conc.fck) / UK_NA.gammaC;
+            const fyd = UK_NA.fyk / UK_NA.gammaS; // 434.78 MPa
+
+            // Size factor k (Cl. 6.4.4(1))
+            const kFactor = Math.min(2.0, 1.0 + Math.sqrt(200.0 / d));
+
+            // Unreinforced concrete punching shear resistance v_Rd,c (Cl. 6.4.4 Eq. 6.47)
+            const cRdc = 0.18 / UK_NA.gammaC; // 0.12
+            const rhoL = Math.min(0.02, rho);
+            const vMin = 0.035 * Math.pow(kFactor, 1.5) * Math.sqrt(conc.fck);
+            const vRdc = Math.max(cRdc * kFactor * Math.pow(100.0 * rhoL * conc.fck, 1.0 / 3.0), vMin); // MPa
+
+            // Control perimeters (Cl. 6.4.2)
+            const u0Internal = 4.0 * c;                       // Column face perimeter (mm)
+            const u1Internal = 4.0 * c + 4.0 * Math.PI * d;   // Basic control perimeter at 2d (mm)
+            const u1Edge = c + 2.0 * c + Math.PI * d;         // Edge column reduced perimeter u1* (mm)
+            const u1Corner = 2.0 * c + 0.5 * Math.PI * d;     // Corner column reduced perimeter u1* (mm)
+
+            // Eccentricity factors beta (Cl. 6.4.3(6) Fig. 6.21N)
+            const betaInternal = 1.15;
+            const betaEdge = 1.40;
+            const betaCorner = 1.50;
+
+            // Maximum punching resistance at column face u_0 (Cl. 6.4.5(3) Eq. 6.53)
+            const nuFactor = 0.6 * (1.0 - conc.fck / 250.0);
+            const vRdMax = 0.4 * nuFactor * fcdShear; // MPa
+
+            // Stud-reinforced punching resistance v_Rd,cs (Cl. 6.4.5 Eq. 6.52)
+            // Assume 8 rails of H10 studs (Asw = 8 * 78.5 = 628 mm^2 per perimeter) at radial spacing sr = 0.70 * d
+            const AswPerim = 628.0;
+            const sr = 0.70 * d;
+            const fywdEf = Math.min(fyd, 250.0 + 0.25 * d);
+            const vRdCsRaw = 0.75 * vRdc + 1.5 * (d / sr) * ((AswPerim * fywdEf) / (u1Internal * d));
+            const vRdCs = Math.min(vRdCsRaw, vRdMax * (u0Internal / u1Internal) * 0.92);
+
+            // Outer control perimeter u_out,ef where shear studs are no longer required
+            const vEdDesignStuds = vRdCs;
+            const uOutEf = (vEdDesignStuds * u1Internal) / vRdc;
+            const rOutMultiple = Math.max(2.1, (uOutEf - 4.0 * c) / (2.0 * Math.PI * d));
+
+            // Flexural resistance m_Rd (kNm/m) & total bay yield moment
+            const AsPerM = rho * 1000.0 * d; // mm^2/m
+            const xDepth = (AsPerM * fyd) / (0.8 * fcd * 1000.0);
+            const zLever = Math.min(0.95 * d, d - 0.4 * xDepth);
+            const mRdPerM = (AsPerM * fyd * zLever) / 1e6; // kNm/m
+
+            // Serviceability Cracking (Cl. 7.3.4) & Span/Depth (Cl. 7.4.2)
+            const rho0 = 1e-3 * Math.sqrt(conc.fck);
+            const KFlatSlab = 1.2; // BS EN 1992-1-1 Table 7.4N flat slab factor
+            let basicLd = 0;
+            if (rho <= rho0) {
+                basicLd = KFlatSlab * (11.0 + 1.5 * Math.sqrt(conc.fck) * (rho0 / rho) + 3.2 * Math.sqrt(conc.fck) * Math.pow(rho0 / rho - 1.0, 1.5));
+            } else {
+                basicLd = KFlatSlab * (11.0 + 1.5 * Math.sqrt(conc.fck) * (rho0 / rho) + (1.0 / 12.0) * Math.sqrt(conc.fck) * Math.sqrt(rho / rho0));
+            }
+            const actualLd = (L * 1000.0) / d;
+            const allowLd = Math.min(34.0, basicLd * (310.0 / 260.0)); // Assuming service stress sigma_s ~ 260 MPa
+
+            const util = state.loadPercent / 100.0;
+            let label1 = 'Concrete f_cd';
+            let val1 = `${fcd.toFixed(2)} MPa`;
+            let label2 = 'Perimeter u₁ (2d)';
+            let val2 = `${Math.round(u1Internal)} mm`;
+            let label3 = 'Factor β / k';
+            let val3 = `β=${betaInternal.toFixed(2)} / k=${kFactor.toFixed(2)}`;
+            let label4 = 'Resistance';
+            let val4 = `${vRdc.toFixed(2)} MPa`;
+            let label5 = 'Design Action';
+            let val5 = `${(vRdc * util).toFixed(2)} MPa`;
+            let label6 = 'Utilization (%)';
+            let liveHtml = '';
+            let peakStressMPa = vRdc * util;
+
+            // Mid-bay deflection & crack width estimates
+            let midBayDeflMm = ((L * 1000.0) / 340.0) * util + (util > 0.85 ? 16.0 * Math.pow((util - 0.85) / 0.4, 1.4) : 0);
+            let crackWidthMm = 0.26 * Math.pow(util, 1.25);
+
+            if (state.currentMode === 'punching_internal') {
+                const vEd = vRdc * util;
+                const VEdKN = (vEd * u1Internal * d) / (betaInternal * 1000.0);
+                const VRdcKN = (vRdc * u1Internal * d) / (betaInternal * 1000.0);
+                peakStressMPa = vEd;
+                val4 = `${vRdc.toFixed(2)} MPa`;
+                val5 = `${vEd.toFixed(2)} MPa`;
+                liveHtml = `v<sub>Rd,c</sub> = 0.12&times;${kFactor.toFixed(2)}&times;(100&times;${rhoL.toFixed(4)}&times;${conc.fck})<sup>1/3</sup> = <strong>${vRdc.toFixed(2)} MPa</strong> (V<sub>Rd,c</sub> = ${VRdcKN.toFixed(0)} kN) | v<sub>Ed</sub> = <strong>${vEd.toFixed(2)} MPa</strong> (${VEdKN.toFixed(0)} kN)`;
+
+            } else if (state.currentMode === 'punching_studs') {
+                const vEd = vRdCs * util;
+                const vEdU0 = vEd * (u1Internal / u0Internal);
+                peakStressMPa = vEdU0;
+                label2 = 'u₀ / u_out,ef';
+                val2 = `${Math.round(u0Internal)} / ${Math.round(uOutEf)}mm`;
+                label3 = 'v_Rd,max (u₀)';
+                val3 = `${vRdMax.toFixed(2)} MPa`;
+                val4 = `${vRdCs.toFixed(2)} MPa`;
+                val5 = `${vEd.toFixed(2)} MPa`;
+                liveHtml = `v<sub>Rd,cs</sub> = 0.75(${vRdc.toFixed(2)}) + 1.5(1/0.70)&times;(628&times;${fywdEf.toFixed(0)})/(${Math.round(u1Internal)}&times;${Math.round(d)}) = <strong>${vRdCs.toFixed(2)} MPa</strong> | v<sub>Ed,u0</sub> = <strong>${vEdU0.toFixed(2)}</strong> &le; v<sub>Rd,max</sub> = <strong>${vRdMax.toFixed(2)} MPa</strong>`;
+
+            } else if (state.currentMode === 'flexural_yield') {
+                const mColStripCap = mRdPerM * 1.35; // Concentrated column-strip capacity (kNm/m)
+                const mEd = mColStripCap * util;
+                peakStressMPa = fcd * Math.min(1.22, util * 0.92);
+                midBayDeflMm = ((L * 1000.0) / 280.0) * util + (util > 0.88 ? 28.0 * Math.pow((util - 0.88) / 0.37, 1.35) : 0);
+                label2 = 'NA Ratio x/d';
+                val2 = `${(xDepth / d).toFixed(3)} (z=${Math.round(zLever)}mm)`;
+                label3 = 'Annex I Split';
+                val3 = '75% Col / 25% Mid';
+                val4 = `${mColStripCap.toFixed(1)} kNm/m`;
+                val5 = `${mEd.toFixed(1)} kNm/m`;
+                liveHtml = `x/d = <strong>${(xDepth / d).toFixed(3)} &le; 0.45</strong> | Column-Strip m<sub>Rd</sub> = <strong>${mColStripCap.toFixed(1)} kNm/m</strong> | m<sub>Ed</sub> = <strong>${mEd.toFixed(1)} kNm/m</strong> (Middle-Strip = ${(mEd * 0.34).toFixed(1)} kNm/m)`;
+
+            } else if (state.currentMode === 'edge_corner_punching') {
+                const vEd = vRdc * util;
+                const VEdEdgeKN = (vEd * u1Edge * d) / (betaEdge * 1000.0);
+                const VRdcEdgeKN = (vRdc * u1Edge * d) / (betaEdge * 1000.0);
+                peakStressMPa = vEd;
+                label2 = 'Reduced u₁*';
+                val2 = `${Math.round(u1Edge)} mm (Edge)`;
+                label3 = 'Eccentric β';
+                val3 = `β=${betaEdge.toFixed(2)} (Corner 1.5)`;
+                val4 = `${vRdc.toFixed(2)} MPa`;
+                val5 = `${vEd.toFixed(2)} MPa`;
+                liveHtml = `u<sub>1</sub>* = ${Math.round(u1Edge)} mm (&beta; = <strong>1.40</strong> edge / <strong>1.50</strong> corner) | v<sub>Ed</sub> = (1.40&times;${VEdEdgeKN.toFixed(0)}kN)/(${Math.round(u1Edge)}&times;${Math.round(d)}) = <strong>${vEd.toFixed(2)} MPa</strong> / ${vRdc.toFixed(2)} MPa`;
+
+            } else if (state.currentMode === 'flexural_cracking') {
+                const srMaxMm = 3.4 * UK_NA.coverNom + 0.425 * 0.8 * 0.5 * (barDia / (rho * 2.2));
+                const sigmaS = 265.0 * util;
+                const wk = srMaxMm * Math.max(0.0, (sigmaS - 65.0 * Math.min(1, util * 2)) / UK_NA.Es);
+                crackWidthMm = wk;
+                peakStressMPa = fcd * 0.55 * util;
+                label2 = 'Spacing s_r,max';
+                val2 = `${Math.round(srMaxMm)} mm`;
+                label3 = 'Steel Stress σ_s';
+                val3 = `${sigmaS.toFixed(0)} MPa`;
+                val4 = '0.30 mm (w_max)';
+                val5 = `${wk.toFixed(2)} mm (w_k)`;
+                liveHtml = `s<sub>r,max</sub> = <strong>${Math.round(srMaxMm)} mm</strong> | &sigma;<sub>s,qp</sub> = <strong>${sigmaS.toFixed(0)} MPa</strong> &rarr; w<sub>k</sub> = <strong>${wk.toFixed(2)} mm</strong> vs w<sub>max</sub> = <strong>0.30 mm</strong> (UK NA Table NA.4)`;
+
+            } else if (state.currentMode === 'longterm_deflection') {
+                const deflLimMm = (L * 1000.0) / 250.0;
+                const actualDeflMm = deflLimMm * util;
+                midBayDeflMm = actualDeflMm;
+                peakStressMPa = fcd * 0.52 * util;
+                label2 = 'Actual L / d';
+                val2 = `${actualLd.toFixed(1)} (L=${L.toFixed(1)}m)`;
+                label3 = 'Allow (l/d)_lim';
+                val3 = `${allowLd.toFixed(1)} (K=1.2)`;
+                val4 = `${deflLimMm.toFixed(1)} mm (L/250)`;
+                val5 = `${actualDeflMm.toFixed(1)} mm (δ_lt)`;
+                liveHtml = `Actual L/d = ${Math.round(L * 1000)}/${Math.round(d)} = <strong>${actualLd.toFixed(1)}</strong> vs Allowable (l/d)<sub>lim</sub> = <strong>${allowLd.toFixed(1)}</strong> | &delta;<sub>lt</sub> = <strong>${actualDeflMm.toFixed(1)} mm</strong> / ${deflLimMm.toFixed(1)} mm`;
+            }
+
+            return {
+                conc, h, L, c, rho, d, fcd, fcdShear, fyd, kFactor, vRdc, vRdMax, vRdCs,
+                u0Internal, u1Internal, u1Edge, u1Corner, uOutEf, rOutMultiple,
+                betaInternal, betaEdge, betaCorner, mRdPerM, xDepth, zLever,
+                actualLd, allowLd, util, peakStressMPa, midBayDeflMm, crackWidthMm,
+                label1, val1, label2, val2, label3, val3, label4, val4, label5, val5, label6, liveHtml
+            };
+        }
+
+        // =========================================================================
+        // 3. PROCEDURAL CONCRETE TEXTURE & THREE.JS SCENE SETUP
+        // =========================================================================
+        function createConcreteTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#d8dde6';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            for (let i = 0; i < 5500; i++) {
+                const x = Math.random() * canvas.width;
+                const y = Math.random() * canvas.height;
+                const r = 0.6 + Math.random() * 1.8;
+                const shade = 165 + Math.floor(Math.random() * 65);
+                ctx.fillStyle = `rgba(${shade}, ${shade + 2}, ${shade + 6}, 0.26)`;
+                ctx.beginPath();
+                ctx.arc(x, y, r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Subtle soffit formwork panel grid lines
+            ctx.strokeStyle = 'rgba(100, 116, 139, 0.16)';
+            ctx.lineWidth = 1;
+            for (let g = 64; g < canvas.width; g += 64) {
+                ctx.beginPath();
+                ctx.moveTo(g, 0);
+                ctx.lineTo(g, canvas.height);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0, g);
+                ctx.lineTo(canvas.width, g);
+                ctx.stroke();
+            }
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(3, 3);
+            return tex;
+        }
+
+        const concreteTex = createConcreteTexture();
+
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x070b14);
+        scene.fog = new THREE.FogExp2(0x070b14, 0.014);
+
+        const camera = new THREE.PerspectiveCamera(42, Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight), 0.1, 120);
+        camera.position.set(5.4, 3.8, 5.6);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(Math.max(1, container.clientWidth), Math.max(1, container.clientHeight));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.target.set(0, 1.35, 0);
+        controls.minDistance = 1.6;
+        controls.maxDistance = 24;
+
+        scene.add(new THREE.AmbientLight(0xdbeafe, 0.72));
+
+        const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.92);
+        dirLight1.position.set(7, 12, 8);
+        dirLight1.castShadow = true;
+        dirLight1.shadow.mapSize.width = 1024;
+        dirLight1.shadow.mapSize.height = 1024;
+        scene.add(dirLight1);
+
+        const dirLight2 = new THREE.DirectionalLight(0x38bdf8, 0.44);
+        dirLight2.position.set(-7, 5, -6);
+        scene.add(dirLight2);
+
+        const gridHelper = new THREE.GridHelper(22, 44, 0x1e3a5f, 0x111d33);
+        gridHelper.position.y = 0;
+        scene.add(gridHelper);
+
+        // =========================================================================
+        // 4. PARAMETRIC 3D FLAT SLAB BAY, COLUMNS, REBAR MATS, STUD RAILS & CRACKS
+        // =========================================================================
+        let slabMesh = null;
+        let ghostMesh = null;
+        let wireframeMesh = null;
+        let basePositions = null;
+        let vertexMeta = null;
+        let visualDims = { W: 5.4, D: 5.4, H: 0.30, colW: 0.44, slabY: 1.65 };
+
+        const columnsGroup = new THREE.Group();
+        scene.add(columnsGroup);
+
+        const reinforcementGroup = new THREE.Group();
+        scene.add(reinforcementGroup);
+        let topMatBars = [];
+        let botMatBars = [];
+        let shearStudMeshes = [];
+
+        const crackGroup = new THREE.Group();
+        scene.add(crackGroup);
+        let crackMeshes = [];
+        let controlPerimeterLine = null;
+
+        function buildFlatSlabModel() {
+            if (slabMesh) {
+                scene.remove(slabMesh);
+                slabMesh.geometry.dispose();
+                slabMesh.material.dispose();
+            }
+            if (ghostMesh) {
+                scene.remove(ghostMesh);
+                ghostMesh.geometry.dispose();
+                ghostMesh.material.dispose();
+            }
+            if (wireframeMesh) {
+                scene.remove(wireframeMesh);
+                wireframeMesh.geometry.dispose();
+                wireframeMesh.material.dispose();
+            }
+
+            const calc = getEC2FlatSlabCalculations();
+
+            // Three.js axes mapping:
+            // X, Z = Flat Slab Bay Plan (-W/2 to +W/2)
+            // Y = Slab Thickness h (centered at slabY = 1.65)
+            const visualSpan = Math.max(4.6, Math.min(6.4, state.spanM * 0.72));
+            const visualH = Math.max(0.24, Math.min(0.42, (state.hMm / 1000.0) * 1.18));
+            const visualCol = Math.max(0.34, Math.min(0.68, (state.colCMm / 1000.0) * 1.15));
+            const slabY = 1.65;
+            visualDims = { W: visualSpan, D: visualSpan, H: visualH, colW: visualCol, slabY };
+
+            const segX = 68;
+            const segY = 6;
+            const segZ = 68;
+
+            const geometry = new THREE.BoxGeometry(visualSpan, visualH, visualSpan, segX, segY, segZ);
+            const posAttr = geometry.attributes.position;
+            const colors = new Float32Array(posAttr.count * 3);
+
+            basePositions = new Float32Array(posAttr.array.length);
+            basePositions.set(posAttr.array);
+
+            vertexMeta = new Array(posAttr.count);
+            for (let i = 0; i < posAttr.count; i++) {
+                const x = basePositions[i * 3];
+                const y = basePositions[i * 3 + 1];
+                const z = basePositions[i * 3 + 2];
+
+                const nx = x / (visualSpan / 2); // -1 to +1
+                const ny = y / (visualH / 2);    // -1 (soffit) to +1 (top face)
+                const nz = z / (visualSpan / 2); // -1 to +1
+
+                vertexMeta[i] = { nx, ny, nz, x0: x, y0: y, z0: z };
+                colors[i * 3] = 0.11;
+                colors[i * 3 + 1] = 0.31;
+                colors[i * 3 + 2] = 0.85;
+            }
+
+            geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+            const material = new THREE.MeshStandardMaterial({
+                map: concreteTex,
+                vertexColors: true,
+                metalness: 0.05,
+                roughness: 0.72,
+                transparent: state.showXray,
+                opacity: state.showXray ? 0.54 : 1.0,
+                depthWrite: !state.showXray,
+                side: THREE.DoubleSide
+            });
+
+            slabMesh = new THREE.Mesh(geometry, material);
+            slabMesh.castShadow = true;
+            slabMesh.receiveShadow = true;
+            slabMesh.position.y = slabY;
+            scene.add(slabMesh);
+
+            ghostMesh = new THREE.Mesh(geometry.clone(), new THREE.MeshBasicMaterial({
+                color: 0x38bdf8,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.08
+            }));
+            ghostMesh.position.copy(slabMesh.position);
+            ghostMesh.visible = state.showGhost;
+            scene.add(ghostMesh);
+
+            wireframeMesh = new THREE.Mesh(geometry.clone(), new THREE.MeshBasicMaterial({
+                color: 0x93c5fd,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.14
+            }));
+            wireframeMesh.position.copy(slabMesh.position);
+            wireframeMesh.visible = state.showWireframe;
+            scene.add(wireframeMesh);
+
+            buildSupportingColumns();
+            buildSlabRebarAndStudRails(calc);
+            buildSlabCrackOverlays();
+        }
+
+        function getActiveColumnCenters() {
+            const { W, colW } = visualDims;
+            if (state.currentMode === 'edge_corner_punching') {
+                // Edge column located right at the -X free slab edge + corner/interior support context
+                return [
+                    { x: -W / 2 + colW / 2 + 0.02, z: 0, isPrimary: true },
+                    { x:  W / 2 - colW / 2 - 0.02, z: 0, isPrimary: false }
+                ];
+            } else if (state.currentMode === 'flexural_yield' || state.currentMode === 'longterm_deflection') {
+                // 4 corner columns bounding a full interior flat slab bay so mid-bay sagging bowl is clear
+                const off = W * 0.36;
+                return [
+                    { x: -off, z: -off, isPrimary: true },
+                    { x:  off, z: -off, isPrimary: true },
+                    { x: -off, z:  off, isPrimary: true },
+                    { x:  off, z:  off, isPrimary: true }
+                ];
+            } else {
+                // Central internal column for Modes 1, 2, 5
+                return [
+                    { x: 0, z: 0, isPrimary: true }
+                ];
+            }
+        }
+
+        function buildSupportingColumns() {
+            while (columnsGroup.children.length > 0) {
+                const obj = columnsGroup.children[0];
+                if (obj.geometry) obj.geometry.dispose();
+                if (obj.material) obj.material.dispose();
+                columnsGroup.remove(obj);
+            }
+
+            const { H, colW, slabY } = visualDims;
+            const colHeight = slabY - H / 2;
+            const colMat = new THREE.MeshStandardMaterial({
+                color: 0x475569,
+                metalness: 0.25,
+                roughness: 0.65
+            });
+            const baseMat = new THREE.MeshStandardMaterial({
+                color: 0x1e293b,
+                metalness: 0.4,
+                roughness: 0.7
+            });
+
+            const cols = getActiveColumnCenters();
+            cols.forEach(col => {
+                const shaft = new THREE.Mesh(new THREE.BoxGeometry(colW, colHeight, colW), colMat);
+                shaft.position.set(col.x, colHeight / 2, col.z);
+                shaft.castShadow = true;
+                shaft.receiveShadow = true;
+                columnsGroup.add(shaft);
+
+                const base = new THREE.Mesh(new THREE.BoxGeometry(colW + 0.26, 0.08, colW + 0.26), baseMat);
+                base.position.set(col.x, 0.04, col.z);
+                columnsGroup.add(base);
+            });
+        }
+
+        function buildSlabRebarAndStudRails(calc) {
+            while (reinforcementGroup.children.length > 0) {
+                const obj = reinforcementGroup.children[0];
+                if (obj.geometry) obj.geometry.dispose();
+                if (obj.material) obj.material.dispose();
+                reinforcementGroup.remove(obj);
+            }
+            topMatBars = [];
+            botMatBars = [];
+            shearStudMeshes = [];
+
+            const { W, H, colW, slabY } = visualDims;
+            const barLen = W * 0.96;
+            const segs = 48;
+            const barRadius = 0.009;
+            const numGrid = 11;
+
+            const topY = H / 2 - H * 0.16;
+            const botY = -H / 2 + H * 0.16;
+
+            // Orthogonal Top Hogging Rebar Mat (X & Z directions)
+            for (let i = 0; i < numGrid; i++) {
+                const posOff = ((i / (numGrid - 1)) * 2 - 1) * (W * 0.45);
+                // X-bar
+                const gX = new THREE.CylinderGeometry(barRadius, barRadius, barLen, 8, segs);
+                gX.rotateZ(Math.PI / 2);
+                const mX = new THREE.Mesh(gX, new THREE.MeshStandardMaterial({
+                    color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.22, metalness: 0.7, roughness: 0.3
+                }));
+                mX.position.set(0, slabY + topY, posOff);
+                reinforcementGroup.add(mX);
+                topMatBars.push({ mesh: mX, baseArr: new Float32Array(gX.attributes.position.array), axis: 'x', off: posOff, localY: topY });
+
+                // Z-bar
+                const gZ = new THREE.CylinderGeometry(barRadius, barRadius, barLen, 8, segs);
+                gZ.rotateX(Math.PI / 2);
+                const mZ = new THREE.Mesh(gZ, new THREE.MeshStandardMaterial({
+                    color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.22, metalness: 0.7, roughness: 0.3
+                }));
+                mZ.position.set(posOff, slabY + topY + 0.012, 0);
+                reinforcementGroup.add(mZ);
+                topMatBars.push({ mesh: mZ, baseArr: new Float32Array(gZ.attributes.position.array), axis: 'z', off: posOff, localY: topY + 0.012 });
+            }
+
+            // Orthogonal Bottom Sagging Rebar Mat (X & Z directions)
+            for (let i = 0; i < numGrid; i++) {
+                const posOff = ((i / (numGrid - 1)) * 2 - 1) * (W * 0.45);
+                const gX = new THREE.CylinderGeometry(barRadius, barRadius, barLen, 8, segs);
+                gX.rotateZ(Math.PI / 2);
+                const mX = new THREE.Mesh(gX, new THREE.MeshStandardMaterial({
+                    color: 0x0ea5e9, emissive: 0x0369a1, emissiveIntensity: 0.2, metalness: 0.7, roughness: 0.3
+                }));
+                mX.position.set(0, slabY + botY, posOff);
+                reinforcementGroup.add(mX);
+                botMatBars.push({ mesh: mX, baseArr: new Float32Array(gX.attributes.position.array), axis: 'x', off: posOff, localY: botY });
+
+                const gZ = new THREE.CylinderGeometry(barRadius, barRadius, barLen, 8, segs);
+                gZ.rotateX(Math.PI / 2);
+                const mZ = new THREE.Mesh(gZ, new THREE.MeshStandardMaterial({
+                    color: 0x0ea5e9, emissive: 0x0369a1, emissiveIntensity: 0.2, metalness: 0.7, roughness: 0.3
+                }));
+                mZ.position.set(posOff, slabY + botY - 0.012, 0);
+                reinforcementGroup.add(mZ);
+                botMatBars.push({ mesh: mZ, baseArr: new Float32Array(gZ.attributes.position.array), axis: 'z', off: posOff, localY: botY - 0.012 });
+            }
+
+            // Headed Punching Shear Stud Rails around primary columns (especially prominent in Mode 2)
+            const showStuds = state.currentMode === 'punching_studs' || state.currentMode === 'edge_corner_punching';
+            if (showStuds) {
+                const cols = getActiveColumnCenters().filter(c => c.isPrimary);
+                const studGeom = new THREE.CylinderGeometry(0.011, 0.011, H * 0.78, 8);
+                const headGeom = new THREE.CylinderGeometry(0.025, 0.025, 0.014, 10);
+
+                cols.forEach(col => {
+                    const numRays = state.currentMode === 'edge_corner_punching' ? 5 : 8;
+                    for (let r = 0; r < numRays; r++) {
+                        const angle = state.currentMode === 'edge_corner_punching'
+                            ? (-Math.PI / 2) + (Math.PI * r) / (numRays - 1)
+                            : (2 * Math.PI * r) / numRays;
+
+                        for (let ring = 1; ring <= 4; ring++) {
+                            const rad = colW * 0.55 + ring * (H * 0.58);
+                            const sx = col.x + Math.cos(angle) * rad;
+                            const sz = col.z + Math.sin(angle) * rad;
+                            if (Math.abs(sx) > W * 0.47 || Math.abs(sz) > W * 0.47) continue;
+
+                            const mat = new THREE.MeshStandardMaterial({
+                                color: 0xf59e0b,
+                                emissive: 0xd97706,
+                                emissiveIntensity: 0.35,
+                                metalness: 0.75,
+                                roughness: 0.25
+                            });
+                            const studGroup = new THREE.Group();
+                            const stem = new THREE.Mesh(studGeom, mat);
+                            const topHead = new THREE.Mesh(headGeom, mat);
+                            topHead.position.y = H * 0.39;
+                            const botHead = new THREE.Mesh(headGeom, mat);
+                            botHead.position.y = -H * 0.39;
+                            studGroup.add(stem, topHead, botHead);
+                            studGroup.position.set(sx, slabY, sz);
+                            reinforcementGroup.add(studGroup);
+                            shearStudMeshes.push({ group: studGroup, mat, sx, sz, ring });
+                        }
+                    }
+                });
+            }
+        }
+
+        function buildSlabCrackOverlays() {
+            while (crackGroup.children.length > 0) {
+                const obj = crackGroup.children[0];
+                if (obj.geometry) obj.geometry.dispose();
+                if (obj.material) obj.material.dispose();
+                crackGroup.remove(obj);
+            }
+            crackMeshes = [];
+            controlPerimeterLine = null;
+            crackGroup.visible = state.showCracks;
+
+            const { W, H, colW, slabY } = visualDims;
+            const crackMat = () => new THREE.MeshBasicMaterial({
+                color: 0xf43f5e,
+                transparent: true,
+                opacity: 0.0,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            });
+
+            if (state.currentMode === 'punching_internal' || state.currentMode === 'punching_studs') {
+                // Circumferential u1 control perimeter ring at 2d + radial cracks around central column
+                const u1Radius = colW * 0.5 + 1.85 * H;
+                const ringGeom = new THREE.RingGeometry(u1Radius - 0.025, u1Radius + 0.025, 48);
+                ringGeom.rotateX(-Math.PI / 2);
+                const topRing = new THREE.Mesh(ringGeom, crackMat());
+                topRing.position.set(0, slabY + H / 2 + 0.005, 0);
+                crackGroup.add(topRing);
+                crackMeshes.push({ mesh: topRing, x: 0, z: 0, isTop: true, type: 'ring' });
+
+                const botRing = new THREE.Mesh(ringGeom.clone(), crackMat());
+                botRing.position.set(0, slabY - H / 2 - 0.005, 0);
+                crackGroup.add(botRing);
+                crackMeshes.push({ mesh: botRing, x: 0, z: 0, isTop: false, type: 'ring' });
+
+                // 8 radial flexural/punching cracks fanning outward on top surface
+                for (let r = 0; r < 8; r++) {
+                    const ang = (2 * Math.PI * r) / 8;
+                    const len = W * 0.34;
+                    const plane = new THREE.PlaneGeometry(len, 0.018);
+                    plane.rotateX(-Math.PI / 2);
+                    plane.rotateY(ang);
+                    const m = new THREE.Mesh(plane, crackMat());
+                    const dist = colW * 0.5 + len * 0.5;
+                    m.position.set(Math.cos(ang) * dist, slabY + H / 2 + 0.005, -Math.sin(ang) * dist);
+                    crackGroup.add(m);
+                    crackMeshes.push({ mesh: m, x: m.position.x, z: m.position.z, isTop: true, type: 'radial' });
+                }
+            } else if (state.currentMode === 'edge_corner_punching') {
+                // Open C-shaped eccentric punching perimeter u1* at the -X edge column
+                const colX = -W / 2 + colW / 2 + 0.02;
+                const u1Rad = colW * 0.5 + 1.75 * H;
+                const arcGeom = new THREE.RingGeometry(u1Rad - 0.028, u1Rad + 0.028, 32, 1, -Math.PI / 2, Math.PI);
+                arcGeom.rotateX(-Math.PI / 2);
+                const topArc = new THREE.Mesh(arcGeom, crackMat());
+                topArc.position.set(colX, slabY + H / 2 + 0.005, 0);
+                crackGroup.add(topArc);
+                crackMeshes.push({ mesh: topArc, x: colX, z: 0, isTop: true, type: 'ring' });
+            } else if (state.currentMode === 'flexural_yield' || state.currentMode === 'flexural_cracking' || state.currentMode === 'longterm_deflection') {
+                // Orthogonal mid-bay sagging yield lines on soffit & column-strip hogging cracks on top
+                const lineX = new THREE.PlaneGeometry(W * 0.85, 0.024);
+                lineX.rotateX(-Math.PI / 2);
+                const mBotX = new THREE.Mesh(lineX, crackMat());
+                mBotX.position.set(0, slabY - H / 2 - 0.005, 0);
+                crackGroup.add(mBotX);
+                crackMeshes.push({ mesh: mBotX, x: 0, z: 0, isTop: false, type: 'yield' });
+
+                const lineZ = new THREE.PlaneGeometry(0.024, W * 0.85);
+                lineZ.rotateX(-Math.PI / 2);
+                const mBotZ = new THREE.Mesh(lineZ, crackMat());
+                mBotZ.position.set(0, slabY - H / 2 - 0.005, 0);
+                crackGroup.add(mBotZ);
+                crackMeshes.push({ mesh: mBotZ, x: 0, z: 0, isTop: false, type: 'yield' });
+
+                // Hogging crack rings over the 4 corner columns
+                getActiveColumnCenters().forEach(col => {
+                    const ringG = new THREE.RingGeometry(colW * 0.65, colW * 0.72, 28);
+                    ringG.rotateX(-Math.PI / 2);
+                    const mTop = new THREE.Mesh(ringG, crackMat());
+                    mTop.position.set(col.x, slabY + H / 2 + 0.005, col.z);
+                    crackGroup.add(mTop);
+                    crackMeshes.push({ mesh: mTop, x: col.x, z: col.z, isTop: true, type: 'ring' });
+                });
+            }
+        }
+
+        // =========================================================================
+        // 5. STRESS COLORMAPPER & REAL-TIME 3D SLAB + MESH + STUD DEFORMATION
+        // =========================================================================
+        const tmpColor = new THREE.Color();
+        function stressToRGB(ratio, targetArray, idx) {
+            const t = Math.max(0, Math.min(1.25, ratio));
+            if (t < 0.22) {
+                const k = t / 0.22;
+                tmpColor.setRGB(0.11 + k * (0.02 - 0.11), 0.31 + k * (0.71 - 0.31), 0.85 + k * (0.83 - 0.85));
+            } else if (t < 0.46) {
+                const k = (t - 0.22) / 0.24;
+                tmpColor.setRGB(0.02 + k * (0.13 - 0.02), 0.71 + k * (0.77 - 0.71), 0.83 + k * (0.37 - 0.83));
+            } else if (t < 0.72) {
+                const k = (t - 0.46) / 0.26;
+                tmpColor.setRGB(0.13 + k * (0.92 - 0.13), 0.77 + k * (0.70 - 0.77), 0.37 + k * (0.03 - 0.37));
+            } else if (t <= 0.96) {
+                const k = (t - 0.72) / 0.24;
+                tmpColor.setRGB(0.92 + k * (0.96 - 0.92), 0.70 - k * 0.52, 0.03 + k * 0.15);
+            } else {
+                const k = (t - 0.96) / 0.29;
+                tmpColor.setRGB(0.96 + k * 0.02, 0.18 - k * 0.10, 0.18 + k * 0.38);
+            }
+            targetArray[idx] = tmpColor.r;
+            targetArray[idx + 1] = tmpColor.g;
+            targetArray[idx + 2] = tmpColor.b;
+        }
+
+        function evalSlabVerticalDisplacement(x, z, util, postAmp) {
+            const { W, H, colW } = visualDims;
+            const mode = state.currentMode;
+            const halfW = W / 2;
+
+            if (mode === 'punching_internal') {
+                // Slab outside punching cone drops abruptly relative to rigid column plug
+                const r = Math.hypot(x, z);
+                const coneR = colW * 0.5 + 1.65 * H;
+                const outsidePlug = 1.0 / (1.0 + Math.exp(-(r - coneR) * 14.0));
+                const bowl = Math.min(1.0, r / halfW);
+                return -(0.12 * util * bowl + 0.34 * postAmp * outsidePlug);
+
+            } else if (mode === 'punching_studs') {
+                // Controlled ductile deformation with shear studs bridging the cone
+                const r = Math.hypot(x, z);
+                const coneR = colW * 0.5 + 2.2 * H;
+                const outsideStuds = 1.0 / (1.0 + Math.exp(-(r - coneR) * 10.0));
+                const bowl = Math.min(1.0, r / halfW);
+                return -(0.14 * util * bowl + 0.18 * postAmp * outsideStuds);
+
+            } else if (mode === 'edge_corner_punching') {
+                // Asymmetric eccentric drop around the -X edge column
+                const colX = -halfW + colW / 2 + 0.02;
+                const r = Math.hypot(x - colX, z);
+                const coneR = colW * 0.5 + 1.55 * H;
+                const outsideEdgeCone = 1.0 / (1.0 + Math.exp(-(r - coneR) * 12.0));
+                const cantFactor = Math.max(0, (x - colX) / W);
+                return -(0.16 * util * cantFactor + 0.30 * postAmp * outsideEdgeCone * (0.4 + 0.6 * cantFactor));
+
+            } else if (mode === 'flexural_yield') {
+                // Two-way yield-line fold across mid-bay centrelines X=0 and Z=0
+                const foldX = Math.max(0, 1.0 - Math.abs(x) / (halfW * 0.72));
+                const foldZ = Math.max(0, 1.0 - Math.abs(z) / (halfW * 0.72));
+                const yieldBowl = (foldX + foldZ) * 0.5;
+                return -(0.16 * util + 0.34 * postAmp) * yieldBowl;
+
+            } else if (mode === 'flexural_cracking' || mode === 'longterm_deflection') {
+                // Smooth two-way parabolic creep deflection bowl bounded by 4 corner columns
+                const off = W * 0.36;
+                const cx = Math.cos((x / off) * (Math.PI / 2));
+                const cz = Math.cos((z / off) * (Math.PI / 2));
+                const bowl = Math.max(0, cx * cz);
+                const amp = mode === 'longterm_deflection' ? (0.26 * util + 0.28 * postAmp) : (0.18 * util + 0.16 * postAmp);
+                return -amp * bowl;
+            }
+            return 0;
+        }
+
+        function updateFlatSlabDeformation() {
+            if (!slabMesh || !basePositions || !vertexMeta) return;
+
+            const calc = getEC2FlatSlabCalculations();
+            const posAttr = slabMesh.geometry.attributes.position;
+            const colAttr = slabMesh.geometry.attributes.color;
+            const positions = posAttr.array;
+            const colors = colAttr.array;
+
+            const util = calc.util; // 0.0 to 1.25
+            const mode = state.currentMode;
+            const postCrit = Math.max(0, (util - 0.90) / 0.35);
+            const postAmp = Math.pow(postCrit, 1.3);
+            const { W, H, colW } = visualDims;
+
+            for (let i = 0; i < vertexMeta.length; i++) {
+                const idx = i * 3;
+                const { x0, y0, z0, ny } = vertexMeta[i];
+                const dy = evalSlabVerticalDisplacement(x0, z0, util, postAmp);
+                let stressRatio = 0;
+
+                if (mode === 'punching_internal') {
+                    const r = Math.hypot(x0, z0);
+                    const u1R = colW * 0.5 + 1.85 * H;
+                    const ringBand = Math.exp(-Math.pow((r - u1R) * 4.2, 2));
+                    const colEdge = Math.exp(-Math.pow((r - colW * 0.5) * 4.5, 2));
+                    stressRatio = (0.98 * util + 0.30 * postAmp) * (0.75 * ringBand + 0.45 * colEdge);
+
+                } else if (mode === 'punching_studs') {
+                    const r = Math.hypot(x0, z0);
+                    const u0R = colW * 0.5;
+                    const uOutR = colW * 0.5 + 2.4 * H;
+                    const innerPeak = Math.exp(-Math.pow((r - u0R) * 4.5, 2));
+                    const outerRing = Math.exp(-Math.pow((r - uOutR) * 3.8, 2));
+                    stressRatio = (1.02 * util + 0.28 * postAmp) * (0.85 * innerPeak + 0.52 * outerRing);
+
+                } else if (mode === 'flexural_yield') {
+                    // High hogging stress over 4 columns + high sagging stress along mid-bay X=0 and Z=0
+                    const off = W * 0.36;
+                    let minColDist = 99;
+                    [[-off, -off], [off, -off], [-off, off], [off, off]].forEach(([cx, cz]) => {
+                        minColDist = Math.min(minColDist, Math.hypot(x0 - cx, z0 - cz));
+                    });
+                    const colHog = Math.exp(-Math.pow(minColDist * 2.4, 2)) * (ny > 0 ? 1.0 : 0.45);
+                    const midSag = Math.max(Math.exp(-Math.pow(x0 * 2.5, 2)), Math.exp(-Math.pow(z0 * 2.5, 2))) * (ny < 0 ? 1.0 : 0.45);
+                    stressRatio = (0.96 * util + 0.30 * postAmp) * Math.max(colHog, 0.85 * midSag);
+
+                } else if (mode === 'edge_corner_punching') {
+                    const colX = -W / 2 + colW / 2 + 0.02;
+                    const r = Math.hypot(x0 - colX, z0);
+                    const innerBias = x0 > colX ? 1.0 : 0.55;
+                    const eccBand = Math.exp(-Math.pow((r - (colW * 0.5 + 1.5 * H)) * 4.0, 2)) * innerBias;
+                    stressRatio = (1.02 * util + 0.30 * postAmp) * eccBand;
+
+                } else if (mode === 'flexural_cracking' || mode === 'longterm_deflection') {
+                    const off = W * 0.36;
+                    const bowl = Math.max(0, Math.cos((x0 / off) * (Math.PI / 2)) * Math.cos((z0 / off) * (Math.PI / 2)));
+                    stressRatio = (0.82 * util + 0.28 * postAmp) * (0.45 + 0.65 * bowl) * Math.abs(ny);
+                }
+
+                positions[idx] = x0;
+                positions[idx + 1] = y0 + dy;
+                positions[idx + 2] = z0;
+
+                stressToRGB(stressRatio, colors, idx);
+            }
+
+            posAttr.needsUpdate = true;
+            colAttr.needsUpdate = true;
+            slabMesh.geometry.computeVertexNormals();
+            if (wireframeMesh) {
+                wireframeMesh.geometry.attributes.position.array.set(positions);
+                wireframeMesh.geometry.attributes.position.needsUpdate = true;
+            }
+
+            // Deform & color top/bottom orthogonal reinforcement mats
+            const updateMatBars = (barsArr, isTop) => {
+                barsArr.forEach(bar => {
+                    const pos = bar.mesh.geometry.attributes.position;
+                    const arr = pos.array;
+                    const base = bar.baseArr;
+                    for (let k = 0; k < pos.count; k++) {
+                        const idx = k * 3;
+                        const bx0 = base[idx];
+                        const by0 = base[idx + 1];
+                        const bz0 = base[idx + 2];
+                        const worldX = bar.axis === 'x' ? bx0 : bar.off;
+                        const worldZ = bar.axis === 'x' ? bar.off : bz0;
+                        const dy = evalSlabVerticalDisplacement(worldX, worldZ, util, postAmp);
+                        arr[idx] = bx0;
+                        arr[idx + 1] = by0 + dy;
+                        arr[idx + 2] = bz0;
+                    }
+                    pos.needsUpdate = true;
+
+                    const inColStrip = Math.abs(bar.off) < W * 0.25 || (mode === 'flexural_yield' && Math.abs(Math.abs(bar.off) - W * 0.36) < W * 0.16);
+                    const yieldActive = (mode === 'flexural_yield' && ((isTop && inColStrip) || (!isTop && !inColStrip)) && util > 0.85)
+                                     || ((mode === 'punching_internal' || mode === 'edge_corner_punching') && isTop && inColStrip && util > 0.90);
+
+                    if (yieldActive) {
+                        bar.mesh.material.color.setHex(0xf43f5e);
+                        bar.mesh.material.emissive.setHex(0xe11d48);
+                    } else if (util > 0.65 && inColStrip) {
+                        bar.mesh.material.color.setHex(0xf59e0b);
+                        bar.mesh.material.emissive.setHex(0xd97706);
+                    } else {
+                        bar.mesh.material.color.setHex(isTop ? 0x38bdf8 : 0x0ea5e9);
+                        bar.mesh.material.emissive.setHex(0x0284c7);
+                    }
+                });
+            };
+            updateMatBars(topMatBars, true);
+            updateMatBars(botMatBars, false);
+
+            // Update headed shear studs vertical tracking & yield glow
+            shearStudMeshes.forEach(st => {
+                const dy = evalSlabVerticalDisplacement(st.sx, st.sz, util, postAmp);
+                st.group.position.y = visualDims.slabY + dy;
+                if (util >= 0.90 && st.ring <= 2) {
+                    st.mat.color.setHex(0xf43f5e);
+                    st.mat.emissive.setHex(0xe11d48);
+                } else {
+                    st.mat.color.setHex(0xf59e0b);
+                    st.mat.emissive.setHex(0xd97706);
+                }
+            });
+
+            // Update 3D crack rings & yield lines
+            const crackThreshold = mode === 'flexural_cracking' ? 0.22 : 0.32;
+            const crackProgress = Math.max(0, Math.min(1.25, (util - crackThreshold) / (1.0 - crackThreshold)));
+            crackMeshes.forEach(cm => {
+                const dy = evalSlabVerticalDisplacement(cm.x, cm.z, util, postAmp);
+                cm.mesh.position.y = visualDims.slabY + (cm.isTop ? H / 2 + 0.006 : -H / 2 - 0.006) + dy;
+                cm.mesh.material.opacity = Math.min(0.88, crackProgress * 0.80);
+            });
+
+            // Update Telemetry Cards & Canvas HUD
+            document.getElementById('stress-peak-badge').textContent = `${calc.peakStressMPa.toFixed(2)} MPa`;
+            document.getElementById('hud-slab-dims').textContent = `${calc.h}mm / ${calc.L.toFixed(1)}m / ${calc.c}mm`;
+            document.getElementById('hud-rebar-info').textContent = `${Math.round(calc.d)} mm / ${state.rhoPct.toFixed(2)}%`;
+            document.getElementById('hud-perim-beta').textContent = `${Math.round(mode === 'edge_corner_punching' ? calc.u1Edge : calc.u1Internal)} mm / β=${(mode === 'edge_corner_punching' ? calc.betaEdge : calc.betaInternal).toFixed(2)}`;
+            document.getElementById('hud-defl-crack').textContent = `${calc.midBayDeflMm.toFixed(1)} mm / ${calc.crackWidthMm.toFixed(2)} mm`;
+
+            document.getElementById('strip-eff-d').textContent = `${Math.round(calc.d)} mm`;
+            document.getElementById('strip-k').textContent = `${calc.kFactor.toFixed(2)}`;
+
+            document.getElementById('ec2-label-1').textContent = calc.label1;
+            document.getElementById('ec2-val-1').textContent = calc.val1;
+            document.getElementById('ec2-label-2').textContent = calc.label2;
+            document.getElementById('ec2-val-2').textContent = calc.val2;
+            document.getElementById('ec2-label-3').textContent = calc.label3;
+            document.getElementById('ec2-val-3').textContent = calc.val3;
+            document.getElementById('ec2-label-4').textContent = calc.label4;
+            document.getElementById('ec2-val-4').textContent = calc.val4;
+            document.getElementById('ec2-label-5').textContent = calc.label5;
+            document.getElementById('ec2-val-5').textContent = calc.val5;
+            document.getElementById('ec2-label-6').textContent = calc.label6;
+
+            const utilValEl = document.getElementById('ec2-val-6');
+            utilValEl.textContent = `${state.loadPercent.toFixed(1)}%`;
+            utilValEl.className = util <= 1.00 ? 'text-sm font-bold text-emerald-400 mt-0.5' : 'text-sm font-bold text-rose-400 mt-0.5';
+
+            document.getElementById('chart-uout-label').textContent = `u_out @ ${calc.rOutMultiple.toFixed(1)}d`;
+
+            const liveCalcEl = document.getElementById('info-live-calc');
+            liveCalcEl.innerHTML = calc.liveHtml;
+
+            const passFailEl = document.getElementById('ec2-pass-fail-badge');
+            const ldBadge = document.getElementById('chart-ld-badge');
+            const hudState = document.getElementById('hud-state');
+
+            if (util <= 1.00) {
+                passFailEl.textContent = `PASS (${state.loadPercent.toFixed(0)}%)`;
+                passFailEl.className = 'text-[11px] font-mono font-bold px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 tabular-nums';
+                liveCalcEl.className = 'text-[11px] text-emerald-300 leading-relaxed bg-emerald-950/20 p-2 rounded border border-emerald-500/20 tabular-nums';
+                ldBadge.textContent = util < 0.30 ? 'Stage I' : 'Stage II';
+                ldBadge.className = 'text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+                hudState.textContent = util < 0.30 ? 'ELASTIC UNCRACKED' : 'STAGE II CRACKED SERVICE';
+                hudState.className = 'text-emerald-400 font-bold';
+            } else {
+                passFailEl.textContent = `FAIL (${state.loadPercent.toFixed(0)}%)`;
+                passFailEl.className = 'text-[11px] font-mono font-bold px-2.5 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/50 tabular-nums';
+                liveCalcEl.className = 'text-[11px] text-rose-300 leading-relaxed bg-rose-950/25 p-2 rounded border border-rose-500/30 tabular-nums';
+                ldBadge.textContent = 'Limit Exceeded';
+                ldBadge.className = 'text-[9px] font-mono px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30';
+                hudState.textContent = 'ULS / SLS LIMIT EXCEEDED';
+                hudState.className = 'text-rose-400 font-bold';
+            }
+        }
+
+        // =========================================================================
+        // 6. DUAL REAL-TIME 2D CHARTS (LOAD-DEFLECTION & PUNCHING SHEAR PROFILE)
+        // =========================================================================
+        const canvasLD = document.getElementById('chart-load-defl');
+        const ctxLD = canvasLD.getContext('2d');
+        const canvasSP = document.getElementById('chart-shear-profile');
+        const ctxSP = canvasSP.getContext('2d');
+
+        function drawLoadDeflectionChart() {
+            const rect = canvasLD.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            const w = rect.width - 12;
+            const h = rect.height - 12;
+            if (w <= 0 || h <= 0) return;
+
+            canvasLD.width = w * dpr;
+            canvasLD.height = h * dpr;
+            ctxLD.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctxLD.clearRect(0, 0, w, h);
+
+            const padL = 28, padR = 8, padT = 10, padB = 18;
+            const plotW = w - padL - padR;
+            const plotH = h - padT - padB;
+
+            ctxLD.strokeStyle = 'rgba(51, 65, 85, 0.45)';
+            ctxLD.lineWidth = 1;
+            for (let i = 0; i <= 4; i++) {
+                const y = padT + (plotH * i) / 4;
+                ctxLD.beginPath();
+                ctxLD.moveTo(padL, y);
+                ctxLD.lineTo(padL + plotW, y);
+                ctxLD.stroke();
+            }
+
+            ctxLD.strokeStyle = '#64748b';
+            ctxLD.lineWidth = 1.2;
+            ctxLD.beginPath();
+            ctxLD.moveTo(padL, padT);
+            ctxLD.lineTo(padL, padT + plotH);
+            ctxLD.lineTo(padL + plotW, padT + plotH);
+            ctxLD.stroke();
+
+            ctxLD.fillStyle = '#94a3b8';
+            ctxLD.font = '8px "JetBrains Mono", monospace';
+            ctxLD.fillText('1.25', 2, padT + 5);
+            ctxLD.fillText('1.0', 5, padT + plotH * 0.20 + 3);
+            ctxLD.fillText('0', 14, padT + plotH + 3);
+            ctxLD.fillText('Slab Deflection δ →', padL + plotW * 0.16, h - 4);
+
+            const yLimit = padT + plotH * (1 - 1.0 / 1.25);
+            ctxLD.save();
+            ctxLD.setLineDash([3, 3]);
+            ctxLD.strokeStyle = 'rgba(244, 63, 94, 0.55)';
+            ctxLD.beginPath();
+            ctxLD.moveTo(padL, yLimit);
+            ctxLD.lineTo(padL + plotW, yLimit);
+            ctxLD.stroke();
+            ctxLD.restore();
+
+            const isBrittle = ['punching_internal', 'edge_corner_punching'].includes(state.currentMode);
+            const steps = 60;
+            const pts = [];
+
+            for (let s = 0; s <= steps; s++) {
+                const t = s / steps;
+                let loadRatio = 0;
+                if (isBrittle) {
+                    if (t <= 0.14) loadRatio = (t / 0.14) * 0.26;
+                    else if (t <= 0.56) loadRatio = 0.26 + ((t - 0.14) / 0.42) * 0.74;
+                    else loadRatio = 1.0 - 0.58 * Math.pow((t - 0.56) / 0.44, 1.1);
+                } else {
+                    if (t <= 0.12) loadRatio = (t / 0.12) * 0.25;
+                    else if (t <= 0.44) loadRatio = 0.25 + ((t - 0.12) / 0.32) * 0.73;
+                    else loadRatio = 0.98 + 0.05 * Math.sin(((t - 0.44) / 0.56) * Math.PI * 0.65);
+                }
+                pts.push({
+                    x: padL + t * plotW,
+                    y: padT + plotH * (1 - loadRatio / 1.25)
+                });
+            }
+
+            ctxLD.strokeStyle = '#38bdf8';
+            ctxLD.lineWidth = 2.1;
+            ctxLD.beginPath();
+            pts.forEach((pt, idx) => idx === 0 ? ctxLD.moveTo(pt.x, pt.y) : ctxLD.lineTo(pt.x, pt.y));
+            ctxLD.stroke();
+
+            const limitT = isBrittle ? 0.56 : 0.46;
+            const limitIdx = Math.round(limitT * steps);
+            ctxLD.fillStyle = '#f43f5e';
+            ctxLD.beginPath();
+            ctxLD.arc(pts[limitIdx].x, pts[limitIdx].y, 3.6, 0, Math.PI * 2);
+            ctxLD.fill();
+
+            const normP = state.loadPercent / 125.0;
+            const activeT = normP <= 0.80 ? (normP / 0.80) * limitT : limitT + ((normP - 0.80) / 0.20) * (1.0 - limitT);
+            const activeIdx = Math.min(steps, Math.max(0, Math.round(activeT * steps)));
+            const activePt = pts[activeIdx];
+
+            ctxLD.fillStyle = '#ffffff';
+            ctxLD.strokeStyle = '#38bdf8';
+            ctxLD.lineWidth = 2;
+            ctxLD.beginPath();
+            ctxLD.arc(activePt.x, activePt.y, 4.0, 0, Math.PI * 2);
+            ctxLD.fill();
+            ctxLD.stroke();
+        }
+
+        function drawPunchingShearProfileChart() {
+            const rect = canvasSP.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            const w = rect.width - 12;
+            const h = rect.height - 12;
+            if (w <= 0 || h <= 0) return;
+
+            canvasSP.width = w * dpr;
+            canvasSP.height = h * dpr;
+            ctxSP.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctxSP.clearRect(0, 0, w, h);
+
+            const calc = getEC2FlatSlabCalculations();
+            const padL = 28, padR = 10, padT = 10, padB = 18;
+            const plotW = w - padL - padR;
+            const plotH = h - padT - padB;
+
+            // Grid
+            ctxSP.strokeStyle = 'rgba(51, 65, 85, 0.45)';
+            ctxSP.lineWidth = 1;
+            for (let i = 0; i <= 4; i++) {
+                const y = padT + (plotH * i) / 4;
+                ctxSP.beginPath();
+                ctxSP.moveTo(padL, y);
+                ctxSP.lineTo(padL + plotW, y);
+                ctxSP.stroke();
+            }
+
+            ctxSP.strokeStyle = '#64748b';
+            ctxSP.lineWidth = 1.2;
+            ctxSP.beginPath();
+            ctxSP.moveTo(padL, padT);
+            ctxSP.lineTo(padL, padT + plotH);
+            ctxSP.lineTo(padL + plotW, padT + plotH);
+            ctxSP.stroke();
+
+            // Distance axis r/d from 0 (column face u0) to 4.0d
+            ctxSP.fillStyle = '#94a3b8';
+            ctxSP.font = '8px "JetBrains Mono", monospace';
+            ctxSP.fillText('v_max', 2, padT + 6);
+            ctxSP.fillText('u₀', padL - 2, h - 4);
+            ctxSP.fillText('u₁(2d)', padL + plotW * 0.44, h - 4);
+            ctxSP.fillText('4d →', padL + plotW * 0.84, h - 4);
+
+            // Vertical marker at u1 (r = 2.0d -> 50% of plotW)
+            const xU1 = padL + plotW * 0.50;
+            ctxSP.save();
+            ctxSP.setLineDash([3, 3]);
+            ctxSP.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+            ctxSP.beginPath();
+            ctxSP.moveTo(xU1, padT);
+            ctxSP.lineTo(xU1, padT + plotH);
+            ctxSP.stroke();
+            ctxSP.restore();
+
+            // Resistance Step Envelope: v_Rd,max at u0, v_Rd,cs (if studs) up to u_out,ef, and v_Rd,c beyond
+            const maxScale = calc.vRdMax * 1.15;
+            const yVRdc = padT + plotH * (1 - calc.vRdc / maxScale);
+            const yVRdcs = padT + plotH * (1 - calc.vRdCs / maxScale);
+            const xUout = padL + plotW * Math.min(0.92, (calc.rOutMultiple / 4.0));
+
+            ctxSP.strokeStyle = '#22c55e';
+            ctxSP.lineWidth = 1.6;
+            ctxSP.beginPath();
+            if (state.currentMode === 'punching_studs') {
+                ctxSP.moveTo(padL, yVRdcs);
+                ctxSP.lineTo(xUout, yVRdcs);
+                ctxSP.lineTo(xUout, yVRdc);
+                ctxSP.lineTo(padL + plotW, yVRdc);
+            } else {
+                ctxSP.moveTo(padL, yVRdc);
+                ctxSP.lineTo(padL + plotW, yVRdc);
+            }
+            ctxSP.stroke();
+
+            // Applied shear stress profile v_Ed(r) = (beta * V_Ed) / (u(r) * d) decaying as 1 / (4c + 2*pi*r)
+            const targetVAtU1 = (state.currentMode === 'punching_studs' ? calc.vRdCs : calc.vRdc) * calc.util;
+            const steps = 50;
+            ctxSP.strokeStyle = state.loadPercent > 100 ? '#f43f5e' : '#38bdf8';
+            ctxSP.lineWidth = 2.1;
+            ctxSP.beginPath();
+            for (let s = 0; s <= steps; s++) {
+                const rOverD = (s / steps) * 4.0;
+                const uRatio = (4 * calc.c + 2 * Math.PI * 2.0 * calc.d) / (4 * calc.c + 2 * Math.PI * rOverD * calc.d);
+                const vAtR = Math.min(maxScale, targetVAtU1 * uRatio);
+                const px = padL + (s / steps) * plotW;
+                const py = padT + plotH * (1 - vAtR / maxScale);
+                if (s === 0) ctxSP.moveTo(px, py);
+                else ctxSP.lineTo(px, py);
+            }
+            ctxSP.stroke();
+
+            // Dot at u1 (2d)
+            const yAtU1 = padT + plotH * (1 - Math.min(maxScale, targetVAtU1) / maxScale);
+            ctxSP.fillStyle = state.loadPercent > 100 ? '#f43f5e' : '#38bdf8';
+            ctxSP.beginPath();
+            ctxSP.arc(xU1, yAtU1, 3.6, 0, Math.PI * 2);
+            ctxSP.fill();
+        }
+
+        // =========================================================================
+        // 7. CAMERA PRESETS & UI EVENT BINDINGS
+        // =========================================================================
+        const CAMERA_PRESETS = {
+            isometric: { pos: new THREE.Vector3(5.4, 3.8, 5.6),  target: new THREE.Vector3(0, 1.35, 0) },
+            soffit:    { pos: new THREE.Vector3(3.2, 0.45, 3.4), target: new THREE.Vector3(0, 1.45, 0) },
+            plan:      { pos: new THREE.Vector3(0.01, 7.6, 0.01), target: new THREE.Vector3(0, 1.65, 0) },
+            elevation: { pos: new THREE.Vector3(0.0, 1.65, 7.2), target: new THREE.Vector3(0, 1.35, 0) }
+        };
+
+        let cameraTransition = null;
+
+        function setCameraPreset(camName) {
+            const preset = CAMERA_PRESETS[camName];
+            if (!preset) return;
+            state.activeCam = camName;
+            document.querySelectorAll('.cam-btn').forEach(btn => {
+                const active = btn.dataset.cam === camName;
+                btn.className = active
+                    ? 'cam-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40 transition'
+                    : 'cam-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition';
+            });
+            cameraTransition = {
+                startPos: camera.position.clone(),
+                endPos: preset.pos.clone(),
+                startTarget: controls.target.clone(),
+                endTarget: preset.target.clone(),
+                progress: 0
+            };
+        }
+
+        function syncModeInfoCard() {
+            const modeObj = EC2_SLAB_MODES[state.currentMode];
+            document.getElementById('info-clause').innerHTML = modeObj.clause;
+            document.getElementById('info-title').innerHTML = modeObj.title;
+            const ductEl = document.getElementById('info-ductility');
+            ductEl.innerHTML = modeObj.ductility;
+            ductEl.className = `text-[10px] font-mono font-semibold ${modeObj.ductilityColor}`;
+            document.getElementById('info-equation').innerHTML = modeObj.equation;
+            document.getElementById('info-eq-vars').innerHTML = modeObj.eqVars;
+            document.getElementById('info-desc').innerHTML = modeObj.desc;
+            document.getElementById('info-mitigation').innerHTML = modeObj.mitigation;
+            document.getElementById('info-indicators').innerHTML = modeObj.indicators.map(txt => `<li>${txt}</li>`).join('');
+            document.getElementById('slider-action-label').innerHTML = modeObj.sliderLabel;
+
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                const active = btn.dataset.mode === state.currentMode;
+                btn.className = active
+                    ? 'mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-sky-500/50 bg-sky-500/15 text-sky-300 shadow-sm'
+                    : 'mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-[#1e293b] bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white';
+            });
+        }
+
+        function readInputs() {
+            const hVal = parseFloat(document.getElementById('input-h').value);
+            const lVal = parseFloat(document.getElementById('input-l').value);
+            const cVal = parseFloat(document.getElementById('input-c').value);
+            const rhoVal = parseFloat(document.getElementById('input-rho').value);
+
+            if (!Number.isNaN(hVal)) state.hMm = Math.max(200, Math.min(350, hVal));
+            if (!Number.isNaN(lVal)) state.spanM = Math.max(6.0, Math.min(9.0, lVal));
+            if (!Number.isNaN(cVal)) state.colCMm = Math.max(300, Math.min(600, cVal));
+            if (!Number.isNaN(rhoVal)) state.rhoPct = Math.max(0.50, Math.min(1.50, rhoVal));
+
+            state.gradeKey = document.getElementById('concrete-grade-select').value;
+            rebuildAndRefreshAll();
+        }
+
+        function rebuildAndRefreshAll() {
+            buildFlatSlabModel();
+            updateFlatSlabDeformation();
+            drawLoadDeflectionChart();
+            drawPunchingShearProfileChart();
+        }
+
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.currentMode = btn.dataset.mode;
+                syncModeInfoCard();
+                rebuildAndRefreshAll();
+            });
+        });
+
+        document.querySelectorAll('.cam-btn').forEach(btn => {
+            btn.addEventListener('click', () => setCameraPreset(btn.dataset.cam));
+        });
+
+        ['concrete-grade-select', 'input-h', 'input-l', 'input-c', 'input-rho'].forEach(id => {
+            document.getElementById(id).addEventListener('input', readInputs);
+            document.getElementById(id).addEventListener('change', readInputs);
+        });
+
+        const btnXray = document.getElementById('toggle-xray');
+        btnXray.addEventListener('click', () => {
+            state.showXray = !state.showXray;
+            if (slabMesh) {
+                slabMesh.material.transparent = state.showXray;
+                slabMesh.material.opacity = state.showXray ? 0.54 : 1.0;
+                slabMesh.material.depthWrite = !state.showXray;
+                slabMesh.material.needsUpdate = true;
+            }
+            btnXray.className = state.showXray
+                ? 'px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 text-amber-300 border border-amber-500/40 transition flex items-center gap-1.5'
+                : 'px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 border border-transparent transition flex items-center gap-1.5';
+        });
+
+        const btnCracks = document.getElementById('toggle-cracks');
+        btnCracks.addEventListener('click', () => {
+            state.showCracks = !state.showCracks;
+            crackGroup.visible = state.showCracks;
+            btnCracks.className = state.showCracks
+                ? 'px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 text-rose-300 border border-rose-500/40 transition flex items-center gap-1.5'
+                : 'px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 border border-transparent transition flex items-center gap-1.5';
+        });
+
+        const btnWireframe = document.getElementById('toggle-wireframe');
+        btnWireframe.addEventListener('click', () => {
+            state.showWireframe = !state.showWireframe;
+            if (wireframeMesh) wireframeMesh.visible = state.showWireframe;
+            btnWireframe.className = state.showWireframe
+                ? 'px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 text-sky-300 border border-slate-600/60 transition flex items-center gap-1.5'
+                : 'px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 border border-transparent transition flex items-center gap-1.5';
+        });
+
+        const btnGhost = document.getElementById('toggle-ghost');
+        btnGhost.addEventListener('click', () => {
+            state.showGhost = !state.showGhost;
+            if (ghostMesh) ghostMesh.visible = state.showGhost;
+            btnGhost.className = state.showGhost
+                ? 'px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 text-sky-300 border border-slate-600/60 transition flex items-center gap-1.5'
+                : 'px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 border border-transparent transition flex items-center gap-1.5';
+        });
+
+        const btnPlayPause = document.getElementById('btn-play-pause');
+        const iconPlay = document.getElementById('icon-play');
+        const iconPause = document.getElementById('icon-pause');
+        const playPauseLabel = document.getElementById('play-pause-label');
+
+        function setPlayingState(playing) {
+            state.isPlaying = playing;
+            iconPause.classList.toggle('hidden', !playing);
+            iconPlay.classList.toggle('hidden', playing);
+            playPauseLabel.textContent = playing ? 'Pause' : 'Play';
+        }
+
+        btnPlayPause.addEventListener('click', () => {
+            if (!state.isPlaying && state.loadPercent >= 125) state.loadPercent = 0;
+            setPlayingState(!state.isPlaying);
+        });
+
+        const loadSlider = document.getElementById('load-slider');
+        const loadValueEl = document.getElementById('load-value');
+
+        document.getElementById('btn-reset').addEventListener('click', () => {
+            state.loadPercent = 0;
+            loadSlider.value = 0;
+            loadValueEl.textContent = '0.0%';
+            updateFlatSlabDeformation();
+            drawLoadDeflectionChart();
+            drawPunchingShearProfileChart();
+        });
+
+        const speeds = [1.0, 1.5, 2.0, 0.5];
+        let speedIdx = 0;
+        const btnSpeed = document.getElementById('btn-speed');
+        btnSpeed.addEventListener('click', () => {
+            speedIdx = (speedIdx + 1) % speeds.length;
+            state.speedMultiplier = speeds[speedIdx];
+            btnSpeed.textContent = `${state.speedMultiplier.toFixed(1)}×`;
+        });
+
+        loadSlider.addEventListener('input', (e) => {
+            setPlayingState(false);
+            state.loadPercent = parseFloat(e.target.value);
+            loadValueEl.textContent = `${state.loadPercent.toFixed(1)}%`;
+            updateFlatSlabDeformation();
+            drawLoadDeflectionChart();
+            drawPunchingShearProfileChart();
+        });
+
+        function handleResize() {
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            if (width > 0 && height > 0) {
+                camera.aspect = width / height;
+                camera.updateProjectionMatrix();
+                renderer.setSize(width, height);
+            }
+            drawLoadDeflectionChart();
+            drawPunchingShearProfileChart();
+        }
+        window.addEventListener('resize', handleResize);
+
+        // =========================================================================
+        // 8. MAIN 60FPS ANIMATION LOOP
+        // =========================================================================
+        let lastFrameTime = performance.now();
+        let pauseHoldTimer = 0;
+
+        function animate(now) {
+            requestAnimationFrame(animate);
+            const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+            lastFrameTime = now;
+
+            if (cameraTransition) {
+                cameraTransition.progress += dt * 2.6;
+                const t = Math.min(1, cameraTransition.progress);
+                const ease = 1 - Math.pow(1 - t, 3);
+                camera.position.lerpVectors(cameraTransition.startPos, cameraTransition.endPos, ease);
+                controls.target.lerpVectors(cameraTransition.startTarget, cameraTransition.endTarget, ease);
+                if (t >= 1) cameraTransition = null;
+            }
+
+            if (state.isPlaying) {
+                if (state.loadPercent < 125) {
+                    const baseSpeed = state.loadPercent > 85 ? 14.0 : 25.0;
+                    state.loadPercent = Math.min(125, state.loadPercent + baseSpeed * state.speedMultiplier * dt);
+                    loadSlider.value = state.loadPercent;
+                    loadValueEl.textContent = `${state.loadPercent.toFixed(1)}%`;
+                    updateFlatSlabDeformation();
+                    drawLoadDeflectionChart();
+                    drawPunchingShearProfileChart();
+                    pauseHoldTimer = 0;
+                } else {
+                    pauseHoldTimer += dt;
+                    if (pauseHoldTimer > 1.5) {
+                        state.loadPercent = 0;
+                        pauseHoldTimer = 0;
+                    }
+                }
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        window.onload = function () {
+            syncModeInfoCard();
+            rebuildAndRefreshAll();
+            handleResize();
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html>
