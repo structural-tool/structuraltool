@@ -1,0 +1,1936 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BS EN 1995-1-1 &amp; UK NA Timber Column Failure Simulator</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js (r128) & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        body {
+            background-color: #0a0f1d;
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+        .cad-grid-bg {
+            background-image:
+                linear-gradient(to right, rgba(30, 41, 59, 0.34) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(30, 41, 59, 0.34) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 17px;
+            width: 17px;
+            border-radius: 50%;
+            background: #38bdf8;
+            border: 2px solid #0a0f1d;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.65);
+            transition: transform 0.1s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 5px;
+            cursor: pointer;
+            background: #1e293b;
+            border-radius: 999px;
+            border: 1px solid #334155;
+        }
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            opacity: 0.75;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0a0f1d;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-sky-500/30 selection:text-sky-200">
+
+    <!-- Top Engineering Header Bar -->
+    <header class="bg-[#111827]/95 border-b border-[#1e293b] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 sticky top-0 z-30 backdrop-blur-md">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-lg bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400 shadow-inner">
+                <!-- Timber Column Elevation & Grain SVG Icon -->
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="6" y="3" width="12" height="18" rx="1.5" />
+                    <path d="M9.5 4c-1.5 4.5 1.5 11.5 0 16M14.5 4c-1.5 4.5 1.5 11.5 0 16" stroke-linecap="round" />
+                </svg>
+            </div>
+            <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <h1 class="text-sm sm:text-base font-bold tracking-tight text-slate-100">BS EN 1995-1-1 &amp; UK NA TIMBER COLUMN SIMULATOR</h1>
+                    <span class="hidden sm:inline-block text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-400 border border-sky-500/30">BS EN 1995-1-1 &amp; UK NA</span>
+                </div>
+                <p class="text-[11px] text-slate-400">3D Wood-Grain Stress Heatmap, &lambda;<sub>rel</sub> / &beta;<sub>c</sub> / k<sub>c,y</sub> / k<sub>c,z</sub> / k<sub>c,90</sub> Verification &amp; Buckling Stability</p>
+            </div>
+        </div>
+
+        <!-- Six BS EN 1995-1-1 Column Failure Mode Navigation Tabs -->
+        <nav id="mode-tabs" class="flex flex-wrap items-center gap-1" aria-label="BS EN 1995-1-1 Timber Column Failure Modes">
+            <button data-mode="minor_buckling" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-sky-500/50 bg-sky-500/15 text-sky-300 shadow-sm">
+                1. Minor Buckling z-z (Cl. 6.3.2)
+            </button>
+            <button data-mode="major_buckling" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-[#1e293b] bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white">
+                2. Major Buckling y-y (Cl. 6.3.2)
+            </button>
+            <button data-mode="squash_comp" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-[#1e293b] bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white">
+                3. Squash Compression (Cl. 6.1.4)
+            </button>
+            <button data-mode="beam_column" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-[#1e293b] bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white">
+                4. Beam-Column N+M (Cl. 6.3.2)
+            </button>
+            <button data-mode="end_bearing" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-[#1e293b] bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white">
+                5. Sole Plate Bearing (Cl. 6.1.5)
+            </button>
+            <button data-mode="splitting_shear" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-[#1e293b] bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white">
+                6. Splitting &amp; Check (Cl. 6.1.7)
+            </button>
+        </nav>
+    </header>
+
+    <!-- Main Workspace Layout -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-0 overflow-hidden">
+
+        <!-- Left/Center 3D Viewport Area (7 cols on lg) -->
+        <section class="lg:col-span-7 flex flex-col relative bg-[#070b14] border-b lg:border-b-0 lg:border-r border-[#1e293b] min-h-[480px] lg:min-h-[calc(100vh-58px)]">
+
+            <!-- Top Overlay HUD: Camera Presets & Mesh Controls -->
+            <div class="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+                <!-- 4 Instant Camera Presets -->
+                <div class="flex flex-wrap items-center gap-1 bg-[#111827]/90 backdrop-blur-md p-1 rounded-xl border border-[#1e293b] pointer-events-auto shadow-lg">
+                    <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 px-2">View:</span>
+                    <button data-cam="perspective" class="cam-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40 transition">3D Isometric</button>
+                    <button data-cam="front_zz" class="cam-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition">Front z-z</button>
+                    <button data-cam="side_yy" class="cam-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition">Side y-y</button>
+                    <button data-cam="top_plan" class="cam-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition">Top Plan</button>
+                </div>
+
+                <!-- FEM Wireframe & Ghost Toggle Buttons -->
+                <div class="flex items-center gap-1.5 bg-[#111827]/90 backdrop-blur-md p-1 rounded-xl border border-[#1e293b] pointer-events-auto shadow-lg">
+                    <button id="toggle-wireframe" class="px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 border border-transparent transition flex items-center gap-1.5" title="Toggle FEM Mesh Wireframe">
+                        <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+                        <span>FEM Mesh</span>
+                    </button>
+                    <button id="toggle-ghost" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 text-sky-300 border border-slate-600/60 transition flex items-center gap-1.5" title="Toggle Undeformed Reference Ghost">
+                        <span>Undeformed Ghost</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stress Heatmap Legend Overlay (Bottom Left of Canvas) -->
+            <div class="absolute bottom-24 left-3 z-20 bg-[#111827]/90 backdrop-blur-md p-2.5 rounded-xl border border-[#1e293b] pointer-events-none shadow-lg">
+                <div class="text-[10px] font-mono uppercase tracking-wider text-slate-300 mb-1 flex items-center justify-between gap-4">
+                    <span>Principal / Axial (&sigma; / f<sub>d</sub>)</span>
+                    <span id="stress-peak-badge" class="text-sky-400 font-bold tabular-nums">0.00 MPa</span>
+                </div>
+                <div class="w-48 h-2.5 rounded-full" style="background: linear-gradient(90deg, #1d4ed8 0%, #06b6d4 22%, #22c55e 46%, #eab308 70%, #ef4444 88%, #ec4899 100%);"></div>
+                <div class="flex justify-between text-[9px] font-mono text-slate-400 mt-1 tabular-nums">
+                    <span>0</span>
+                    <span>0.5 f<sub>d</sub></span>
+                    <span id="legend-fd-label">f<sub>d</sub> (12.9)</span>
+                    <span>1.25 f<sub>d</sub></span>
+                </div>
+            </div>
+
+            <!-- Real-Time Column Telemetry Overlay (Bottom Right of Canvas) -->
+            <div class="hidden sm:flex flex-col gap-1 absolute bottom-24 right-3 z-20 bg-[#111827]/90 backdrop-blur-md p-2.5 rounded-xl border border-[#1e293b] pointer-events-none shadow-lg font-mono text-[11px] tabular-nums">
+                <div class="flex justify-between gap-4">
+                    <span class="text-slate-400">Section (b&times;h, L):</span>
+                    <span id="hud-col-dims" class="text-slate-200 font-semibold">100&times;100mm, 2.70m</span>
+                </div>
+                <div class="flex justify-between gap-4">
+                    <span class="text-slate-400">l<sub>e</sub> / &lambda;<sub>z</sub> / &lambda;<sub>rel,z</sub>:</span>
+                    <span id="hud-slenderness" class="text-amber-300 font-semibold">2.70m / 93.5 / 1.59</span>
+                </div>
+                <div class="flex justify-between gap-4">
+                    <span class="text-slate-400">Applied Action (N<sub>Ed</sub>):</span>
+                    <span id="hud-ned" class="text-sky-400 font-semibold">0.0 kN</span>
+                </div>
+                <div class="flex justify-between gap-4">
+                    <span class="text-slate-400">Lateral Bow &Delta; / &delta;<sub>z</sub>:</span>
+                    <span id="hud-deflection" class="text-amber-400 font-semibold">0.0 mm / 0.0 mm</span>
+                </div>
+                <div class="flex justify-between gap-4 pt-0.5 border-t border-slate-800">
+                    <span class="text-slate-400">BS EN 1995 State:</span>
+                    <span id="hud-state" class="text-emerald-400 font-bold">ELASTIC SERVICE</span>
+                </div>
+            </div>
+
+            <!-- 3D WebGL Canvas Container -->
+            <div id="canvas-container" class="w-full h-full flex-1 cursor-grab active:cursor-grabbing relative"></div>
+
+            <!-- Bottom Simulation Playback & Load Ratio Controller Bar -->
+            <div class="bg-[#111827]/95 border-t border-[#1e293b] px-3.5 py-2.5 z-20 flex flex-wrap items-center gap-3">
+                <div class="flex items-center gap-1.5">
+                    <button id="btn-play-pause" class="px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs flex items-center gap-1.5 transition shadow-md shadow-sky-500/20">
+                        <svg id="icon-pause" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M5 4h3v12H5V4zm7 0h3v12h-3V4z"/></svg>
+                        <svg id="icon-play" class="w-3.5 h-3.5 hidden" fill="currentColor" viewBox="0 0 20 20"><path d="M6 4l10 6-10 6V4z"/></svg>
+                        <span id="play-pause-label">Pause</span>
+                    </button>
+                    <button id="btn-reset" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition">
+                        Reset
+                    </button>
+                    <button id="btn-speed" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 text-xs font-mono transition" title="Cycle Animation Speed">
+                        1.0&times;
+                    </button>
+                </div>
+
+                <div class="flex-1 min-w-[210px] flex items-center gap-2.5">
+                    <label for="load-slider" class="text-xs font-mono text-slate-300 whitespace-nowrap">
+                        Load Ratio (<span class="text-sky-400">N<sub>Ed</sub> / N<sub>Rd</sub></span>):
+                    </label>
+                    <input id="load-slider" type="range" min="0" max="125" step="0.5" value="0" class="flex-1">
+                    <span id="load-value" class="font-mono text-sm font-bold text-sky-400 w-14 text-right tabular-nums">0.0%</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right BS EN 1995-1-1 Engineering Dashboard & Explanations Panel (5 cols on lg) -->
+        <aside class="lg:col-span-5 bg-[#0a0f1d]/90 cad-grid-bg flex flex-col overflow-y-auto max-h-none lg:max-h-[calc(100vh-58px)] p-3.5 gap-3.5">
+
+            <!-- 1. Interactive BS EN 1995-1-1 & UK NA Parameter Controls -->
+            <div class="bg-[#111827]/95 border border-[#1e293b] rounded-xl p-3.5 shadow-lg space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#1e293b]">
+                    <span class="text-[11px] font-mono uppercase tracking-wider text-slate-300 font-semibold">BS EN 1995-1-1 &amp; UK NA PARAMETERS</span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label class="text-[11px] font-mono text-slate-400 flex items-center gap-1">
+                            <span>Timber Grade:</span>
+                            <select id="timber-grade-select" class="bg-slate-950 border border-slate-700 rounded-md px-2 py-0.5 text-xs font-mono text-sky-300 focus:outline-none focus:border-sky-500">
+                                <option value="c16">C16 Solid (f_c,0,k=17 MPa)</option>
+                                <option value="c24" selected>C24 Solid (f_c,0,k=21 MPa)</option>
+                                <option value="gl24h">GL24h Glulam (f_c,0,k=24 MPa)</option>
+                                <option value="gl28h">GL28h Glulam (f_c,0,k=28 MPa)</option>
+                            </select>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- UK Timber Column Section Presets + Editable Geometry & Service/Load Duration -->
+                <div class="bg-slate-950/75 border border-[#1e293b] rounded-lg p-2.5 space-y-2">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+                        <label for="uk-section-preset" class="text-[10px] font-mono uppercase tracking-wider text-slate-400">
+                            UK Column Preset:
+                        </label>
+                        <select id="uk-section-preset" class="bg-slate-900 border border-slate-700 rounded-md px-2 py-1 text-[11px] font-mono text-amber-300 focus:outline-none focus:border-sky-500 flex-1 sm:max-w-[295px]">
+                            <option value="post_100x100" selected>100&times;100 mm C24 Post (L=2.7m, k_e=1.0)</option>
+                            <option value="post_150x150">150&times;150 mm C24 Post (L=3.0m, k_e=1.0)</option>
+                            <option value="glulam_140x140">140&times;140 mm GL24h Column (L=3.6m, k_e=1.0)</option>
+                            <option value="glulam_200x200">200&times;200 mm GL28h Column (L=4.5m, k_e=1.0)</option>
+                            <option value="stud_75x225">75&times;225 mm C24 Stud/Pier (L=3.2m, k_e=1.0)</option>
+                        </select>
+                    </div>
+
+                    <!-- Direct Editable Numeric Inputs: Breadth b, Depth h, Height L, Effective Length Factor k_e -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono tabular-nums">
+                        <div>
+                            <label for="input-b" class="block text-[10px] text-slate-400 mb-0.5">Breadth b (mm)</label>
+                            <input id="input-b" type="number" min="35" max="500" step="5" value="100"
+                                class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-md px-2 py-1 text-xs text-slate-100 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="input-h" class="block text-[10px] text-slate-400 mb-0.5">Depth h (mm)</label>
+                            <input id="input-h" type="number" min="35" max="600" step="5" value="100"
+                                class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-md px-2 py-1 text-xs text-slate-100 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="input-l" class="block text-[10px] text-slate-400 mb-0.5">Height L (m)</label>
+                            <input id="input-l" type="number" min="0.8" max="12.0" step="0.1" value="2.7"
+                                class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-md px-2 py-1 text-xs text-slate-100 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="input-ke" class="block text-[10px] text-slate-400 mb-0.5">Eff. Factor k<sub>e</sub></label>
+                            <select id="input-ke" class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-md px-1.5 py-1 text-xs text-amber-300 focus:outline-none">
+                                <option value="0.5">0.5 (Fixed-Fixed)</option>
+                                <option value="0.7">0.7 (Fixed-Pinned)</option>
+                                <option value="1.0" selected>1.0 (Pinned-Pinned)</option>
+                                <option value="2.0">2.0 (Cantilever)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Service Class & Load Duration Class Selectors + Live Slenderness Strip -->
+                    <div class="grid grid-cols-2 gap-2 font-mono pt-0.5">
+                        <div>
+                            <label for="service-class-select" class="block text-[10px] text-slate-400 mb-0.5">Service Class (SC)</label>
+                            <select id="service-class-select" class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-md px-2 py-1 text-xs text-sky-300 focus:outline-none">
+                                <option value="SC1" selected>SC1 (Indoor heated)</option>
+                                <option value="SC2">SC2 (Covered unheated)</option>
+                                <option value="SC3">SC3 (Exposed external)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="load-duration-select" class="block text-[10px] text-slate-400 mb-0.5">Load Duration (Table 3.1)</label>
+                            <select id="load-duration-select" class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-md px-2 py-1 text-xs text-amber-300 focus:outline-none">
+                                <option value="Permanent">Permanent (&gt;10 yrs)</option>
+                                <option value="Long">Long-term (6 mos–10 yrs)</option>
+                                <option value="Medium" selected>Medium-term (1 wk–6 mos)</option>
+                                <option value="Short">Short-term (&lt;1 week)</option>
+                                <option value="Instantaneous">Instantaneous</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Live Slenderness Ratio Readout Strip -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-800/80 text-[10px] font-mono tabular-nums">
+                        <span class="text-slate-400">Slenderness: <strong id="strip-lambda-geom" class="text-slate-200">&lambda;<sub>z</sub> = 93.5, &lambda;<sub>y</sub> = 93.5</strong></span>
+                        <span class="text-slate-400">Rel. Slenderness: <strong id="strip-lambda-rel" class="text-sky-400">&lambda;<sub>rel,z</sub> = 1.59, &lambda;<sub>rel,y</sub> = 1.59</strong></span>
+                    </div>
+                </div>
+
+                <!-- Live 6-Cell Engineering Metrics Grid -->
+                <div class="grid grid-cols-3 gap-2 font-mono tabular-nums">
+                    <div class="bg-slate-950/90 border border-[#1e293b] rounded-lg p-2">
+                        <div class="text-[10px] text-slate-400" id="ec5-label-1">Design f<sub>c,0,d</sub></div>
+                        <div id="ec5-val-1" class="text-sm font-bold text-slate-100 mt-0.5">12.92 MPa</div>
+                    </div>
+                    <div class="bg-slate-950/90 border border-[#1e293b] rounded-lg p-2">
+                        <div class="text-[10px] text-slate-400" id="ec5-label-2">Instability k<sub>c</sub></div>
+                        <div id="ec5-val-2" class="text-sm font-bold text-sky-400 mt-0.5">0.335</div>
+                    </div>
+                    <div class="bg-slate-950/90 border border-[#1e293b] rounded-lg p-2">
+                        <div class="text-[10px] text-slate-400" id="ec5-label-3">Rel. Slend. &lambda;<sub>rel</sub></div>
+                        <div id="ec5-val-3" class="text-sm font-bold text-amber-400 mt-0.5">1.59 (β<sub>c</sub>=0.2)</div>
+                    </div>
+                    <div class="bg-slate-950/90 border border-[#1e293b] rounded-lg p-2">
+                        <div class="text-[10px] text-slate-400" id="ec5-label-4">Resistance (N<sub>Rd</sub>)</div>
+                        <div id="ec5-val-4" class="text-sm font-bold text-emerald-400 mt-0.5">43.3 kN</div>
+                    </div>
+                    <div class="bg-slate-950/90 border border-[#1e293b] rounded-lg p-2">
+                        <div class="text-[10px] text-slate-400" id="ec5-label-5">Action (N<sub>Ed</sub>)</div>
+                        <div id="ec5-val-5" class="text-sm font-bold text-slate-100 mt-0.5">0.0 kN</div>
+                    </div>
+                    <div class="bg-slate-950/90 border border-[#1e293b] rounded-lg p-2">
+                        <div class="text-[10px] text-slate-400" id="ec5-label-6">Utilization (%)</div>
+                        <div id="ec5-val-6" class="text-sm font-bold text-emerald-400 mt-0.5">0.0%</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Dual Real-Time 2D Engineering Charts -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <!-- Chart 1: Load vs. Lateral/Axial Deflection Equilibrium Curve -->
+                <div class="bg-[#111827]/95 border border-[#1e293b] rounded-xl p-3 shadow-lg flex flex-col">
+                    <div class="flex items-center justify-between gap-1 mb-1.5">
+                        <div>
+                            <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-200">Load&ndash;Deflection Path</h3>
+                            <p id="chart-a-sub" class="text-[10px] text-slate-400">N<sub>Ed</sub> / N<sub>Rd</sub> vs. Lateral Bow &delta;<sub>z</sub> (mm)</p>
+                        </div>
+                        <span id="chart-regime-pill" class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                            Elastic
+                        </span>
+                    </div>
+                    <div class="relative w-full h-36 bg-slate-950/95 rounded-lg border border-[#1e293b] p-1.5">
+                        <canvas id="chart-load-defl" class="w-full h-full block"></canvas>
+                    </div>
+                    <div class="flex items-center justify-between text-[9px] font-mono text-slate-400 mt-1.5">
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-sky-400 inline-block"></span> Equilibrium</span>
+                        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500 inline-block"></span> 1.0 Design Limit</span>
+                    </div>
+                </div>
+
+                <!-- Chart 2: BS EN 1995-1-1 Instability Factor k_c vs. Relative Slenderness lambda_rel -->
+                <div class="bg-[#111827]/95 border border-[#1e293b] rounded-xl p-3 shadow-lg flex flex-col">
+                    <div class="flex items-center justify-between gap-1 mb-1.5">
+                        <div>
+                            <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-200" id="chart-b-title">Buckling Curve k<sub>c</sub></h3>
+                            <p class="text-[10px] text-slate-400" id="chart-b-sub">Solid (&beta;<sub>c</sub>=0.2) vs. Glulam (&beta;<sub>c</sub>=0.1)</p>
+                        </div>
+                        <span id="chart-b-badge" class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 tabular-nums">
+                            k_c = 0.34
+                        </span>
+                    </div>
+                    <div class="relative w-full h-36 bg-slate-950/95 rounded-lg border border-[#1e293b] p-1.5">
+                        <canvas id="chart-ec5-kc" class="w-full h-full block"></canvas>
+                    </div>
+                    <div class="flex items-center justify-between text-[9px] font-mono text-slate-400 mt-1.5 tabular-nums">
+                        <span class="flex items-center gap-1.5">
+                            <span class="inline-flex items-center gap-1"><span class="w-2 h-0.5 bg-amber-400 inline-block"></span>Solid</span>
+                            <span class="inline-flex items-center gap-1"><span class="w-2 h-0.5 bg-emerald-400 inline-block"></span>Glulam</span>
+                        </span>
+                        <span class="text-sky-400 font-semibold" id="chart-b-coord">(&lambda;<sub>rel</sub>=1.59, k<sub>c</sub>=0.34)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Live Substituted BS EN 1995-1-1 Design Check Formulation Card -->
+            <div class="bg-[#111827]/95 border border-[#1e293b] rounded-xl p-3.5 shadow-lg space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#1e293b]">
+                    <div>
+                        <span id="info-clause" class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                            BS EN 1995-1-1 CL. 6.3.2 — MINOR-AXIS BUCKLING (z-z)
+                        </span>
+                        <h2 id="info-title" class="text-sm sm:text-base font-bold text-white mt-1.5">Minor-Axis Flexural Buckling (z-z)</h2>
+                    </div>
+                    <div class="flex flex-col items-end gap-1">
+                        <span id="ec5-pass-fail-badge" class="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 tabular-nums">
+                            PASS (0.0%)
+                        </span>
+                        <span id="info-ductility" class="text-[10px] font-mono text-rose-400 font-semibold">Global Elastic Instability</span>
+                    </div>
+                </div>
+
+                <!-- Formula & Live Substituted Numbers -->
+                <div class="p-3 rounded-lg bg-slate-950/95 border border-[#1e293b] font-mono space-y-2">
+                    <div class="flex items-center justify-between text-[10px] uppercase tracking-wider text-slate-400">
+                        <span>BS EN 1995-1-1 Design Check Formulation</span>
+                        <span class="text-sky-400">UK NA Live Substitution</span>
+                    </div>
+                    <div id="info-equation" class="text-xs text-sky-300 font-semibold leading-relaxed bg-slate-900/80 p-2 rounded border border-slate-800/80">
+                        &sigma;<sub>c,0,d</sub> / (k<sub>c,z</sub> &middot; f<sub>c,0,d</sub>) &le; 1.0 &nbsp;|&nbsp; k<sub>c,z</sub> = 1 / (k<sub>z</sub> + &radic;(k<sub>z</sub>&sup2; &minus; &lambda;<sub>rel,z</sub>&sup2;))
+                    </div>
+                    <div id="info-live-calc" class="text-[11px] text-emerald-300 leading-relaxed bg-emerald-950/20 p-2 rounded border border-emerald-500/20 tabular-nums">
+                        Initializing live calculation...
+                    </div>
+                    <div id="info-eq-vars" class="text-[10px] text-slate-400 leading-snug">
+                        BS EN 1995-1-1 Cl. 6.3.2 Eq. (6.21)–(6.29) | k<sub>z</sub> = 0.5 &middot; (1 + &beta;<sub>c</sub>(&lambda;<sub>rel,z</sub> &minus; 0.3) + &lambda;<sub>rel,z</sub>&sup2;) | &beta;<sub>c</sub> = 0.2 (solid), 0.1 (glulam)
+                    </div>
+                </div>
+
+                <!-- Side-by-Side How It Occurs & How to Avoid / Mitigate It Engineering Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-0.5">
+                    <div class="p-2.5 rounded-lg bg-rose-950/15 border border-rose-500/25">
+                        <h4 class="text-[11px] font-bold uppercase tracking-wider text-rose-400 mb-1 flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+                            How It Occurs
+                        </h4>
+                        <p id="info-desc" class="text-xs text-slate-300 leading-relaxed">
+                            Slender timber columns (&lambda;<sub>rel,z</sub> &gt; 0.3) bow laterally out-of-plane about the weak z-z axis as axial compression approaches the Euler-type Perry-Robertson instability limit k<sub>c,z</sub> &middot; f<sub>c,0,d</sub>, amplified by initial bow imperfection &beta;<sub>c</sub>.
+                        </p>
+                    </div>
+
+                    <div class="p-2.5 rounded-lg bg-emerald-950/15 border border-emerald-500/25">
+                        <h4 class="text-[11px] font-bold uppercase tracking-wider text-emerald-400 mb-1 flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                            How to Avoid / Mitigate It
+                        </h4>
+                        <p id="info-mitigation" class="text-xs text-slate-300 leading-relaxed">
+                            Increase minimum cross-section breadth b (radius of gyration i<sub>z</sub> = b/&radic;12), provide intermediate mid-height lateral restraint (reducing k<sub>e</sub> &middot; L), or specify Glulam (&beta;<sub>c</sub> = 0.1, higher E<sub>0,05</sub>).
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Key FEA Visual Signatures -->
+                <div class="pt-1 border-t border-slate-800/80">
+                    <h4 class="text-[10px] font-bold uppercase tracking-wider text-amber-400 mb-1">3D FEA Visual Signatures</h4>
+                    <ul id="info-indicators" class="text-[11px] text-slate-300 space-y-0.5 list-disc list-inside">
+                        <li>Half-sine out-of-plane lateral bow about the weak z-z axis peaking at mid-height (L/2).</li>
+                        <li>Combined axial compression + P-&delta; secondary bending stress peaking on the concave face at mid-height.</li>
+                    </ul>
+                </div>
+            </div>
+
+        </aside>
+    </main>
+
+    <script>
+        // =========================================================================
+        // 1. BS EN 1995-1-1 & UK NATIONAL ANNEX DATABASE (GRADES, TABLES, MODES)
+        // =========================================================================
+        const TIMBER_GRADES = {
+            c16: {
+                name: 'C16 Solid Timber',
+                isGlulam: false,
+                fc0k: 17.0,     // Characteristic compression parallel to grain (MPa)
+                fmk: 16.0,      // Characteristic bending strength (MPa)
+                fvk: 3.2,       // Characteristic shear strength (MPa)
+                fc90k: 2.2,     // Characteristic compression perpendicular to grain (MPa)
+                E0mean: 8000,   // Mean modulus of elasticity parallel to grain (MPa)
+                E005: 5400,     // 5th percentile modulus of elasticity (MPa)
+                gammaM: 1.30,   // UK NA Table NA.3 partial safety factor (solid timber)
+                betac: 0.20,    // BS EN 1995-1-1 Eq. (6.29) straightness factor (solid timber)
+                kcr: 0.67       // UK NA NA.2.4 crack factor
+            },
+            c24: {
+                name: 'C24 Solid Timber',
+                isGlulam: false,
+                fc0k: 21.0,
+                fmk: 24.0,
+                fvk: 4.0,
+                fc90k: 2.5,
+                E0mean: 11000,
+                E005: 7400,
+                gammaM: 1.30,
+                betac: 0.20,
+                kcr: 0.67
+            },
+            gl24h: {
+                name: 'GL24h Glulam',
+                isGlulam: true,
+                fc0k: 24.0,
+                fmk: 24.0,
+                fvk: 3.5,
+                fc90k: 2.5,
+                E0mean: 11500,
+                E005: 9600,
+                gammaM: 1.25,   // UK NA Table NA.3 partial safety factor (glulam)
+                betac: 0.10,    // BS EN 1995-1-1 Eq. (6.29) straightness factor (glulam)
+                kcr: 0.67
+            },
+            gl28h: {
+                name: 'GL28h Glulam',
+                isGlulam: true,
+                fc0k: 28.0,
+                fmk: 28.0,
+                fvk: 3.5,
+                fc90k: 2.5,
+                E0mean: 12600,
+                E005: 10500,
+                gammaM: 1.25,
+                betac: 0.10,
+                kcr: 0.67
+            }
+        };
+
+        const UK_COLUMN_PRESETS = {
+            post_100x100:   { grade: 'c24',   b: 100, h: 100, L: 2.7, ke: 1.0, sc: 'SC1', dur: 'Medium' },
+            post_150x150:   { grade: 'c24',   b: 150, h: 150, L: 3.0, ke: 1.0, sc: 'SC1', dur: 'Medium' },
+            glulam_140x140: { grade: 'gl24h', b: 140, h: 140, L: 3.6, ke: 1.0, sc: 'SC1', dur: 'Long' },
+            glulam_200x200: { grade: 'gl28h', b: 200, h: 200, L: 4.5, ke: 1.0, sc: 'SC2', dur: 'Long' },
+            stud_75x225:    { grade: 'c24',   b: 75,  h: 225, L: 3.2, ke: 1.0, sc: 'SC1', dur: 'Medium' }
+        };
+
+        // BS EN 1995-1-1 Table 3.1: Modification factor k_mod
+        const KMOD_TABLE = {
+            Permanent:     { SC1: 0.60, SC2: 0.60, SC3: 0.50 },
+            Long:          { SC1: 0.70, SC2: 0.70, SC3: 0.55 },
+            Medium:        { SC1: 0.80, SC2: 0.80, SC3: 0.65 },
+            Short:         { SC1: 0.90, SC2: 0.90, SC3: 0.70 },
+            Instantaneous: { SC1: 1.10, SC2: 1.10, SC3: 0.90 }
+        };
+
+        // BS EN 1995-1-1 Table 3.2: Deformation factor k_def
+        const KDEF_TABLE = {
+            SC1: 0.60,
+            SC2: 0.80,
+            SC3: 2.00
+        };
+
+        const EC5_COLUMN_MODES = {
+            minor_buckling: {
+                id: 'minor_buckling',
+                clause: 'BS EN 1995-1-1 CL. 6.3.2 — MINOR-AXIS BUCKLING (z-z)',
+                ductility: 'Weak-Axis Elastic Buckling',
+                ductilityColor: 'text-rose-400',
+                title: 'Minor-Axis Flexural Buckling (z-z)',
+                chartASub: 'N<sub>Ed</sub> / N<sub>Rd</sub> vs. Minor Bow &delta;<sub>z</sub> (mm)',
+                desc: 'Slender timber columns (&lambda;<sub>rel,z</sub> &gt; 0.3) bow laterally out-of-plane about the weak z-z axis as axial compression approaches the instability limit k<sub>c,z</sub> &middot; f<sub>c,0,d</sub>, governed by straightness factor &beta;<sub>c</sub> (0.2 solid, 0.1 glulam).',
+                equation: '&sigma;<sub>c,0,d</sub> / (k<sub>c,z</sub> &middot; f<sub>c,0,d</sub>) &le; 1.0 &nbsp;|&nbsp; k<sub>c,z</sub> = 1 / (k<sub>z</sub> + &radic;(k<sub>z</sub>&sup2; &minus; &lambda;<sub>rel,z</sub>&sup2;))',
+                eqVars: 'BS EN 1995-1-1 Cl. 6.3.2 Eq. (6.21)–(6.29) | &lambda;<sub>rel,z</sub> = (&lambda;<sub>z</sub>/&pi;)&radic;(f<sub>c,0,k</sub>/E<sub>0,05</sub>) | k<sub>z</sub> = 0.5(1 + &beta;<sub>c</sub>(&lambda;<sub>rel,z</sub> &minus; 0.3) + &lambda;<sub>rel,z</sub>&sup2;)',
+                mitigation: 'Increase section breadth b (radius of gyration i<sub>z</sub> = b/&radic;12), install mid-height lateral restraint noggins/bracing (halving l<sub>e,z</sub>), or upgrade to Glulam (&beta;<sub>c</sub> = 0.1, higher E<sub>0,05</sub>).',
+                indicators: [
+                    'Sinusoidal lateral bow out-of-plane about the weak z-z axis peaking at mid-height (L/2).',
+                    'Combined axial compression + P-&delta; secondary bending stress peaking on the concave face at mid-height.'
+                ]
+            },
+            major_buckling: {
+                id: 'major_buckling',
+                clause: 'BS EN 1995-1-1 CL. 6.3.2 — MAJOR-AXIS BUCKLING (y-y)',
+                ductility: 'Strong-Axis Flexural Buckling',
+                ductilityColor: 'text-amber-400',
+                title: 'Major-Axis Flexural Buckling (y-y)',
+                chartASub: 'N<sub>Ed</sub> / N<sub>Rd</sub> vs. Major Bow &delta;<sub>y</sub> (mm)',
+                desc: 'When continuous sheathing, noggins, or wall framing prevents weak-axis (z-z) movement, the column buckles in-plane about the strong y-y axis once &lambda;<sub>rel,y</sub> &gt; 0.3 and axial stress reaches k<sub>c,y</sub> &middot; f<sub>c,0,d</sub>.',
+                equation: '&sigma;<sub>c,0,d</sub> / (k<sub>c,y</sub> &middot; f<sub>c,0,d</sub>) &le; 1.0 &nbsp;|&nbsp; k<sub>c,y</sub> = 1 / (k<sub>y</sub> + &radic;(k<sub>y</sub>&sup2; &minus; &lambda;<sub>rel,y</sub>&sup2;))',
+                eqVars: 'BS EN 1995-1-1 Cl. 6.3.2 Eq. (6.21)–(6.28) | &lambda;<sub>y</sub> = l<sub>e,y</sub> / i<sub>y</sub> = (k<sub>e</sub> &middot; L) / (h/&radic;12) | &lambda;<sub>rel,y</sub> = (&lambda;<sub>y</sub>/&pi;)&radic;(f<sub>c,0,k</sub>/E<sub>0,05</sub>)',
+                mitigation: 'Increase cross-section depth h (strong-axis radius of gyration i<sub>y</sub> = h/&radic;12), provide moment-resisting end connections to lower k<sub>e</sub>, or select GL24h/GL28h Glulam.',
+                indicators: [
+                    'In-plane lateral bow about the strong y-y axis (visible clearly in Side y-y and 3D Isometric views).',
+                    'Concave-side compressive stress concentration at mid-height due to second-order P-&delta;<sub>y</sub> bending.'
+                ]
+            },
+            squash_comp: {
+                id: 'squash_comp',
+                clause: 'BS EN 1995-1-1 CL. 6.1.4 — COMPRESSION PARALLEL TO GRAIN',
+                ductility: 'Ductile Fibre Kinking / Squash',
+                ductilityColor: 'text-emerald-400',
+                title: 'Squash / Compression Parallel to Grain (Stocky Column)',
+                chartASub: 'N<sub>Ed</sub> / N<sub>Rd,0</sub> vs. Axial Shortening &Delta;L (mm)',
+                desc: 'For stocky columns (&lambda;<sub>rel</sub> &le; 0.3, k<sub>c</sub> = 1.0), global Euler buckling does not occur; instead, wood tracheid cells buckle locally along an inclined kink band when axial stress reaches f<sub>c,0,d</sub> = k<sub>mod</sub> &middot; f<sub>c,0,k</sub> / &gamma;<sub>M</sub>.',
+                equation: '&sigma;<sub>c,0,d</sub> = N<sub>Ed</sub> / A &le; f<sub>c,0,d</sub> &nbsp;|&nbsp; f<sub>c,0,d</sub> = k<sub>mod</sub> &middot; f<sub>c,0,k</sub> / &gamma;<sub>M</sub> &nbsp;(&lambda;<sub>rel</sub> &le; 0.3)',
+                eqVars: 'BS EN 1995-1-1 Cl. 6.1.4 Eq. (6.2) &amp; Cl. 6.3.2(2) | Cross-sectional area A = b &middot; h | Axial shortening &Delta;L = N<sub>Ed</sub>&middot;L / (E<sub>0,mean</sub>&middot;A)',
+                mitigation: 'Increase gross cross-sectional area A = b &times; h, upgrade timber grade to C24 or GL28h (f<sub>c,0,k</sub> = 28 MPa), or protect timber in dry Service Class 1.',
+                indicators: [
+                    'Uniform axial vertical shortening &Delta;L with outward lateral Poisson bulging at mid-height.',
+                    'Localized diagonal fibre-kinking / crushing band forming across the mid-height region above 100% capacity.'
+                ]
+            },
+            beam_column: {
+                id: 'beam_column',
+                clause: 'BS EN 1995-1-1 CL. 6.3.2 EQ. (6.23) &amp; (6.24) — BEAM-COLUMN',
+                ductility: 'Amplified P-&Delta; Interaction',
+                ductilityColor: 'text-rose-400',
+                title: 'Combined Axial Compression &amp; Bending (Beam-Column)',
+                chartASub: 'Interaction Ratio vs. Amplified Sway &Delta;<sub>tot</sub> (mm)',
+                desc: 'Columns subjected to axial compression N<sub>Ed</sub> plus primary moment M<sub>y,Ed</sub> (from wind load or load eccentricity e<sub>0</sub> = h/10) suffer second-order P-&delta; amplification, checked via BS EN 1995-1-1 linear interaction Eq. (6.23) &amp; (6.24).',
+                equation: '&sigma;<sub>c,0,d</sub> / (k<sub>c,y</sub> &middot; f<sub>c,0,d</sub>) + &sigma;<sub>m,y,d</sub> / f<sub>m,y,d</sub> + k<sub>m</sub>(&sigma;<sub>m,z,d</sub> / f<sub>m,z,d</sub>) &le; 1.0',
+                eqVars: 'BS EN 1995-1-1 Cl. 6.3.2 Eq. (6.23) &amp; (6.24) | Eccentricity e<sub>0</sub> = h/10 &rarr; M<sub>y,Ed</sub> = N<sub>Ed</sub>&middot;e<sub>0</sub> | f<sub>m,y,d</sub> = k<sub>mod</sub>&middot;k<sub>h</sub>&middot;f<sub>m,k</sub>/&gamma;<sub>M</sub>',
+                mitigation: 'Eliminate eccentric load offsets using concentric steel post caps, increase section depth h (section modulus W<sub>y</sub> = b&middot;h&sup2;/6), or upgrade to GL28h Glulam.',
+                indicators: [
+                    'Eccentric top load arrow offset by e<sub>0</sub> = h/10 generating immediate primary bending + P-&Delta; lateral bow.',
+                    'Asymmetric compression-plus-bending stress peaking sharply along the loaded concave face.'
+                ]
+            },
+            end_bearing: {
+                id: 'end_bearing',
+                clause: 'BS EN 1995-1-1 CL. 6.1.5 — SOLE PLATE BEARING (&perp; TO GRAIN)',
+                ductility: 'Transverse Sole Plate Crushing',
+                ductilityColor: 'text-amber-400',
+                title: 'End Bearing / Compression Perpendicular to Grain on Sole Plate',
+                chartASub: 'N<sub>Ed</sub> / F<sub>c,90,Rd</sub> vs. Sole Plate Indent (mm)',
+                desc: 'Because timber compression strength perpendicular to grain (f<sub>c,90,k</sub> &approx; 2.5 MPa) is ~8&times; lower than parallel to grain, a heavily loaded column crushes transversely into the horizontal sole/head plate before the column shaft fails.',
+                equation: '&sigma;<sub>c,90,d</sub> = F<sub>c,90,d</sub> / A<sub>ef</sub> &le; k<sub>c,90</sub> &middot; f<sub>c,90,d</sub> &nbsp;|&nbsp; A<sub>ef</sub> = (b + 2&middot;min(30, a)) &middot; (h + 2&middot;min(30, a))',
+                eqVars: 'BS EN 1995-1-1 Cl. 6.1.5 Eq. (6.3) | f<sub>c,90,d</sub> = k<sub>mod</sub>&middot;f<sub>c,90,k</sub>/&gamma;<sub>M</sub> | k<sub>c,90</sub> = 1.25 (solid softwood) / 1.50 (glulam)',
+                mitigation: 'Install a steel spreader baseplate beneath the column foot, use a hardwood or LVL sole plate, or drive fully threaded self-tapping reinforcement screws into the sole plate.',
+                indicators: [
+                    '3D horizontal timber sole plate rendered beneath the column base with concentrated bearing stress bulb.',
+                    'Visible vertical crushing indentation into the top fibres of the sole plate directly under the post footprint.'
+                ]
+            },
+            splitting_shear: {
+                id: 'splitting_shear',
+                clause: 'BS EN 1995-1-1 CL. 6.1.7 &amp; UK NA — SPLITTING / DRYING CHECK',
+                ductility: 'Brittle Longitudinal Fissure',
+                ductilityColor: 'text-rose-400',
+                title: 'Longitudinal Splitting / Drying Check &amp; Shear Buckling',
+                chartASub: 'V<sub>Ed</sub> / V<sub>Rd,cr</sub> vs. Fissure Split Opening (mm)',
+                desc: 'Rapid moisture loss in Service Class 1/2 induces radial shrinkage checks along the grain. Under eccentric or lateral shear actions, UK NA crack factor k<sub>cr</sub> = 0.67 reduces effective shear breadth b<sub>ef</sub> = k<sub>cr</sub> &middot; b, splitting the column into two slender sub-shafts.',
+                equation: '&tau;<sub>d</sub> = (1.5 &middot; V<sub>Ed</sub>) / (k<sub>cr</sub> &middot; b &middot; h) &le; f<sub>v,d</sub> &nbsp;&amp;&nbsp; N<sub>Rd,split</sub> = k<sub>cr</sub> &middot; k<sub>c,split</sub> &middot; f<sub>c,0,d</sub> &middot; A',
+                eqVars: 'BS EN 1995-1-1 Cl. 6.1.7 &amp; UK NA.2.4 | Crack factor k<sub>cr</sub> = 0.67 | Split halves have slenderness &lambda;<sub>split</sub> &approx; 1.65 &middot; &lambda;<sub>z</sub>',
+                mitigation: 'Specify kiln-dried timber (&le;18% MC) or laminated Glulam (GL24h/GL28h) to prevent deep radial drying checks, and stitch split-prone ends with self-tapping transverse screws.',
+                indicators: [
+                    'Vertical longitudinal fissure / shrinkage crack opening along the column centreline under load.',
+                    'Dual-lobe sub-column buckling divergence and intense shear/tensile stress along the fissure tips.'
+                ]
+            }
+        };
+
+        // =========================================================================
+        // 2. APPLICATION STATE & BS EN 1995-1-1 ANALYTICAL SOLVER
+        // =========================================================================
+        const state = {
+            currentMode: 'minor_buckling',
+            timberKey: 'c24',
+            presetKey: 'post_100x100',
+            bMm: 100,
+            hMm: 100,
+            heightM: 2.7,
+            keFactor: 1.0,
+            serviceClass: 'SC1',
+            loadDuration: 'Medium',
+            loadPercent: 0,       // N_Ed / N_Rd from 0% to 125%
+            isPlaying: true,
+            speedMultiplier: 1.0,
+            showWireframe: false,
+            showGhost: true,
+            activeCam: 'perspective'
+        };
+
+        // BS EN 1995-1-1 Cl. 6.3.2 Eq. (6.25)–(6.29) instability factor k_c
+        function computeKc(lambdaRel, betac) {
+            if (lambdaRel <= 0.30) return 1.0;
+            const k = 0.5 * (1.0 + betac * (lambdaRel - 0.30) + lambdaRel * lambdaRel);
+            const disc = Math.max(0.0, k * k - lambdaRel * lambdaRel);
+            return Math.min(1.0, Math.max(0.05, 1.0 / (k + Math.sqrt(disc))));
+        }
+
+        // Depth factor k_h per BS EN 1995-1-1 Cl. 3.2 & Cl. 3.3
+        function computeKh(hMm, isGlulam) {
+            if (isGlulam) {
+                return hMm < 600 ? Math.min(1.10, Math.pow(600 / Math.max(100, hMm), 0.10)) : 1.0;
+            }
+            return hMm < 150 ? Math.min(1.30, Math.pow(150 / Math.max(50, hMm), 0.20)) : 1.0;
+        }
+
+        function getEC5ColumnCalculations() {
+            const g = TIMBER_GRADES[state.timberKey];
+            const b = Math.max(30, state.bMm);
+            const h = Math.max(30, state.hMm);
+            const L = Math.max(0.5, state.heightM);
+            const ke = state.keFactor;
+
+            const kmod = (KMOD_TABLE[state.loadDuration] && KMOD_TABLE[state.loadDuration][state.serviceClass]) || 0.80;
+            const kdef = KDEF_TABLE[state.serviceClass] !== undefined ? KDEF_TABLE[state.serviceClass] : 0.60;
+            const gammaM = g.gammaM;
+            const betac = g.betac;
+            const kcr = g.kcr;
+            const kh = computeKh(h, g.isGlulam);
+
+            // Design strengths (MPa = N/mm^2)
+            const fc0d = (kmod * g.fc0k) / gammaM;
+            const fmd = (kmod * kh * g.fmk) / gammaM;
+            const fvd = (kmod * g.fvk) / gammaM;
+            const fc90d = (kmod * g.fc90k) / gammaM;
+
+            // Cross-section properties (mm units)
+            const areaMm2 = b * h;
+            const wyMm3 = (b * h * h) / 6.0;
+            const izMm4 = (h * Math.pow(b, 3)) / 12.0;
+            const iyMm4 = (b * Math.pow(h, 3)) / 12.0;
+
+            const radZMm = Math.sqrt(izMm4 / areaMm2); // b / sqrt(12)
+            const radYMm = Math.sqrt(iyMm4 / areaMm2); // h / sqrt(12)
+
+            const leMm = ke * L * 1000.0;
+            const lambdaZ = leMm / radZMm;
+            const lambdaY = leMm / radYMm;
+
+            const piTerm = Math.PI * Math.sqrt(g.E005 / g.fc0k);
+            const lambdaRelZ = lambdaZ / piTerm;
+            const lambdaRelY = lambdaY / piTerm;
+
+            const kcz = computeKc(lambdaRelZ, betac);
+            const kcy = computeKc(lambdaRelY, betac);
+
+            // Axial capacities (kN)
+            const nRdZKN = (kcz * fc0d * areaMm2) / 1e3;
+            const nRdYKN = (kcy * fc0d * areaMm2) / 1e3;
+            const nRdSquashKN = (fc0d * areaMm2) / 1e3;
+
+            // Beam-Column interaction (Cl. 6.3.2 Eq. 6.23) with eccentricity e_0 = h / 10
+            const e0Mm = 0.10 * h;
+            // N_Ed * [ 1/(k_cy * f_c,0,d * A) + e_0 / (f_m,y,d * W_y) ] = 1.0
+            const denomBC = (1.0 / (kcy * fc0d * areaMm2)) + (e0Mm / (fmd * wyMm3));
+            const nRdBeamColKN = (1.0 / denomBC) / 1e3;
+
+            // End bearing on sole plate (Cl. 6.1.5)
+            const kc90 = g.isGlulam ? 1.50 : 1.25;
+            const aEfMm2 = (b + 30.0) * (h + 30.0); // Effective contact spread (15mm each side)
+            const fc90RdKN = (kc90 * fc90d * aEfMm2) / 1e3;
+
+            // Longitudinal splitting / shear buckling capacity (Cl. 6.1.7 & UK NA k_cr = 0.67)
+            const lambdaRelSplit = lambdaRelZ * 1.45;
+            const kcSplit = computeKc(lambdaRelSplit, betac);
+            const nRdSplitKN = (kcr * kcSplit * fc0d * areaMm2) / 1e3;
+            const vRdSplitKN = (fvd * kcr * areaMm2) / (1.5 * 1e3);
+
+            const util = state.loadPercent / 100.0;
+
+            let nRd = nRdZKN;
+            let nEd = nRdZKN * util;
+            let governingKc = kcz;
+            let governingLamRel = lambdaRelZ;
+            let governingFd = kcz * fc0d;
+
+            let label1 = 'Design f_c,0,d';
+            let val1 = `${fc0d.toFixed(2)} MPa`;
+            let label2 = 'Instability k_c,z';
+            let val2 = kcz.toFixed(3);
+            let label3 = 'Rel. Slend. λ_rel,z';
+            let val3 = `${lambdaRelZ.toFixed(2)} (β_c=${betac.toFixed(1)})`;
+            let label4 = 'Resistance (N_Rd,z)';
+            let label5 = 'Action (N_Ed)';
+            let label6 = 'Utilization (%)';
+            let val6 = `${state.loadPercent.toFixed(1)}%`;
+            let liveHtml = '';
+
+            let bowZMm = 0;
+            let bowYMm = 0;
+            let axialShortMm = 0;
+
+            if (state.currentMode === 'minor_buckling') {
+                nRd = nRdZKN;
+                nEd = nRd * util;
+                governingKc = kcz;
+                governingLamRel = lambdaRelZ;
+                governingFd = kcz * fc0d;
+
+                const elasticShort = (nEd * 1000.0 * L * 1000.0) / (g.E0mean * areaMm2);
+                const buckleAmp = (L * 1000.0 / 280.0) * util + (b * 0.62) * Math.pow(Math.max(0, (util - 0.72) / 0.53), 1.35);
+                axialShortMm = elasticShort;
+                bowZMm = buckleAmp;
+
+                liveHtml = `&lambda;<sub>rel,z</sub> = <strong>${lambdaRelZ.toFixed(2)}</strong>, &beta;<sub>c</sub> = ${betac.toFixed(1)} &rarr; k<sub>c,z</sub> = <strong>${kcz.toFixed(3)}</strong> | N<sub>Rd,z</sub> = ${kcz.toFixed(3)} &times; ${fc0d.toFixed(2)} &times; ${(areaMm2 / 100).toFixed(1)}cm&sup2; = <strong>${nRd.toFixed(1)} kN</strong>`;
+
+            } else if (state.currentMode === 'major_buckling') {
+                nRd = nRdYKN;
+                nEd = nRd * util;
+                governingKc = kcy;
+                governingLamRel = lambdaRelY;
+                governingFd = kcy * fc0d;
+
+                label2 = 'Instability k_c,y';
+                val2 = kcy.toFixed(3);
+                label3 = 'Rel. Slend. λ_rel,y';
+                val3 = `${lambdaRelY.toFixed(2)} (β_c=${betac.toFixed(1)})`;
+                label4 = 'Resistance (N_Rd,y)';
+
+                const elasticShort = (nEd * 1000.0 * L * 1000.0) / (g.E0mean * areaMm2);
+                const buckleAmp = (L * 1000.0 / 300.0) * util + (h * 0.52) * Math.pow(Math.max(0, (util - 0.72) / 0.53), 1.35);
+                axialShortMm = elasticShort;
+                bowYMm = buckleAmp;
+
+                liveHtml = `&lambda;<sub>rel,y</sub> = <strong>${lambdaRelY.toFixed(2)}</strong>, &beta;<sub>c</sub> = ${betac.toFixed(1)} &rarr; k<sub>c,y</sub> = <strong>${kcy.toFixed(3)}</strong> | N<sub>Rd,y</sub> = ${kcy.toFixed(3)} &times; ${fc0d.toFixed(2)} &times; ${(areaMm2 / 100).toFixed(1)}cm&sup2; = <strong>${nRd.toFixed(1)} kN</strong>`;
+
+            } else if (state.currentMode === 'squash_comp') {
+                nRd = nRdSquashKN;
+                nEd = nRd * util;
+                governingKc = 1.0;
+                governingLamRel = Math.min(0.30, lambdaRelZ);
+                governingFd = fc0d;
+
+                label2 = 'Stocky Factor k_c';
+                val2 = '1.000 (λ_rel ≤ 0.3)';
+                label3 = 'k_mod / γ_M';
+                val3 = `${kmod.toFixed(2)} / ${gammaM.toFixed(2)}`;
+                label4 = 'Squash N_Rd,0';
+
+                const elasticShort = (nEd * 1000.0 * L * 1000.0) / (g.E0mean * areaMm2);
+                const crushShort = 14.0 * Math.pow(Math.max(0, (util - 0.85) / 0.40), 1.3);
+                axialShortMm = elasticShort + crushShort;
+
+                liveHtml = `f<sub>c,0,d</sub> = (${kmod.toFixed(2)} &times; ${g.fc0k.toFixed(1)}) / ${gammaM.toFixed(2)} = <strong>${fc0d.toFixed(2)} MPa</strong> | &sigma;<sub>c,0,d</sub> = <strong>${(fc0d * util).toFixed(2)} MPa</strong> &le; ${fc0d.toFixed(2)} MPa (N<sub>Rd,0</sub> = <strong>${nRd.toFixed(1)} kN</strong>)`;
+
+            } else if (state.currentMode === 'beam_column') {
+                nRd = nRdBeamColKN;
+                nEd = nRd * util;
+                governingKc = kcy;
+                governingLamRel = lambdaRelY;
+                governingFd = fc0d;
+
+                const mEdKNm = nEd * (e0Mm / 1000.0);
+                const sigmaC = (nEd * 1e3) / areaMm2;
+                const sigmaM = (mEdKNm * 1e6) / wyMm3;
+                const term1 = sigmaC / (kcy * fc0d);
+                const term2 = sigmaM / fmd;
+
+                label2 = 'k_c,y / f_m,y,d';
+                val2 = `${kcy.toFixed(2)} / ${fmd.toFixed(1)}MPa`;
+                label3 = 'Eccentricity e_0';
+                val3 = `${e0Mm.toFixed(1)} mm (h/10)`;
+                label4 = 'Combined N_Rd';
+
+                const elasticShort = (nEd * 1000.0 * L * 1000.0) / (g.E0mean * areaMm2);
+                const pDeltaBow = (L * 1000.0 / 210.0) * util + (h * 0.56) * Math.pow(Math.max(0, (util - 0.70) / 0.55), 1.3);
+                axialShortMm = elasticShort;
+                bowYMm = pDeltaBow;
+
+                liveHtml = `(&sigma;<sub>c,0,d</sub>/k<sub>c,y</sub>f<sub>c,0,d</sub>) + (&sigma;<sub>m,y,d</sub>/f<sub>m,y,d</sub>) = <strong>${term1.toFixed(2)}</strong> + <strong>${term2.toFixed(2)}</strong> = <strong>${(term1 + term2).toFixed(2)}</strong> &le; 1.00 (M<sub>y,Ed</sub> = ${mEdKNm.toFixed(2)} kNm)`;
+
+            } else if (state.currentMode === 'end_bearing') {
+                nRd = fc90RdKN;
+                nEd = nRd * util;
+                governingKc = kc90;
+                governingLamRel = lambdaRelZ;
+                governingFd = kc90 * fc90d;
+
+                label1 = 'Design f_c,90,d';
+                val1 = `${fc90d.toFixed(2)} MPa`;
+                label2 = 'Factor k_c,90';
+                val2 = `${kc90.toFixed(2)} (${g.isGlulam ? 'Glulam' : 'Solid'})`;
+                label3 = 'Eff. Area A_ef';
+                val3 = `${(aEfMm2 / 100).toFixed(1)} cm²`;
+                label4 = 'Bearing F_c,90,Rd';
+
+                const indentMm = 3.2 * util + 9.5 * Math.pow(Math.max(0, (util - 0.80) / 0.45), 1.3);
+                axialShortMm = indentMm;
+
+                liveHtml = `f<sub>c,90,d</sub> = (${kmod.toFixed(2)} &times; ${g.fc90k.toFixed(1)}) / ${gammaM.toFixed(2)} = <strong>${fc90d.toFixed(2)} MPa</strong> | &sigma;<sub>c,90,d</sub> = <strong>${(kc90 * fc90d * util).toFixed(2)} MPa</strong> &le; k<sub>c,90</sub>&middot;f<sub>c,90,d</sub> = <strong>${(kc90 * fc90d).toFixed(2)} MPa</strong>`;
+
+            } else if (state.currentMode === 'splitting_shear') {
+                nRd = nRdSplitKN;
+                nEd = nRd * util;
+                governingKc = kcSplit;
+                governingLamRel = lambdaRelSplit;
+                governingFd = kcr * kcSplit * fc0d;
+
+                label1 = 'Crack Factor k_cr';
+                val1 = `${kcr.toFixed(2)} (UK NA)`;
+                label2 = 'Split k_c,split';
+                val2 = kcSplit.toFixed(3);
+                label3 = 'Split λ_rel,split';
+                val3 = `${lambdaRelSplit.toFixed(2)} (1.45λ_z)`;
+                label4 = 'Split Resist. N_Rd';
+
+                const splitBow = (b * 0.48) * Math.pow(Math.max(0, (util - 0.55) / 0.70), 1.35);
+                bowZMm = splitBow;
+                axialShortMm = (nEd * 1000.0 * L * 1000.0) / (g.E0mean * areaMm2);
+
+                liveHtml = `b<sub>ef</sub> = k<sub>cr</sub>&middot;b = ${kcr}&times;${b} = <strong>${(kcr * b).toFixed(1)} mm</strong> | V<sub>Rd,cr</sub> = <strong>${vRdSplitKN.toFixed(1)} kN</strong> | N<sub>Rd,split</sub> = <strong>${nRd.toFixed(1)} kN</strong>`;
+            }
+
+            return {
+                g, b, h, L, ke, kmod, kdef, gammaM, betac, kcr, kh,
+                fc0d, fmd, fvd, fc90d,
+                areaMm2, lambdaZ, lambdaY, lambdaRelZ, lambdaRelY, kcz, kcy,
+                util, nRd, nEd, governingKc, governingLamRel, governingFd,
+                label1, val1, label2, val2, label3, val3, label4, label5, label6, val6,
+                liveHtml, bowZMm, bowYMm, axialShortMm
+            };
+        }
+
+        // =========================================================================
+        // 3. PROCEDURAL WOOD-GRAIN CANVAS TEXTURE & THREE.JS SCENE SETUP
+        // =========================================================================
+        function createVerticalWoodGrainTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+
+            // Neutral warm ivory/amber base so vertex stress colors multiply cleanly
+            ctx.fillStyle = '#e7dcc8';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Vertical longitudinal wood-grain fibres along column height
+            for (let x = 0; x < canvas.width; x += 2) {
+                const wave = Math.sin(x * 0.14) * 8 + Math.cos(x * 0.045) * 14;
+                const shade = 205 + Math.round(Math.sin(x * 0.22) * 18);
+                ctx.strokeStyle = `rgba(${shade - 25}, ${shade - 45}, ${shade - 75}, 0.28)`;
+                ctx.lineWidth = 1.3;
+                ctx.beginPath();
+                for (let y = 0; y <= canvas.height; y += 16) {
+                    const dx = Math.sin((y + wave) * 0.025) * 2.5;
+                    if (y === 0) ctx.moveTo(x + dx, y);
+                    else ctx.lineTo(x + dx, y);
+                }
+                ctx.stroke();
+            }
+
+            // Subtle timber knots
+            const knots = [
+                { x: 118, y: 260, rx: 7, ry: 15 },
+                { x: 64,  y: 130, rx: 5, ry: 11 },
+                { x: 192, y: 390, rx: 6, ry: 12 }
+            ];
+            knots.forEach(k => {
+                const grad = ctx.createRadialGradient(k.x, k.y, 1, k.x, k.y, k.ry);
+                grad.addColorStop(0, 'rgba(92, 56, 28, 0.42)');
+                grad.addColorStop(0.7, 'rgba(130, 88, 48, 0.22)');
+                grad.addColorStop(1, 'rgba(231, 220, 200, 0)');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.ellipse(k.x, k.y, k.rx, k.ry, 0, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(1, 3);
+            return tex;
+        }
+
+        const woodGrainTex = createVerticalWoodGrainTexture();
+
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x070b14);
+        scene.fog = new THREE.FogExp2(0x070b14, 0.016);
+
+        const camera = new THREE.PerspectiveCamera(42, Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight), 0.1, 120);
+        camera.position.set(4.8, 2.8, 5.6);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(Math.max(1, container.clientWidth), Math.max(1, container.clientHeight));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.target.set(0, 1.35, 0);
+        controls.minDistance = 1.6;
+        controls.maxDistance = 24;
+
+        scene.add(new THREE.AmbientLight(0xdbeafe, 0.65));
+
+        const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.92);
+        dirLight1.position.set(6, 11, 8);
+        dirLight1.castShadow = true;
+        dirLight1.shadow.mapSize.width = 1024;
+        dirLight1.shadow.mapSize.height = 1024;
+        scene.add(dirLight1);
+
+        const dirLight2 = new THREE.DirectionalLight(0x38bdf8, 0.42);
+        dirLight2.position.set(-7, 6, -6);
+        scene.add(dirLight2);
+
+        const gridHelper = new THREE.GridHelper(22, 44, 0x1e3a5f, 0x111d33);
+        gridHelper.position.y = -0.30;
+        scene.add(gridHelper);
+
+        // =========================================================================
+        // 4. HIGH-RESOLUTION PARAMETRIC TIMBER COLUMN MESH, SOLE PLATE & LOAD ARROWS
+        // =========================================================================
+        let colMesh = null;
+        let ghostMesh = null;
+        let wireframeMesh = null;
+        let solePlateMesh = null;
+        let solePlateBasePos = null;
+        let solePlateMeta = null;
+
+        let basePositions = null;
+        let vertexMeta = null;
+        let visualDims = { H: 3.2, B: 0.36, D: 0.36 };
+
+        const structuralGroup = new THREE.Group();
+        scene.add(structuralGroup);
+
+        const loadArrowsGroup = new THREE.Group();
+        scene.add(loadArrowsGroup);
+
+        function createDownwardLoadArrow(colorHex) {
+            const group = new THREE.Group();
+            const shaftGeom = new THREE.CylinderGeometry(0.036, 0.036, 0.85, 14);
+            shaftGeom.translate(0, 0.56, 0);
+            const headGeom = new THREE.ConeGeometry(0.11, 0.25, 18);
+            headGeom.rotateX(Math.PI);
+            headGeom.translate(0, 0.13, 0);
+
+            const mat = new THREE.MeshStandardMaterial({
+                color: colorHex,
+                emissive: colorHex,
+                emissiveIntensity: 0.35,
+                roughness: 0.3
+            });
+
+            group.add(new THREE.Mesh(shaftGeom, mat), new THREE.Mesh(headGeom, mat));
+            return group;
+        }
+
+        function buildTimberColumnMesh() {
+            if (colMesh) {
+                scene.remove(colMesh);
+                colMesh.geometry.dispose();
+                colMesh.material.dispose();
+            }
+            if (ghostMesh) {
+                scene.remove(ghostMesh);
+                ghostMesh.geometry.dispose();
+                ghostMesh.material.dispose();
+            }
+            if (wireframeMesh) {
+                scene.remove(wireframeMesh);
+                wireframeMesh.geometry.dispose();
+                wireframeMesh.material.dispose();
+            }
+            if (solePlateMesh) {
+                scene.remove(solePlateMesh);
+                solePlateMesh.geometry.dispose();
+                solePlateMesh.material.dispose();
+                solePlateMesh = null;
+            }
+
+            // Three.js axes mapping:
+            // Y = Vertical column height L
+            // X = Major-axis depth h (strong axis y-y bends in X-Y plane)
+            // Z = Minor-axis breadth b (weak axis z-z bends in Z-Y plane)
+            const visualH = Math.max(2.2, Math.min(5.2, state.heightM * 1.15));
+            const visualD = Math.max(0.24, Math.min(0.85, (state.hMm / 1000.0) * 3.2));
+            const visualB = Math.max(0.22, Math.min(0.85, (state.bMm / 1000.0) * 3.2));
+            visualDims = { H: visualH, B: visualB, D: visualD };
+
+            const segX = 12;
+            const segY = 96;
+            const segZ = 12;
+
+            const geometry = new THREE.BoxGeometry(visualD, visualH, visualB, segX, segY, segZ);
+            const posAttr = geometry.attributes.position;
+            const colors = new Float32Array(posAttr.count * 3);
+
+            basePositions = new Float32Array(posAttr.array.length);
+            basePositions.set(posAttr.array);
+
+            vertexMeta = new Array(posAttr.count);
+            for (let i = 0; i < posAttr.count; i++) {
+                const x = basePositions[i * 3];
+                const y = basePositions[i * 3 + 1];
+                const z = basePositions[i * 3 + 2];
+
+                const nx = x / (visualD / 2); // -1 to +1 across depth h
+                const ny = y / (visualH / 2); // -1 (base) to +1 (top)
+                const nz = z / (visualB / 2); // -1 to +1 across breadth b
+
+                vertexMeta[i] = { nx, ny, nz };
+                colors[i * 3] = 0.11;
+                colors[i * 3 + 1] = 0.31;
+                colors[i * 3 + 2] = 0.85;
+            }
+
+            geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+            const material = new THREE.MeshStandardMaterial({
+                map: woodGrainTex,
+                vertexColors: true,
+                metalness: 0.06,
+                roughness: 0.64,
+                side: THREE.DoubleSide
+            });
+
+            const centerY = visualH / 2;
+            colMesh = new THREE.Mesh(geometry, material);
+            colMesh.castShadow = true;
+            colMesh.receiveShadow = true;
+            colMesh.position.y = centerY;
+            scene.add(colMesh);
+
+            ghostMesh = new THREE.Mesh(geometry.clone(), new THREE.MeshBasicMaterial({
+                color: 0x38bdf8,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.10
+            }));
+            ghostMesh.position.copy(colMesh.position);
+            ghostMesh.visible = state.showGhost;
+            scene.add(ghostMesh);
+
+            wireframeMesh = new THREE.Mesh(geometry.clone(), new THREE.MeshBasicMaterial({
+                color: 0x93c5fd,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.16
+            }));
+            wireframeMesh.position.copy(colMesh.position);
+            wireframeMesh.visible = state.showWireframe;
+            scene.add(wireframeMesh);
+
+            // Build 3D horizontal timber sole plate in End Bearing mode
+            if (state.currentMode === 'end_bearing') {
+                const spW = visualD + 0.65;
+                const spH = 0.22;
+                const spD = visualB + 0.32;
+                const spGeom = new THREE.BoxGeometry(spW, spH, spD, 36, 6, 16);
+                const spPos = spGeom.attributes.position;
+                const spColors = new Float32Array(spPos.count * 3);
+                solePlateBasePos = new Float32Array(spPos.array.length);
+                solePlateBasePos.set(spPos.array);
+                solePlateMeta = new Array(spPos.count);
+
+                for (let i = 0; i < spPos.count; i++) {
+                    const sx = solePlateBasePos[i * 3];
+                    const sy = solePlateBasePos[i * 3 + 1];
+                    const sz = solePlateBasePos[i * 3 + 2];
+                    solePlateMeta[i] = {
+                        sx,
+                        sy,
+                        sz,
+                        nsy: sy / (spH / 2)
+                    };
+                    spColors[i * 3] = 0.11;
+                    spColors[i * 3 + 1] = 0.31;
+                    spColors[i * 3 + 2] = 0.85;
+                }
+                spGeom.setAttribute('color', new THREE.BufferAttribute(spColors, 3));
+
+                const spMat = new THREE.MeshStandardMaterial({
+                    map: woodGrainTex,
+                    vertexColors: true,
+                    metalness: 0.05,
+                    roughness: 0.68
+                });
+                solePlateMesh = new THREE.Mesh(spGeom, spMat);
+                solePlateMesh.position.set(0, -spH / 2, 0);
+                solePlateMesh.receiveShadow = true;
+                scene.add(solePlateMesh);
+            }
+
+            updateBasePedestalAndLoadArrows();
+        }
+
+        function updateBasePedestalAndLoadArrows() {
+            while (structuralGroup.children.length > 0) structuralGroup.remove(structuralGroup.children[0]);
+            while (loadArrowsGroup.children.length > 0) loadArrowsGroup.remove(loadArrowsGroup.children[0]);
+
+            const { H, B, D } = visualDims;
+            const isBearing = state.currentMode === 'end_bearing';
+            const baseTopY = isBearing ? -0.22 : 0.0;
+
+            const supMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.65, roughness: 0.35 });
+            const pedMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.45, roughness: 0.55 });
+
+            const plate = new THREE.Mesh(new THREE.BoxGeometry(D + 0.72, 0.08, B + 0.44), supMat);
+            plate.position.set(0, baseTopY - 0.04, 0);
+            structuralGroup.add(plate);
+
+            const pedH = Math.max(0.06, (baseTopY - 0.08) - (-0.30));
+            const ped = new THREE.Mesh(new THREE.BoxGeometry(D + 0.88, pedH, B + 0.58), pedMat);
+            ped.position.set(0, -0.30 + pedH / 2, 0);
+            structuralGroup.add(ped);
+
+            // Top cap loading plate
+            const capPlate = new THREE.Mesh(new THREE.BoxGeometry(D + 0.14, 0.06, B + 0.14), supMat);
+            capPlate.position.set(0, H + 0.03, 0);
+            structuralGroup.add(capPlate);
+
+            // Primary Axial Load Arrow at top
+            const mainArrow = createDownwardLoadArrow(state.currentMode === 'beam_column' ? 0xf59e0b : 0x38bdf8);
+            const eccOffset = state.currentMode === 'beam_column' ? D * 0.24 : 0;
+            mainArrow.position.set(eccOffset, H + 0.08, 0);
+            loadArrowsGroup.add(mainArrow);
+
+            // In Major-Axis Buckling mode, display lateral restraint guides along the weak z-z faces
+            if (state.currentMode === 'major_buckling') {
+                const braceMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, metalness: 0.5, roughness: 0.4, transparent: true, opacity: 0.65 });
+                [0.25, 0.50, 0.75].forEach(frac => {
+                    const yBrace = frac * H;
+                    [-1, 1].forEach(side => {
+                        const guide = new THREE.Mesh(new THREE.BoxGeometry(D + 0.18, 0.05, 0.06), braceMat);
+                        guide.position.set(0, yBrace, side * (B / 2 + 0.04));
+                        structuralGroup.add(guide);
+                    });
+                });
+            }
+        }
+
+        // =========================================================================
+        // 5. VON MISES / PRINCIPAL STRESS COLORMAPPER & REAL-TIME MESH DEFORMATION
+        // =========================================================================
+        const tmpColor = new THREE.Color();
+        function stressToRGB(ratio, targetArray, idx) {
+            const t = Math.max(0, Math.min(1.25, ratio));
+            if (t < 0.22) {
+                const k = t / 0.22;
+                tmpColor.setRGB(0.11 + k * (0.02 - 0.11), 0.31 + k * (0.71 - 0.31), 0.85 + k * (0.83 - 0.85));
+            } else if (t < 0.46) {
+                const k = (t - 0.22) / 0.24;
+                tmpColor.setRGB(0.02 + k * (0.13 - 0.02), 0.71 + k * (0.77 - 0.71), 0.83 + k * (0.37 - 0.83));
+            } else if (t < 0.72) {
+                const k = (t - 0.46) / 0.26;
+                tmpColor.setRGB(0.13 + k * (0.92 - 0.13), 0.77 + k * (0.70 - 0.77), 0.37 + k * (0.03 - 0.37));
+            } else if (t <= 0.96) {
+                const k = (t - 0.72) / 0.24;
+                tmpColor.setRGB(0.92 + k * (0.96 - 0.92), 0.70 - k * 0.52, 0.03 + k * 0.15);
+            } else {
+                const k = (t - 0.96) / 0.29;
+                tmpColor.setRGB(0.96 + k * 0.02, 0.18 - k * 0.10, 0.18 + k * 0.38);
+            }
+            targetArray[idx] = tmpColor.r;
+            targetArray[idx + 1] = tmpColor.g;
+            targetArray[idx + 2] = tmpColor.b;
+        }
+
+        function updateColumnDeformation() {
+            if (!colMesh || !basePositions || !vertexMeta) return;
+
+            const calc = getEC5ColumnCalculations();
+            const posAttr = colMesh.geometry.attributes.position;
+            const colAttr = colMesh.geometry.attributes.color;
+            const positions = posAttr.array;
+            const colors = colAttr.array;
+
+            const util = calc.util; // 0.0 to 1.25
+            const mode = state.currentMode;
+            const postCrit = Math.max(0, (util - 0.85) / 0.40);
+            const postAmp = Math.pow(postCrit, 1.3);
+
+            let peakStressMPa = 0;
+            let topDropVisual = 0;
+            let topLateralX = 0;
+            let topLateralZ = 0;
+
+            for (let i = 0; i < vertexMeta.length; i++) {
+                const idx = i * 3;
+                const x0 = basePositions[idx];
+                const y0 = basePositions[idx + 1];
+                const z0 = basePositions[idx + 2];
+                const { nx, ny, nz } = vertexMeta[i];
+
+                // Normalized height hNorm from 0 (base) to 1 (top)
+                const hNorm = (ny + 1.0) * 0.5;
+                // Shape function depending on effective length factor k_e
+                let bowShape = Math.sin(Math.PI * hNorm);
+                if (state.keFactor >= 1.8) {
+                    // Cantilever column mode shape (1 - cos(pi*y / 2L))
+                    bowShape = 1.0 - Math.cos(Math.PI * 0.5 * hNorm);
+                } else if (state.keFactor <= 0.55) {
+                    // Fixed-fixed column mode shape 0.5 * (1 - cos(2*pi*y / L))
+                    bowShape = 0.5 * (1.0 - Math.cos(2.0 * Math.PI * hNorm));
+                }
+
+                let dx = 0;
+                let dy = 0;
+                let dz = 0;
+                let stressRatio = 0;
+
+                if (mode === 'minor_buckling') {
+                    // 1. Minor-Axis Flexural Buckling (z-z): out-of-plane bow in Z
+                    const latBowZ = (0.14 * util + 0.52 * postAmp) * bowShape;
+                    const shorten = (0.06 * util + 0.14 * postAmp) * hNorm;
+                    dz = latBowZ;
+                    dy = -shorten - z0 * (latBowZ / visualDims.H) * Math.PI * Math.cos(Math.PI * hNorm);
+                    if (state.keFactor >= 1.8) topLateralZ = latBowZ;
+                    topDropVisual = Math.max(topDropVisual, shorten);
+
+                    // Axial compression + secondary P-delta bending on concave (+nz) side
+                    const bendingPart = (0.35 * util + 0.55 * postAmp) * bowShape * Math.max(0, nz);
+                    stressRatio = 0.58 * util + bendingPart;
+
+                } else if (mode === 'major_buckling') {
+                    // 2. Major-Axis Flexural Buckling (y-y): in-plane bow in X
+                    const latBowX = (0.13 * util + 0.48 * postAmp) * bowShape;
+                    const shorten = (0.06 * util + 0.13 * postAmp) * hNorm;
+                    dx = latBowX;
+                    dy = -shorten - x0 * (latBowX / visualDims.H) * Math.PI * Math.cos(Math.PI * hNorm);
+                    if (state.keFactor >= 1.8) topLateralX = latBowX;
+                    topDropVisual = Math.max(topDropVisual, shorten);
+
+                    const bendingPart = (0.35 * util + 0.55 * postAmp) * bowShape * Math.max(0, nx);
+                    stressRatio = 0.58 * util + bendingPart;
+
+                } else if (mode === 'squash_comp') {
+                    // 3. Squash / Compression Parallel to Grain: vertical shortening + Poisson bulge + mid-height kink band
+                    const shorten = (0.12 * util + 0.24 * postAmp) * hNorm;
+                    const kinkBand = Math.exp(-Math.pow((ny - 0.08 * nx) * 5.2, 2));
+                    const bulge = (0.04 * util + 0.16 * postAmp) * kinkBand;
+                    dy = -shorten - 0.05 * postAmp * Math.tanh((ny - 0.08 * nx) * 5.0);
+                    dx = bulge * nx;
+                    dz = bulge * nz;
+                    topDropVisual = Math.max(topDropVisual, shorten + 0.05 * postAmp);
+
+                    stressRatio = 0.72 * util + (0.28 * util + 0.32 * postAmp) * kinkBand;
+
+                } else if (mode === 'beam_column') {
+                    // 4. Combined Compression & Bending (Beam-Column): immediate eccentric bow + P-delta amplification
+                    const latBowX = (0.24 * util + 0.50 * postAmp) * bowShape;
+                    const shorten = (0.08 * util + 0.16 * postAmp) * hNorm;
+                    dx = latBowX;
+                    dy = -shorten - x0 * (latBowX / visualDims.H) * Math.PI * Math.cos(Math.PI * hNorm);
+                    if (state.keFactor >= 1.8) topLateralX = latBowX;
+                    topDropVisual = Math.max(topDropVisual, shorten);
+
+                    const compPart = 0.48 * util;
+                    const bendPart = (0.52 * util + 0.35 * postAmp) * (0.35 + 0.65 * bowShape) * Math.max(0, nx);
+                    stressRatio = compPart + bendPart;
+
+                } else if (mode === 'end_bearing') {
+                    // 5. End Bearing / Sole Plate Crushing: column sinks into sole plate + base stress bulb
+                    const indent = 0.04 * util + 0.11 * postAmp;
+                    const baseBulb = Math.exp(-Math.pow(hNorm * 5.5, 2));
+                    dy = -indent - 0.04 * util * hNorm;
+                    dx = 0.05 * (util + postAmp) * baseBulb * nx;
+                    dz = 0.05 * (util + postAmp) * baseBulb * nz;
+                    topDropVisual = Math.max(topDropVisual, indent + 0.04 * util);
+
+                    stressRatio = 0.30 * util + (0.72 * util + 0.30 * postAmp) * baseBulb;
+
+                } else if (mode === 'splitting_shear') {
+                    // 6. Longitudinal Splitting / Drying Check: vertical fissure separation along z = 0
+                    const fissureEnv = Math.exp(-Math.pow(ny * 1.45, 2));
+                    const splitGap = (0.02 * util + 0.14 * postAmp) * fissureEnv * Math.sign(nz || 1);
+                    const subBowZ = (0.05 * util + 0.22 * postAmp) * bowShape * Math.sign(nz || 1);
+                    const shorten = (0.07 * util + 0.14 * postAmp) * hNorm;
+                    dz = splitGap + subBowZ;
+                    dy = -shorten;
+                    topDropVisual = Math.max(topDropVisual, shorten);
+
+                    const splitTipStress = Math.exp(-Math.pow(nz * 4.5, 2)) * fissureEnv;
+                    stressRatio = 0.52 * util + (0.48 * util + 0.32 * postAmp) * splitTipStress;
+                }
+
+                positions[idx] = x0 + dx;
+                positions[idx + 1] = y0 + dy;
+                positions[idx + 2] = z0 + dz;
+
+                stressToRGB(stressRatio, colors, idx);
+
+                const localMPa = stressRatio * calc.governingFd;
+                if (localMPa > peakStressMPa) peakStressMPa = localMPa;
+            }
+
+            posAttr.needsUpdate = true;
+            colAttr.needsUpdate = true;
+            colMesh.geometry.computeVertexNormals();
+            if (wireframeMesh) {
+                wireframeMesh.geometry.attributes.position.array.set(positions);
+                wireframeMesh.geometry.attributes.position.needsUpdate = true;
+            }
+
+            // Deform 3D sole plate if in End Bearing mode
+            if (solePlateMesh && solePlateBasePos && solePlateMeta) {
+                const spPosAttr = solePlateMesh.geometry.attributes.position;
+                const spColAttr = solePlateMesh.geometry.attributes.color;
+                const spPos = spPosAttr.array;
+                const spCols = spColAttr.array;
+
+                const halfD = visualDims.D / 2;
+                const halfB = visualDims.B / 2;
+                const indentDepth = 0.04 * util + 0.11 * postAmp;
+
+                for (let i = 0; i < solePlateMeta.length; i++) {
+                    const idx = i * 3;
+                    const { sx, sy, sz, nsy } = solePlateMeta[i];
+                    const inX = Math.exp(-Math.pow(Math.max(0, Math.abs(sx) - halfD * 0.92) * 7.5, 2));
+                    const inZ = Math.exp(-Math.pow(Math.max(0, Math.abs(sz) - halfB * 0.92) * 7.5, 2));
+                    const footprint = inX * inZ;
+                    const topFactor = Math.max(0, nsy);
+
+                    spPos[idx] = sx + 0.04 * (util + postAmp) * footprint * Math.sign(sx);
+                    spPos[idx + 1] = sy - indentDepth * footprint * topFactor;
+                    spPos[idx + 2] = sz + 0.04 * (util + postAmp) * footprint * Math.sign(sz);
+
+                    const spStressRatio = 0.15 * util + (0.88 * util + 0.32 * postAmp) * footprint * (0.4 + 0.6 * topFactor);
+                    stressToRGB(spStressRatio, spCols, idx);
+                }
+                spPosAttr.needsUpdate = true;
+                spColAttr.needsUpdate = true;
+                solePlateMesh.geometry.computeVertexNormals();
+            }
+
+            // Update cap plate & top load arrow position
+            const arrowScale = 0.45 + 0.72 * (util / 1.25);
+            const capPlate = structuralGroup.children[structuralGroup.children.length - 1];
+            if (capPlate && mode !== 'major_buckling') {
+                capPlate.position.set(topLateralX, visualDims.H + 0.03 - topDropVisual, topLateralZ);
+            }
+            loadArrowsGroup.children.forEach(arrow => {
+                const eccOffset = mode === 'beam_column' ? visualDims.D * 0.24 : 0;
+                arrow.position.set(eccOffset + topLateralX, visualDims.H + 0.08 - topDropVisual, topLateralZ);
+                arrow.scale.set(0.85 + 0.25 * util, arrowScale, 0.85 + 0.25 * util);
+            });
+
+            // Update Telemetry Cards & Canvas HUD
+            document.getElementById('legend-fd-label').innerHTML = `f<sub>d</sub> (${calc.governingFd.toFixed(1)})`;
+            document.getElementById('stress-peak-badge').textContent = `${peakStressMPa.toFixed(2)} MPa`;
+            document.getElementById('hud-col-dims').textContent = `${calc.b}×${calc.h}mm, ${calc.L.toFixed(2)}m`;
+            document.getElementById('hud-slenderness').textContent = `${(calc.ke * calc.L).toFixed(2)}m / ${calc.lambdaZ.toFixed(1)} / ${calc.lambdaRelZ.toFixed(2)}`;
+            document.getElementById('hud-ned').textContent = `${calc.nEd.toFixed(1)} kN`;
+            const activeBow = Math.max(calc.bowZMm, calc.bowYMm);
+            document.getElementById('hud-deflection').textContent = `${calc.axialShortMm.toFixed(1)} mm / ${activeBow.toFixed(1)} mm`;
+
+            document.getElementById('strip-lambda-geom').innerHTML = `&lambda;<sub>z</sub> = ${calc.lambdaZ.toFixed(1)}, &lambda;<sub>y</sub> = ${calc.lambdaY.toFixed(1)}`;
+            document.getElementById('strip-lambda-rel').innerHTML = `&lambda;<sub>rel,z</sub> = ${calc.lambdaRelZ.toFixed(2)}, &lambda;<sub>rel,y</sub> = ${calc.lambdaRelY.toFixed(2)}`;
+
+            document.getElementById('ec5-label-1').textContent = calc.label1;
+            document.getElementById('ec5-val-1').textContent = calc.val1;
+            document.getElementById('ec5-label-2').textContent = calc.label2;
+            document.getElementById('ec5-val-2').textContent = calc.val2;
+            document.getElementById('ec5-label-3').textContent = calc.label3;
+            document.getElementById('ec5-val-3').textContent = calc.val3;
+            document.getElementById('ec5-label-4').textContent = calc.label4;
+            document.getElementById('ec5-val-4').textContent = `${calc.nRd.toFixed(1)} kN`;
+            document.getElementById('ec5-label-5').textContent = calc.label5;
+            document.getElementById('ec5-val-5').textContent = `${calc.nEd.toFixed(1)} kN`;
+            document.getElementById('ec5-label-6').textContent = calc.label6;
+            const utilValEl = document.getElementById('ec5-val-6');
+            utilValEl.textContent = `${state.loadPercent.toFixed(1)}%`;
+            utilValEl.className = util <= 1.00 ? 'text-sm font-bold text-emerald-400 mt-0.5' : 'text-sm font-bold text-rose-400 mt-0.5';
+
+            document.getElementById('chart-b-badge').textContent = `k_c = ${calc.governingKc.toFixed(3)}`;
+            document.getElementById('chart-b-coord').innerHTML = `(&lambda;<sub>rel</sub>=${calc.governingLamRel.toFixed(2)}, k<sub>c</sub>=${calc.governingKc.toFixed(3)})`;
+
+            const liveCalcEl = document.getElementById('info-live-calc');
+            liveCalcEl.innerHTML = calc.liveHtml;
+
+            const passFailEl = document.getElementById('ec5-pass-fail-badge');
+            if (util <= 1.00) {
+                passFailEl.textContent = `PASS (${state.loadPercent.toFixed(0)}%)`;
+                passFailEl.className = 'text-[11px] font-mono font-bold px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 tabular-nums';
+                liveCalcEl.className = 'text-[11px] text-emerald-300 leading-relaxed bg-emerald-950/20 p-2 rounded border border-emerald-500/20 tabular-nums';
+            } else {
+                passFailEl.textContent = `FAIL (${state.loadPercent.toFixed(0)}%)`;
+                passFailEl.className = 'text-[11px] font-mono font-bold px-2.5 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/50 tabular-nums';
+                liveCalcEl.className = 'text-[11px] text-rose-300 leading-relaxed bg-rose-950/25 p-2 rounded border border-rose-500/30 tabular-nums';
+            }
+
+            const hudState = document.getElementById('hud-state');
+            const chartRegime = document.getElementById('chart-regime-pill');
+            if (util < 0.85) {
+                hudState.textContent = 'ELASTIC SERVICE';
+                hudState.className = 'text-emerald-400 font-bold';
+                chartRegime.textContent = 'Elastic';
+                chartRegime.className = 'text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+            } else if (util <= 1.00) {
+                hudState.textContent = 'NEAR BS EN 1995 LIMIT';
+                hudState.className = 'text-amber-400 font-bold';
+                chartRegime.textContent = 'Limit State';
+                chartRegime.className = 'text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30';
+            } else {
+                hudState.textContent = 'INSTABILITY / ULS FAIL';
+                hudState.className = 'text-rose-400 font-bold';
+                chartRegime.textContent = 'Post-Buckling';
+                chartRegime.className = 'text-[9px] font-mono px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30';
+            }
+        }
+
+        // =========================================================================
+        // 6. DUAL REAL-TIME 2D CHARTS (LOAD-DEFLECTION & K_C BUCKLING CURVES)
+        // =========================================================================
+        const canvasA = document.getElementById('chart-load-defl');
+        const ctxA = canvasA.getContext('2d');
+        const canvasB = document.getElementById('chart-ec5-kc');
+        const ctxB = canvasB.getContext('2d');
+
+        function drawLoadDeflectionChart() {
+            const rect = canvasA.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            const w = rect.width - 12;
+            const h = rect.height - 12;
+            if (w <= 0 || h <= 0) return;
+
+            canvasA.width = w * dpr;
+            canvasA.height = h * dpr;
+            ctxA.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctxA.clearRect(0, 0, w, h);
+
+            const padL = 28, padR = 8, padT = 10, padB = 18;
+            const plotW = w - padL - padR;
+            const plotH = h - padT - padB;
+
+            ctxA.strokeStyle = 'rgba(51, 65, 85, 0.45)';
+            ctxA.lineWidth = 1;
+            for (let i = 0; i <= 4; i++) {
+                const y = padT + (plotH * i) / 4;
+                ctxA.beginPath();
+                ctxA.moveTo(padL, y);
+                ctxA.lineTo(padL + plotW, y);
+                ctxA.stroke();
+            }
+
+            ctxA.strokeStyle = '#64748b';
+            ctxA.lineWidth = 1.2;
+            ctxA.beginPath();
+            ctxA.moveTo(padL, padT);
+            ctxA.lineTo(padL, padT + plotH);
+            ctxA.lineTo(padL + plotW, padT + plotH);
+            ctxA.stroke();
+
+            ctxA.fillStyle = '#94a3b8';
+            ctxA.font = '9px "JetBrains Mono", monospace';
+            ctxA.fillText('1.25', 2, padT + 4);
+            ctxA.fillText('1.0', 5, padT + plotH * 0.20 + 3);
+            ctxA.fillText('0', 14, padT + plotH + 3);
+            ctxA.fillText('Lateral / Axial Defl. →', padL + plotW * 0.14, h - 4);
+
+            const yLimit = padT + plotH * (1 - 1.0 / 1.25);
+            ctxA.save();
+            ctxA.setLineDash([3, 3]);
+            ctxA.strokeStyle = 'rgba(244, 63, 94, 0.55)';
+            ctxA.beginPath();
+            ctxA.moveTo(padL, yLimit);
+            ctxA.lineTo(padL + plotW, yLimit);
+            ctxA.stroke();
+            ctxA.restore();
+
+            // Perry-Robertson imperfect column equilibrium curve: steep initial stiffness, knee at 1.0, flat/softening post-peak
+            const steps = 64;
+            const pts = [];
+            const isBrittleSplit = state.currentMode === 'splitting_shear';
+            for (let s = 0; s <= steps; s++) {
+                const t = s / steps; // normalized deflection 0..1
+                let loadRatio = 0;
+                if (t <= 0.35) {
+                    loadRatio = (t / 0.35) * 0.94;
+                } else if (t <= 0.65) {
+                    const k = (t - 0.35) / 0.30;
+                    loadRatio = 0.94 + 0.06 * Math.sin(k * Math.PI * 0.5);
+                } else {
+                    const k = (t - 0.65) / 0.35;
+                    loadRatio = isBrittleSplit ? 1.0 - 0.28 * Math.pow(k, 1.2) : 1.0 - 0.08 * k;
+                }
+                pts.push({
+                    x: padL + t * plotW,
+                    y: padT + plotH * (1 - loadRatio / 1.25)
+                });
+            }
+
+            ctxA.strokeStyle = '#38bdf8';
+            ctxA.lineWidth = 2.2;
+            ctxA.beginPath();
+            pts.forEach((pt, idx) => idx === 0 ? ctxA.moveTo(pt.x, pt.y) : ctxA.lineTo(pt.x, pt.y));
+            ctxA.stroke();
+
+            // Design Limit marker at t = 0.65 (1.0 N_Rd)
+            const limitIdx = Math.round(0.65 * steps);
+            ctxA.fillStyle = '#f43f5e';
+            ctxA.beginPath();
+            ctxA.arc(pts[limitIdx].x, pts[limitIdx].y, 3.6, 0, Math.PI * 2);
+            ctxA.fill();
+
+            // Live operating point mapped from loadPercent (0..125%)
+            const normP = state.loadPercent / 125.0;
+            const activeT = normP <= 0.80 ? (normP / 0.80) * 0.65 : 0.65 + ((normP - 0.80) / 0.20) * 0.35;
+            const activeIdx = Math.min(steps, Math.max(0, Math.round(activeT * steps)));
+            const activePt = pts[activeIdx];
+
+            ctxA.fillStyle = '#ffffff';
+            ctxA.strokeStyle = '#38bdf8';
+            ctxA.lineWidth = 2;
+            ctxA.beginPath();
+            ctxA.arc(activePt.x, activePt.y, 4.0, 0, Math.PI * 2);
+            ctxA.fill();
+            ctxA.stroke();
+        }
+
+        function drawKcBucklingCurves() {
+            const rect = canvasB.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            const w = rect.width - 12;
+            const h = rect.height - 12;
+            if (w <= 0 || h <= 0) return;
+
+            canvasB.width = w * dpr;
+            canvasB.height = h * dpr;
+            ctxB.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctxB.clearRect(0, 0, w, h);
+
+            const padL = 26, padR = 8, padT = 10, padB = 18;
+            const plotW = w - padL - padR;
+            const plotH = h - padT - padB;
+
+            ctxB.strokeStyle = 'rgba(51, 65, 85, 0.45)';
+            ctxB.lineWidth = 1;
+            for (let i = 0; i <= 4; i++) {
+                const y = padT + (plotH * i) / 4;
+                ctxB.beginPath();
+                ctxB.moveTo(padL, y);
+                ctxB.lineTo(padL + plotW, y);
+                ctxB.stroke();
+            }
+
+            ctxB.strokeStyle = '#64748b';
+            ctxB.lineWidth = 1.2;
+            ctxB.beginPath();
+            ctxB.moveTo(padL, padT);
+            ctxB.lineTo(padL, padT + plotH);
+            ctxB.lineTo(padL + plotW, padT + plotH);
+            ctxB.stroke();
+
+            ctxB.fillStyle = '#94a3b8';
+            ctxB.font = '9px "JetBrains Mono", monospace';
+            ctxB.fillText('1.0', 4, padT + 5);
+            ctxB.fillText('0.5', 4, padT + plotH * 0.5 + 3);
+            ctxB.fillText('0', 13, padT + plotH + 3);
+            ctxB.fillText('0.3', padL + plotW * (0.3 / 2.5) - 6, h - 4);
+            ctxB.fillText('1.0', padL + plotW * (1.0 / 2.5) - 6, h - 4);
+            ctxB.fillText('2.5 λ_rel', padL + plotW - 36, h - 4);
+
+            const maxLam = 2.5;
+
+            // Curve 1: Glulam (beta_c = 0.1) in Emerald
+            ctxB.strokeStyle = '#10b981';
+            ctxB.lineWidth = 1.8;
+            ctxB.beginPath();
+            for (let s = 0; s <= 60; s++) {
+                const lam = (s / 60) * maxLam;
+                const kc = computeKc(lam, 0.10);
+                const px = padL + (lam / maxLam) * plotW;
+                const py = padT + plotH * (1 - kc);
+                if (s === 0) ctxB.moveTo(px, py);
+                else ctxB.lineTo(px, py);
+            }
+            ctxB.stroke();
+
+            // Curve 2: Solid Timber (beta_c = 0.2) in Amber
+            ctxB.strokeStyle = '#f59e0b';
+            ctxB.lineWidth = 2.1;
+            ctxB.beginPath();
+            for (let s = 0; s <= 60; s++) {
+                const lam = (s / 60) * maxLam;
+                const kc = computeKc(lam, 0.20);
+                const px = padL + (lam / maxLam) * plotW;
+                const py = padT + plotH * (1 - kc);
+                if (s === 0) ctxB.moveTo(px, py);
+                else ctxB.lineTo(px, py);
+            }
+            ctxB.stroke();
+
+            // Live Operating Point on the active grade's curve
+            const calc = getEC5ColumnCalculations();
+            const clampedLam = Math.min(maxLam, calc.governingLamRel);
+            const ptX = padL + (clampedLam / maxLam) * plotW;
+            const ptY = padT + plotH * (1 - Math.min(1.0, calc.governingKc));
+
+            ctxB.fillStyle = '#38bdf8';
+            ctxB.strokeStyle = '#ffffff';
+            ctxB.lineWidth = 1.6;
+            ctxB.beginPath();
+            ctxB.arc(ptX, ptY, 4.3, 0, Math.PI * 2);
+            ctxB.fill();
+            ctxB.stroke();
+        }
+
+        // =========================================================================
+        // 7. CAMERA PRESETS & UI EVENT BINDINGS
+        // =========================================================================
+        const CAMERA_PRESETS = {
+            perspective: { pos: new THREE.Vector3(4.8, 2.8, 5.6) },
+            front_zz:    { pos: new THREE.Vector3(6.8, 1.5, 0.0) },   // Looking along X to observe weak z-z bow
+            side_yy:     { pos: new THREE.Vector3(0.0, 1.5, 6.8) },   // Looking along Z to observe strong y-y bow
+            top_plan:    { pos: new THREE.Vector3(0.01, 7.6, 0.01) }  // Looking down Y at cross-section trajectory
+        };
+
+        let cameraTransition = null;
+
+        function setCameraPreset(camName) {
+            const preset = CAMERA_PRESETS[camName];
+            if (!preset) return;
+            state.activeCam = camName;
+            document.querySelectorAll('.cam-btn').forEach(btn => {
+                const active = btn.dataset.cam === camName;
+                btn.className = active
+                    ? 'cam-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40 transition'
+                    : 'cam-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition';
+            });
+            cameraTransition = {
+                startPos: camera.position.clone(),
+                endPos: preset.pos.clone(),
+                startTarget: controls.target.clone(),
+                endTarget: new THREE.Vector3(0, visualDims.H * 0.45, 0),
+                progress: 0
+            };
+        }
+
+        function syncModeInfoCard() {
+            const modeObj = EC5_COLUMN_MODES[state.currentMode];
+            document.getElementById('info-clause').innerHTML = modeObj.clause;
+            document.getElementById('info-title').innerHTML = modeObj.title;
+            const ductEl = document.getElementById('info-ductility');
+            ductEl.innerHTML = modeObj.ductility;
+            ductEl.className = `text-[10px] font-mono font-semibold ${modeObj.ductilityColor}`;
+            document.getElementById('info-equation').innerHTML = modeObj.equation;
+            document.getElementById('info-eq-vars').innerHTML = modeObj.eqVars;
+            document.getElementById('info-desc').innerHTML = modeObj.desc;
+            document.getElementById('info-mitigation').innerHTML = modeObj.mitigation;
+            document.getElementById('info-indicators').innerHTML = modeObj.indicators.map(txt => `<li>${txt}</li>`).join('');
+            document.getElementById('chart-a-sub').innerHTML = modeObj.chartASub;
+
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                const active = btn.dataset.mode === state.currentMode;
+                btn.className = active
+                    ? 'mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-sky-500/50 bg-sky-500/15 text-sky-300 shadow-sm'
+                    : 'mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border border-[#1e293b] bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white';
+            });
+        }
+
+        function applyPreset(presetKey) {
+            const p = UK_COLUMN_PRESETS[presetKey];
+            if (!p) return;
+            state.presetKey = presetKey;
+            state.timberKey = p.grade;
+            state.bMm = p.b;
+            state.hMm = p.h;
+            state.heightM = p.L;
+            state.keFactor = p.ke;
+            state.serviceClass = p.sc;
+            state.loadDuration = p.dur;
+
+            document.getElementById('timber-grade-select').value = p.grade;
+            document.getElementById('input-b').value = p.b;
+            document.getElementById('input-h').value = p.h;
+            document.getElementById('input-l').value = p.L.toFixed(1);
+            document.getElementById('input-ke').value = p.ke.toFixed(1);
+            document.getElementById('service-class-select').value = p.sc;
+            document.getElementById('load-duration-select').value = p.dur;
+
+            rebuildAndRefreshAll();
+        }
+
+        function readInputs() {
+            const bVal = parseFloat(document.getElementById('input-b').value);
+            const hVal = parseFloat(document.getElementById('input-h').value);
+            const lVal = parseFloat(document.getElementById('input-l').value);
+            const keVal = parseFloat(document.getElementById('input-ke').value);
+
+            if (!Number.isNaN(bVal) && bVal >= 30) state.bMm = Math.min(600, bVal);
+            if (!Number.isNaN(hVal) && hVal >= 30) state.hMm = Math.min(800, hVal);
+            if (!Number.isNaN(lVal) && lVal >= 0.5) state.heightM = Math.min(15.0, lVal);
+            if (!Number.isNaN(keVal)) state.keFactor = keVal;
+
+            state.timberKey = document.getElementById('timber-grade-select').value;
+            state.serviceClass = document.getElementById('service-class-select').value;
+            state.loadDuration = document.getElementById('load-duration-select').value;
+
+            rebuildAndRefreshAll();
+        }
+
+        function rebuildAndRefreshAll() {
+            buildTimberColumnMesh();
+            updateColumnDeformation();
+            drawLoadDeflectionChart();
+            drawKcBucklingCurves();
+        }
+
+        // Event Listeners
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.currentMode = btn.dataset.mode;
+                syncModeInfoCard();
+                rebuildAndRefreshAll();
+            });
+        });
+
+        document.querySelectorAll('.cam-btn').forEach(btn => {
+            btn.addEventListener('click', () => setCameraPreset(btn.dataset.cam));
+        });
+
+        document.getElementById('uk-section-preset').addEventListener('change', (e) => {
+            applyPreset(e.target.value);
+        });
+
+        ['timber-grade-select', 'input-b', 'input-h', 'input-l', 'input-ke', 'service-class-select', 'load-duration-select'].forEach(id => {
+            document.getElementById(id).addEventListener('input', readInputs);
+            document.getElementById(id).addEventListener('change', readInputs);
+        });
+
+        const btnWireframe = document.getElementById('toggle-wireframe');
+        btnWireframe.addEventListener('click', () => {
+            state.showWireframe = !state.showWireframe;
+            if (wireframeMesh) wireframeMesh.visible = state.showWireframe;
+            btnWireframe.className = state.showWireframe
+                ? 'px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 text-sky-300 border border-slate-600/60 transition flex items-center gap-1.5'
+                : 'px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 border border-transparent transition flex items-center gap-1.5';
+        });
+
+        const btnGhost = document.getElementById('toggle-ghost');
+        btnGhost.addEventListener('click', () => {
+            state.showGhost = !state.showGhost;
+            if (ghostMesh) ghostMesh.visible = state.showGhost;
+            btnGhost.className = state.showGhost
+                ? 'px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 text-sky-300 border border-slate-600/60 transition flex items-center gap-1.5'
+                : 'px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 border border-transparent transition flex items-center gap-1.5';
+        });
+
+        const btnPlayPause = document.getElementById('btn-play-pause');
+        const iconPlay = document.getElementById('icon-play');
+        const iconPause = document.getElementById('icon-pause');
+        const playPauseLabel = document.getElementById('play-pause-label');
+
+        function setPlayingState(playing) {
+            state.isPlaying = playing;
+            iconPause.classList.toggle('hidden', !playing);
+            iconPlay.classList.toggle('hidden', playing);
+            playPauseLabel.textContent = playing ? 'Pause' : 'Play';
+        }
+
+        btnPlayPause.addEventListener('click', () => {
+            if (!state.isPlaying && state.loadPercent >= 125) state.loadPercent = 0;
+            setPlayingState(!state.isPlaying);
+        });
+
+        const loadSlider = document.getElementById('load-slider');
+        const loadValueEl = document.getElementById('load-value');
+
+        document.getElementById('btn-reset').addEventListener('click', () => {
+            state.loadPercent = 0;
+            loadSlider.value = 0;
+            loadValueEl.textContent = '0.0%';
+            updateColumnDeformation();
+            drawLoadDeflectionChart();
+        });
+
+        const speeds = [1.0, 1.5, 2.0, 0.5];
+        let speedIdx = 0;
+        const btnSpeed = document.getElementById('btn-speed');
+        btnSpeed.addEventListener('click', () => {
+            speedIdx = (speedIdx + 1) % speeds.length;
+            state.speedMultiplier = speeds[speedIdx];
+            btnSpeed.textContent = `${state.speedMultiplier.toFixed(1)}×`;
+        });
+
+        loadSlider.addEventListener('input', (e) => {
+            setPlayingState(false);
+            state.loadPercent = parseFloat(e.target.value);
+            loadValueEl.textContent = `${state.loadPercent.toFixed(1)}%`;
+            updateColumnDeformation();
+            drawLoadDeflectionChart();
+        });
+
+        function handleResize() {
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            if (width > 0 && height > 0) {
+                camera.aspect = width / height;
+                camera.updateProjectionMatrix();
+                renderer.setSize(width, height);
+            }
+            drawLoadDeflectionChart();
+            drawKcBucklingCurves();
+        }
+        window.addEventListener('resize', handleResize);
+
+        // =========================================================================
+        // 8. MAIN 60FPS ANIMATION LOOP
+        // =========================================================================
+        let lastFrameTime = performance.now();
+        let pauseHoldTimer = 0;
+
+        function animate(now) {
+            requestAnimationFrame(animate);
+            const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+            lastFrameTime = now;
+
+            if (cameraTransition) {
+                cameraTransition.progress += dt * 2.6;
+                const t = Math.min(1, cameraTransition.progress);
+                const ease = 1 - Math.pow(1 - t, 3);
+                camera.position.lerpVectors(cameraTransition.startPos, cameraTransition.endPos, ease);
+                controls.target.lerpVectors(cameraTransition.startTarget, cameraTransition.endTarget, ease);
+                if (t >= 1) cameraTransition = null;
+            }
+
+            if (state.isPlaying) {
+                if (state.loadPercent < 125) {
+                    const baseSpeed = state.loadPercent > 85 ? 14.0 : 25.0;
+                    state.loadPercent = Math.min(125, state.loadPercent + baseSpeed * state.speedMultiplier * dt);
+                    loadSlider.value = state.loadPercent;
+                    loadValueEl.textContent = `${state.loadPercent.toFixed(1)}%`;
+                    updateColumnDeformation();
+                    drawLoadDeflectionChart();
+                    pauseHoldTimer = 0;
+                } else {
+                    pauseHoldTimer += dt;
+                    if (pauseHoldTimer > 1.5) {
+                        state.loadPercent = 0;
+                        pauseHoldTimer = 0;
+                    }
+                }
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        window.onload = function () {
+            syncModeInfoCard();
+            applyPreset('post_100x100');
+            handleResize();
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html>
