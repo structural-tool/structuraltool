@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Structural Tools</title>
+<style>
+body{margin:0;font-family:system-ui,Segoe UI,Arial,sans-serif;background:#fafaf8;color:#1a1a1a}
+header{background:#1f2a36;color:#fff;padding:18px 24px}
+header h1{margin:0;font-size:20px;font-weight:600}
+nav{display:flex;flex-wrap:wrap;gap:4px;background:#fff;border-bottom:1px solid #ddd;padding:0 16px}
+nav a{padding:12px 16px;text-decoration:none;color:#333;border-bottom:3px solid transparent}
+nav a:hover{background:#f2f2f2}
+nav a.active{border-bottom-color:#e8632b;color:#e8632b;font-weight:600}
+main{max-width:1000px;margin:24px auto;padding:0 16px}
+.card{background:#fff;border:1px solid #ddd;border-radius:6px;padding:20px;margin-bottom:16px}
+.card a{color:#1f5fa8}
+.foot{font-size:12px;color:#666;max-width:1000px;margin:32px auto;padding:0 16px}
+</style>
+</head>
+<body>
+<header><h1>Structural Tools</h1></header>
+<nav>
+<a href="/">Home</a>
+<a href="/ec3-section.html">Steel section calculator</a>
+<a href="/steel-beam-failure.html">Beam failure modes</a>
+</nav>
+<main>
+<div class="card">
+<h2>Steel section calculator</h2>
+<p>Eurocode 3 checks for steel sections: buckling, lateral-torsional buckling, moment and shear resistance.</p>
+<p><a href="/ec3-section.html">Open calculator</a></p>
+</div>
+<div class="card">
+<h2>Beam failure mode simulation</h2>
+<p>Simulates steel beam failure modes.</p>
+<p><a href="/steel-beam-failure.html">Open simulation</a></p>
+</div>
+</main>
+<div class="foot">Structural Tools · General design aid, no job reference · Results are for guidance only and must be checked and approved by a competent structural engineer before use. The author accepts no liability for designs based on this tool.</div>
+<script>
+document.querySelectorAll('nav a').forEach(function(a){
+  if (a.getAttribute('href') === location.pathname) a.classList.add('active');
+});
+</script>
+</body>
+</html>
