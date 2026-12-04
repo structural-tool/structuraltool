@@ -29,6 +29,7 @@ footer{color:var(--mut);font-size:12px;line-height:1.5;padding:18px;border-top:1
   <a href="/ec3-section" data-page="ec3-section">Section calculator</a>
   <a href="/steel-beam-failure" data-page="steel-beam-failure">Steel beam failure</a>
   <a href="/Steel_Column_Failure_Mode_EC3" data-page="Steel_Column_Failure_Mode_EC3">Steel column failure</a>
+  <a href="/portal_frame_ec3_simulator" data-page="portal_frame_ec3_simulator">Steel portal frame</a>
   <a href="/Masonry_Panel_Failure" data-page="Masonry_Panel_Failure">Masonry panel failure</a>
   <a href="/timber_beam_failure_simulator" data-page="timber_beam_failure_simulator">Timber beam failure</a>
   <a href="/Timber_Column_Failure_EC5" data-page="Timber_Column_Failure_EC5">Timber column failure</a>
@@ -63,6 +64,11 @@ footer{color:var(--mut);font-size:12px;line-height:1.5;padding:18px;border-top:1
       <a href="/Steel_Column_Failure_Mode_EC3">Open simulation</a>
     </div>
     <div class="card">
+      <h2>Steel portal frame failure</h2>
+      <p>Interactive 3D simulation of plastic hinge mechanisms, sway buckling, LTB, haunch stiffness, wind combinations and base uplift to BS EN 1993-1-1 and SCI P399.</p>
+      <a href="/portal_frame_ec3_simulator">Open simulation</a>
+    </div>
+    <div class="card">
       <h2>Masonry panel failure</h2>
       <p>Failure checks for a masonry panel: axial crushing, slenderness, out-of-plane bending, in-plane shear, bearing and restraint.</p>
       <a href="/Masonry_Panel_Failure">Open simulation</a>
@@ -77,64 +83,3 @@ footer{color:var(--mut);font-size:12px;line-height:1.5;padding:18px;border-top:1
       <p>Timber column failure checks to Eurocode 5 (BS EN 1995-1-1).</p>
       <a href="/Timber_Column_Failure_EC5">Open simulation</a>
     </div>
-    <div class="card">
-      <h2>RC beam failure modes</h2>
-      <p>Reinforced concrete beam failure checks to Eurocode 2 (BS EN 1992-1-1).</p>
-      <a href="/RC_Beam_Failure_Mode_EC2">Open simulation</a>
-    </div>
-    <div class="card">
-      <h2>RC column failure modes</h2>
-      <p>Reinforced concrete column failure checks to Eurocode 2 (BS EN 1992-1-1).</p>
-      <a href="/RC_Column_Failure_Mode_EC2">Open simulation</a>
-    </div>
-    <div class="card">
-      <h2>RC flat slab failure modes</h2>
-      <p>Reinforced concrete flat slab failure checks to Eurocode 2 (BS EN 1992-1-1).</p>
-      <a href="/RC_Flat_Slab_Failure_Mode_EC2">Open simulation</a>
-    </div>
-    <div class="card">
-      <h2>RC pad foundation</h2>
-      <p>Reinforced concrete pad foundation design check.</p>
-      <a href="/RC_Pad_Foundation">Open simulation</a>
-    </div>
-    <div class="card">
-      <h2>RC retaining wall (L-shape)</h2>
-      <p>Reinforced concrete L-shaped retaining wall design check.</p>
-      <a href="/RC_Retaining_Wall_L_shape">Open simulation</a>
-    </div>
-    <div class="card">
-      <h2>Cavity masonry retaining wall (L-shape)</h2>
-      <p>Cavity infilled concrete masonry L-shaped retaining wall design check.</p>
-      <a href="/Cavity_Infilled_Concrete_Masonry_Retaining_Wall_L_shape">Open simulation</a>
-    </div>
-    <div class="card">
-      <h2>Gabion retaining wall</h2>
-      <p>Gabion retaining wall design check.</p>
-      <a href="/Gabion_Retaining_Wall">Open simulation</a>
-    </div>
-    <div class="card">
-      <h2>Secant pile wall</h2>
-      <p>Secant pile retaining wall design check.</p>
-      <a href="/Secant_Pile_Wall">Open simulation</a>
-    </div>
-    <div class="card">
-      <h2>King post wall</h2>
-      <p>King post retaining wall design check.</p>
-      <a href="/King_Post_Wall">Open simulation</a>
-    </div>
-    <div class="card">
-      <h2>Sheet pile wall</h2>
-      <p>Sheet pile wall design check.</p>
-      <a href="/Sheet_Pile_Wall">Open simulation</a>
-    </div>
-  </div>
-</main>
-<footer>Structural Tools &middot; General design aid, no job reference. Results are for guidance only and must be checked and approved by a competent structural engineer before use. The author accepts no liability for designs based on these tools.</footer>
-<script>
-  const here = location.pathname.replace(/^\/|\.html$/g,'').replace(/\/$/,'');
-  document.querySelectorAll('nav a').forEach(a => {
-    if (a.dataset.page === here) a.classList.add('active');
-  });
-</script>
-</body>
-</html>
