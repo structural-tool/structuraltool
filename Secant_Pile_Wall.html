@@ -1,0 +1,2045 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BS EN 1997-1, BS 8002 &amp; BS EN 1992-1-1 &middot; SECANT PILE RETAINING WALL SIMULATOR</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js (r128) & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        body {
+            background-color: #0b1120;
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+        .cad-grid-bg {
+            background-image:
+                linear-gradient(to right, rgba(30, 41, 59, 0.34) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(30, 41, 59, 0.34) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 17px;
+            width: 17px;
+            border-radius: 50%;
+            background: #38bdf8;
+            border: 2px solid #0b1120;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.65);
+            transition: transform 0.1s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 5px;
+            cursor: pointer;
+            background: #1e293b;
+            border-radius: 999px;
+            border: 1px solid #334155;
+        }
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            opacity: 0.75;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b1120;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-sky-500/30 selection:text-sky-200">
+
+    <!-- Top Engineering Header Bar -->
+    <header class="bg-[#111827]/95 border-b border-[#1e293b] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 sticky top-0 z-30 backdrop-blur-md">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-lg bg-sky-500/15 border border-sky-500/40 flex items-center justify-center text-sky-400 shadow-inner">
+                <!-- Interlocking Hard/Firm Secant Pile Wall SVG Icon -->
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <circle cx="6.5" cy="7" r="3.2" stroke="#94a3b8" />
+                    <circle cx="12" cy="7" r="3.6" stroke="#38bdf8" stroke-width="2" />
+                    <circle cx="17.5" cy="7" r="3.2" stroke="#94a3b8" />
+                    <line x1="3.5" y1="12" x2="20.5" y2="12" stroke="#f59e0b" stroke-width="1.6" />
+                    <path d="M5 12v8M9 12v8M15 12v8M19 12v8" stroke="currentColor" stroke-width="1.4" />
+                </svg>
+            </div>
+            <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <h1 class="text-xs sm:text-sm md:text-base font-bold tracking-tight text-slate-100">BS EN 1997-1, BS 8002 &amp; BS EN 1992-1-1 &middot; Secant Pile Retaining Wall</h1>
+                    <span class="hidden sm:inline-block text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-400 border border-sky-500/30">BS EN 1536 &bull; UK NA DA1</span>
+                    <span id="header-util-badge" class="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 tabular-nums">
+                        PASS &bull; 0.0%
+                    </span>
+                </div>
+                <p class="text-[11px] text-slate-400">Hard / Firm Interlocking Bored Pile Wall &middot; UK NA DA1-C1 &amp; DA1-C2 &middot; Embedded Wall Stability &amp; Structural Checks</p>
+            </div>
+        </div>
+
+        <!-- Quick Excavation Presets -->
+        <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 hidden xl:inline">Presets:</span>
+            <button data-preset="cantilever" class="preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                3.5 m Cantilever Cut
+            </button>
+            <button data-preset="propped" class="preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40 transition">
+                5.5 m Propped Basement
+            </button>
+            <button data-preset="deep" class="preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                7.5 m Deep Excavation
+            </button>
+        </div>
+
+        <!-- Six Selectable Failure Mode Tabs -->
+        <nav id="mode-tabs" class="w-full flex flex-wrap items-center gap-1 pt-1 border-t border-[#1e293b]/80" aria-label="Secant Pile Retaining Wall Failure Modes">
+            <button data-mode="toe_kickout" class="mode-btn px-2.5 py-1 rounded-lg text-xs font-medium transition-all border border-sky-500/50 bg-sky-500/15 text-sky-300 shadow-sm">
+                1. Toe Kick-Out / Passive (Cl. 9.7.3)
+            </button>
+            <button data-mode="bending_yield" class="mode-btn px-2.5 py-1 rounded-lg text-xs font-medium transition-all border border-[#1e293b] bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white">
+                2. Bending &amp; Rebar Yield (EC2 Cl. 6.1)
+            </button>
+            <button data-mode="shear_piping" class="mode-btn px-2.5 py-1 rounded-lg text-xs font-medium transition-all border border-[#1e293b] bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white">
+                3. Shear &amp; Seepage/Piping (Sec. 10)
+            </button>
+            <button data-mode="support_failure" class="mode-btn px-2.5 py-1 rounded-lg text-xs font-medium transition-all border border-[#1e293b] bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white">
+                4. Prop Buckling / Anchor Pull-Out
+            </button>
+            <button data-mode="basal_heave" class="mode-btn px-2.5 py-1 rounded-lg text-xs font-medium transition-all border border-[#1e293b] bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white">
+                5. Basal Heave / Uplift (Cl. 10.2)
+            </button>
+            <button data-mode="sls_deflection" class="mode-btn px-2.5 py-1 rounded-lg text-xs font-medium transition-all border border-[#1e293b] bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white">
+                6. SLS Deflection &amp; Settlement (C760)
+            </button>
+        </nav>
+    </header>
+
+    <!-- Main Workspace Layout -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-0 overflow-hidden">
+
+        <!-- Left/Center 3D Viewport Area (7 cols on lg) -->
+        <section class="lg:col-span-7 flex flex-col relative bg-[#070b14] border-b lg:border-b-0 lg:border-r border-[#1e293b] min-h-[500px] lg:min-h-[calc(100vh-92px)]">
+
+            <!-- Top Overlay HUD: Camera Presets & 3D Visibility Toggles -->
+            <div class="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+                <!-- 4 Instant Camera Presets -->
+                <div class="flex flex-wrap items-center gap-1 bg-[#111827]/90 backdrop-blur-md p-1 rounded-xl border border-[#1e293b] pointer-events-auto shadow-lg">
+                    <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 px-2">View:</span>
+                    <button data-cam="isometric" class="cam-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40 transition">3D Isometric</button>
+                    <button data-cam="section" class="cam-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition">Cross-Section Side</button>
+                    <button data-cam="front" class="cam-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition">Excavation Front</button>
+                    <button data-cam="plan" class="cam-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition">Top Plan</button>
+                </div>
+
+                <!-- 5 3D Visibility Toggles -->
+                <div class="flex flex-wrap items-center gap-1 bg-[#111827]/90 backdrop-blur-md p-1 rounded-xl border border-[#1e293b] pointer-events-auto shadow-lg">
+                    <button id="toggle-xray" class="px-2 py-1 rounded-lg text-xs font-medium bg-slate-800 text-amber-300 border border-amber-500/40 transition flex items-center gap-1" title="Toggle Hard Pile B500B Circular Rebar Cage & Helical Links X-Ray">
+                        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        <span>Rebar Cage X-Ray</span>
+                    </button>
+                    <button id="toggle-arrows" class="px-2 py-1 rounded-lg text-xs font-medium bg-slate-800 text-sky-300 border border-sky-500/40 transition" title="Toggle Active/Passive Earth & Hydrostatic Pressure Arrows">
+                        <span>Pressure Arrows</span>
+                    </button>
+                    <button id="toggle-slip" class="px-2 py-1 rounded-lg text-xs font-medium bg-slate-800 text-rose-300 border border-rose-500/40 transition" title="Toggle Passive Wedge, Basal Heave & Settlement Zone">
+                        <span>Slip / Heave Zone</span>
+                    </button>
+                    <button id="toggle-heatmap" class="px-2 py-1 rounded-lg text-xs font-medium bg-slate-800 text-emerald-300 border border-emerald-500/40 transition" title="Toggle FEM Von Mises / Principal Stress Heatmap">
+                        <span>FEM Stress Heatmap</span>
+                    </button>
+                    <button id="toggle-ghost" class="px-2 py-1 rounded-lg text-xs font-medium bg-slate-800 text-slate-200 border border-slate-600/60 transition" title="Toggle Undeformed Ghost Outline">
+                        <span>Undeformed Ghost</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stress Heatmap Legend Overlay (Bottom Left of Canvas) -->
+            <div class="absolute bottom-24 left-3 z-20 bg-[#111827]/90 backdrop-blur-md p-2.5 rounded-xl border border-[#1e293b] pointer-events-none shadow-lg">
+                <div class="text-[10px] font-mono uppercase tracking-wider text-slate-300 mb-1 flex items-center justify-between gap-4">
+                    <span>FEM Von Mises / Principal Stress</span>
+                    <span id="stress-peak-badge" class="text-sky-400 font-bold tabular-nums">0.0 MPa</span>
+                </div>
+                <div class="w-48 h-2.5 rounded-full" style="background: linear-gradient(90deg, #1d4ed8 0%, #06b6d4 22%, #22c55e 46%, #eab308 70%, #ef4444 88%, #ec4899 100%);"></div>
+                <div class="flex justify-between text-[9px] font-mono text-slate-400 mt-1 tabular-nums">
+                    <span>0</span>
+                    <span>0.5 R<sub>d</sub></span>
+                    <span>1.0 R<sub>d</sub></span>
+                    <span>1.25 R<sub>d</sub></span>
+                </div>
+            </div>
+
+            <!-- Real-Time Secant Pile Telemetry Overlay (Bottom Right of Canvas) -->
+            <div class="hidden sm:flex flex-col gap-1 absolute bottom-24 right-3 z-20 bg-[#111827]/90 backdrop-blur-md p-2.5 rounded-xl border border-[#1e293b] pointer-events-none shadow-lg font-mono text-[11px] tabular-nums">
+                <div class="flex justify-between gap-4">
+                    <span class="text-slate-400">H / Embed d / Total L:</span>
+                    <span id="hud-dims" class="text-slate-200 font-semibold">5.50m / 4.80m / 10.30m</span>
+                </div>
+                <div class="flex justify-between gap-4">
+                    <span class="text-slate-400">Piles &Oslash;D / s / Interlock:</span>
+                    <span id="hud-piles" class="text-amber-300 font-semibold">750mm / 1.25m / 125mm</span>
+                </div>
+                <div class="flex justify-between gap-4">
+                    <span class="text-slate-400">K<sub>a</sub> / K<sub>p</sub> / Water z<sub>w</sub>:</span>
+                    <span id="hud-soil" class="text-sky-400 font-semibold">0.390 / 2.56 / 2.2m</span>
+                </div>
+                <div class="flex justify-between gap-4">
+                    <span class="text-slate-400">Wall &delta;<sub>h,max</sub> / Ground &delta;<sub>v</sub>:</span>
+                    <span id="hud-disp" class="text-amber-400 font-semibold">0.0 mm / 0.0 mm</span>
+                </div>
+                <div class="flex justify-between gap-4 pt-0.5 border-t border-slate-800">
+                    <span class="text-slate-400">Eurocode Status:</span>
+                    <span id="hud-state" class="text-emerald-400 font-bold">PASS &bull; 0.0%</span>
+                </div>
+            </div>
+
+            <!-- 3D WebGL Canvas Container -->
+            <div id="canvas-container" class="w-full h-full flex-1 cursor-grab active:cursor-grabbing relative"></div>
+
+            <!-- Bottom Simulation Playback & Load Ratio Controller Bar -->
+            <div class="bg-[#111827]/95 border-t border-[#1e293b] px-3.5 py-2.5 z-20 flex flex-wrap items-center gap-3">
+                <div class="flex items-center gap-1.5">
+                    <button id="btn-play-pause" class="px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs flex items-center gap-1.5 transition shadow-md shadow-sky-500/20">
+                        <svg id="icon-pause" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M5 4h3v12H5V4zm7 0h3v12h-3V4z"/></svg>
+                        <svg id="icon-play" class="w-3.5 h-3.5 hidden" fill="currentColor" viewBox="0 0 20 20"><path d="M6 4l10 6-10 6V4z"/></svg>
+                        <span id="play-pause-label">Pause</span>
+                    </button>
+                    <button id="btn-reset" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition">
+                        Reset
+                    </button>
+                    <button id="btn-speed" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 text-xs font-mono transition" title="Cycle Animation Speed">
+                        1.0&times;
+                    </button>
+                </div>
+
+                <div class="flex-1 min-w-[210px] flex items-center gap-2.5">
+                    <label for="load-slider" class="text-xs font-mono text-slate-300 whitespace-nowrap">
+                        Load Ratio (<span id="slider-action-label" class="text-sky-400">E<sub>d</sub> / R<sub>d</sub></span>):
+                    </label>
+                    <input id="load-slider" type="range" min="0" max="125" step="0.5" value="0" class="flex-1">
+                    <span id="load-value" class="font-mono text-sm font-bold text-sky-400 w-14 text-right tabular-nums">0.0%</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right BS EN 1997-1, BS 8002 & BS EN 1992-1-1 Dashboard Panel (5 cols on lg) -->
+        <aside class="lg:col-span-5 bg-[#0b1120]/95 cad-grid-bg flex flex-col overflow-y-auto max-h-none lg:max-h-[calc(100vh-92px)] p-3.5 gap-3.5">
+
+            <!-- 1. Geotechnical, Support & Secant Pile Parameters -->
+            <div class="bg-[#111827]/95 border border-[#1e293b] rounded-xl p-3.5 shadow-lg space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#1e293b]">
+                    <span class="text-[11px] font-mono uppercase tracking-wider text-slate-300 font-semibold">GEOTECHNICAL, SUPPORT &amp; SECANT PILE INPUTS</span>
+                    <span id="interlock-status-pill" class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 tabular-nums">
+                        Overcut: 125 mm (OK)
+                    </span>
+                </div>
+
+                <!-- Soil Profile & Support Condition Selectors -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono">
+                    <div>
+                        <label for="input-soil" class="block text-[10px] text-slate-400 mb-0.5">Soil Profile (UK Strata)</label>
+                        <select id="input-soil" class="w-full bg-slate-950 border border-slate-700 focus:border-sky-500 rounded-md px-2 py-1 text-xs text-emerald-300 focus:outline-none">
+                            <option value="london_clay" selected>London Clay Stiff (&phi;&prime;=26&deg;, c<sub>u</sub>=110 kPa)</option>
+                            <option value="thames_gravel">Medium Dense Thames Gravels (&phi;&prime;=34&deg;, &gamma;=20)</option>
+                            <option value="soft_alluvial">Soft Alluvial Clay over Clay (c<sub>u</sub>=32/75 kPa)</option>
+                            <option value="layered_sand_clay">Layered Sand over Stiff Clay (&phi;&prime;=31&deg;/26&deg;)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="input-support" class="block text-[10px] text-slate-400 mb-0.5">Lateral Support Condition</label>
+                        <select id="input-support" class="w-full bg-slate-950 border border-slate-700 focus:border-sky-500 rounded-md px-2 py-1 text-xs text-amber-300 focus:outline-none">
+                            <option value="cantilever">Cantilever Unpropped</option>
+                            <option value="prop" selected>Single Top Prop Strut (CHS Steel)</option>
+                            <option value="anchor">Grouted Ground Anchor Row (BS EN 1537)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 7 Editable Numeric Inputs -->
+                <div class="bg-slate-950/75 border border-[#1e293b] rounded-lg p-2.5 space-y-2">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono tabular-nums">
+                        <div>
+                            <label for="input-h" class="block text-[10px] text-slate-400 mb-0.5">Excavation H (m)</label>
+                            <input id="input-h" type="number" min="2.5" max="9.0" step="0.25" value="5.5"
+                                class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-md px-2 py-1 text-xs text-slate-100 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="input-d" class="block text-[10px] text-slate-400 mb-0.5">Embedment d (m)</label>
+                            <input id="input-d" type="number" min="2.0" max="10.0" step="0.2" value="4.8"
+                                class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-md px-2 py-1 text-xs text-amber-300 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="input-dia" class="block text-[10px] text-slate-400 mb-0.5">Pile &Oslash; D (mm)</label>
+                            <select id="input-dia" class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-md px-1.5 py-1 text-xs text-sky-300 focus:outline-none">
+                                <option value="600">600 mm</option>
+                                <option value="750" selected>750 mm</option>
+                                <option value="900">900 mm</option>
+                                <option value="1050">1050 mm</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="input-spacing" class="block text-[10px] text-slate-400 mb-0.5">Hard Spacing s (m)</label>
+                            <input id="input-spacing" type="number" min="0.90" max="1.95" step="0.05" value="1.25"
+                                class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-md px-2 py-1 text-xs text-slate-100 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2 font-mono tabular-nums pt-1">
+                        <div>
+                            <label for="input-grade" class="block text-[10px] text-slate-400 mb-0.5">Hard Concrete Grade</label>
+                            <select id="input-grade" class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-md px-1.5 py-1 text-xs text-sky-300 focus:outline-none">
+                                <option value="30">C30/37 (Firm C12/15)</option>
+                                <option value="35" selected>C35/45 (Firm C12/15)</option>
+                                <option value="40">C40/50 (Firm C16/20)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="input-zw" class="block text-[10px] text-slate-400 mb-0.5">Water Depth z<sub>w</sub> (m)</label>
+                            <input id="input-zw" type="number" min="0.0" max="9.0" step="0.2" value="2.2"
+                                class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-md px-2 py-1 text-xs text-sky-300 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="input-qk" class="block text-[10px] text-slate-400 mb-0.5">Surcharge q<sub>k</sub> (kPa)</label>
+                            <input id="input-qk" type="number" min="0" max="30" step="1" value="10"
+                                class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-md px-2 py-1 text-xs text-rose-300 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-800/80 text-[10px] font-mono tabular-nums">
+                        <span class="text-slate-400">Req. d<sub>min</sub> (DA1-C2): <strong id="strip-dreq" class="text-amber-300">4.35 m</strong> | Hard Rebar: <strong id="strip-rebar" class="text-sky-300">12H25 (B500B)</strong></span>
+                        <span class="text-slate-400">DA1-C1: <strong id="strip-da1c1" class="text-slate-200">0.0%</strong> | DA1-C2: <strong id="strip-da1c2" class="text-slate-200">0.0%</strong></span>
+                    </div>
+                </div>
+
+                <!-- Live Eurocode 7 & Eurocode 2 Parameters Readout (6 Cards) -->
+                <div class="grid grid-cols-3 gap-2 font-mono tabular-nums">
+                    <div class="bg-slate-950/90 border border-[#1e293b] rounded-lg p-2">
+                        <div class="text-[10px] text-slate-400" id="ec-label-1">K<sub>a</sub> / K<sub>p</sub> (DA1-C2)</div>
+                        <div id="ec-val-1" class="text-sm font-bold text-slate-100 mt-0.5">0.455 / 2.20</div>
+                    </div>
+                    <div class="bg-slate-950/90 border border-[#1e293b] rounded-lg p-2">
+                        <div class="text-[10px] text-slate-400" id="ec-label-2">P<sub>a,d</sub> / P<sub>w,d</sub></div>
+                        <div id="ec-val-2" class="text-sm font-bold text-sky-400 mt-0.5">268 / 142 kN/m</div>
+                    </div>
+                    <div class="bg-slate-950/90 border border-[#1e293b] rounded-lg p-2">
+                        <div class="text-[10px] text-slate-400" id="ec-label-3">Peak M<sub>Ed</sub> / V<sub>Ed</sub></div>
+                        <div id="ec-val-3" class="text-sm font-bold text-amber-400 mt-0.5">0 / 0 kNm/m</div>
+                    </div>
+                    <div class="bg-slate-950/90 border border-[#1e293b] rounded-lg p-2">
+                        <div class="text-[10px] text-slate-400" id="ec-label-4">Design Resistance R<sub>d</sub></div>
+                        <div id="ec-val-4" class="text-sm font-bold text-emerald-400 mt-0.5">645 kNm/m</div>
+                    </div>
+                    <div class="bg-slate-950/90 border border-[#1e293b] rounded-lg p-2">
+                        <div class="text-[10px] text-slate-400" id="ec-label-5">Design Action E<sub>d</sub></div>
+                        <div id="ec-val-5" class="text-sm font-bold text-slate-100 mt-0.5">0 kNm/m</div>
+                    </div>
+                    <div class="bg-slate-950/90 border border-[#1e293b] rounded-lg p-2">
+                        <div class="text-[10px] text-slate-400" id="ec-label-6">Governing Util. %</div>
+                        <div id="ec-val-6" class="text-sm font-bold text-emerald-400 mt-0.5">0.0%</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Dual 2D HTML5 Canvas Analytical Charts -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <!-- Chart 1: Net Earth & Water Pressure + Bending Moment & Shear Force along Depth z = 0..H+d -->
+                <div class="bg-[#111827]/95 border border-[#1e293b] rounded-xl p-3 shadow-lg flex flex-col">
+                    <div class="flex items-center justify-between gap-1 mb-1.5">
+                        <div>
+                            <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-200">Pressure, M(z) &amp; V(z)</h3>
+                            <p class="text-[10px] text-slate-400">Depth z = 0 to H + d</p>
+                        </div>
+                        <span id="chart-mv-badge" class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30 tabular-nums">
+                            M<sub>max</sub> = 0 kNm/m
+                        </span>
+                    </div>
+                    <div class="relative w-full h-36 bg-slate-950/95 rounded-lg border border-[#1e293b] p-1.5">
+                        <canvas id="chart-pmv" class="w-full h-full block"></canvas>
+                    </div>
+                    <div class="flex items-center justify-between text-[9px] font-mono text-slate-400 mt-1.5 tabular-nums">
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-amber-400 inline-block"></span> Net &sigma;</span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-sky-400 inline-block"></span> M(z)</span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-rose-400 inline-block"></span> V(z)</span>
+                    </div>
+                </div>
+
+                <!-- Chart 2: Deflected Wall Profile & Behind-Wall CIRIA C760 Settlement Trough -->
+                <div class="bg-[#111827]/95 border border-[#1e293b] rounded-xl p-3 shadow-lg flex flex-col">
+                    <div class="flex items-center justify-between gap-1 mb-1.5">
+                        <div>
+                            <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-200">Wall &delta;<sub>h</sub>(z) &amp; CIRIA C760</h3>
+                            <p class="text-[10px] text-slate-400">Lateral Bulge &amp; Ground Trough</p>
+                        </div>
+                        <span id="chart-sls-badge" class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 tabular-nums">
+                            &delta;<sub>h</sub> = 0.0 mm
+                        </span>
+                    </div>
+                    <div class="relative w-full h-36 bg-slate-950/95 rounded-lg border border-[#1e293b] p-1.5">
+                        <canvas id="chart-sls" class="w-full h-full block"></canvas>
+                    </div>
+                    <div class="flex items-center justify-between text-[9px] font-mono text-slate-400 mt-1.5 tabular-nums">
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-sky-400 inline-block"></span> Wall &delta;<sub>h</sub></span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-amber-400 inline-block"></span> Settlement &delta;<sub>v</sub></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Structured Eurocode Verification & Engineering Guidance Cards -->
+            <div class="bg-[#111827]/95 border border-[#1e293b] rounded-xl p-3.5 shadow-lg space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#1e293b]">
+                    <div>
+                        <span id="info-clause" class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                            BS EN 1997-1 CL. 9.7.3 (DA1-C2) &amp; BS 8002:2015 — TOE KICK-OUT / PASSIVE ROTATION
+                        </span>
+                        <h2 id="info-title" class="text-sm sm:text-base font-bold text-white mt-1.5">Toe Kick-Out &amp; Passive Rotational Failure Below Excavation Base</h2>
+                    </div>
+                    <div class="flex flex-col items-end gap-1">
+                        <span id="ec-pass-fail-badge" class="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 tabular-nums">
+                            PASS (0.0%)
+                        </span>
+                        <span id="info-ductility" class="text-[10px] font-mono text-rose-400 font-semibold">Passive Soil Mobilization Collapse</span>
+                    </div>
+                </div>
+
+                <!-- Live Eurocode Design Check Formulation with Dynamically Substituted Values -->
+                <div class="p-3 rounded-lg bg-slate-950/95 border border-[#1e293b] font-mono space-y-2">
+                    <div class="flex items-center justify-between text-[10px] uppercase tracking-wider text-slate-400">
+                        <span>BS EN 1997-1 / BS 8002 / BS EN 1992-1-1 Live Verification</span>
+                        <span class="text-sky-400">UK NA Live Substitution</span>
+                    </div>
+                    <div id="info-equation" class="text-xs text-sky-300 font-semibold leading-relaxed bg-slate-900/80 p-2 rounded border border-slate-800/80">
+                        M<sub>Ed,active</sub> &le; M<sub>Rd,passive</sub> = 0.5 &gamma;&prime; K<sub>p,d</sub> d&sup2; (L<sub>arm</sub>) &nbsp;|&nbsp; d &ge; d<sub>req</sub> (DA1-C2: &gamma;<sub>&phi;&prime;</sub> = 1.25)
+                    </div>
+                    <div id="info-live-calc" class="text-[11px] text-emerald-300 leading-relaxed bg-emerald-950/20 p-2 rounded border border-emerald-500/20 tabular-nums">
+                        Initializing live BS EN 1997-1 &amp; BS EN 1992-1-1 calculation...
+                    </div>
+                    <div id="info-eq-vars" class="text-[10px] text-slate-400 leading-snug">
+                        BS EN 1997-1 Cl. 9.7.3 &amp; BS 8002:2015 Cl. 5.3 | Passive mobilization factor &delta;<sub>p</sub> = &minus;0.5 &phi;&prime;<sub>d</sub> below dredge level
+                    </div>
+                </div>
+
+                <!-- Side-by-Side 'How It Occurs' & 'How to Avoid / Mitigate It' Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-0.5">
+                    <div class="p-2.5 rounded-lg bg-rose-950/15 border border-rose-500/25">
+                        <h4 class="text-[11px] font-bold uppercase tracking-wider text-rose-400 mb-1 flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+                            How It Occurs
+                        </h4>
+                        <p id="info-desc" class="text-xs text-slate-300 leading-relaxed">
+                            Insufficient embedment depth d below formation level allows active soil and groundwater thrust behind the secant wall to overcome passive soil resistance in front of the toe, causing the pile toes to kick inward into the cut and rotate about the prop or lower pivot.
+                        </p>
+                    </div>
+
+                    <div class="p-2.5 rounded-lg bg-emerald-950/15 border border-emerald-500/25">
+                        <h4 class="text-[11px] font-bold uppercase tracking-wider text-emerald-400 mb-1 flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                            How to Avoid / Mitigate It
+                        </h4>
+                        <p id="info-mitigation" class="text-xs text-slate-300 leading-relaxed">
+                            Increase pile embedment depth d beyond d<sub>req</sub> (typically d &ge; 0.85H for propped walls or 1.35H for cantilevers), avoid over-digging below formation level, and maintain a sacrificial passive berm during prop installation.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+        </aside>
+    </main>
+
+    <script>
+        // =========================================================================
+        // 1. BS EN 1997-1:2004+A1:2013, BS 8002:2015, BS EN 1992-1-1 & BS EN 1536 DATA
+        // =========================================================================
+        const SOIL_PROFILES = {
+            london_clay: {
+                name: 'London Clay Stiff',
+                phiK: 26.0,
+                cuK: 110.0,
+                gamma: 19.5,
+                EuMPa: 65.0,
+                isCohesive: true,
+                ciriaSettlementFactor: 0.0045
+            },
+            thames_gravel: {
+                name: 'Medium Dense Thames Gravels',
+                phiK: 34.0,
+                cuK: 0.0,
+                gamma: 20.0,
+                EuMPa: 85.0,
+                isCohesive: false,
+                ciriaSettlementFactor: 0.0030
+            },
+            soft_alluvial: {
+                name: 'Soft Alluvial Clay over Clay',
+                phiK: 23.0,
+                cuK: 32.0,
+                gamma: 17.5,
+                EuMPa: 18.0,
+                isCohesive: true,
+                ciriaSettlementFactor: 0.0110
+            },
+            layered_sand_clay: {
+                name: 'Layered Sand over Stiff Clay',
+                phiK: 30.0,
+                cuK: 85.0,
+                gamma: 19.0,
+                EuMPa: 50.0,
+                isCohesive: true,
+                ciriaSettlementFactor: 0.0055
+            }
+        };
+
+        const EXCAVATION_PRESETS = {
+            cantilever: {
+                H: 3.5, d: 4.6, diaMm: 600, spacing: 1.00, grade: 35, zw: 2.0, qk: 5,
+                soil: 'london_clay', support: 'cantilever'
+            },
+            propped: {
+                H: 5.5, d: 4.8, diaMm: 750, spacing: 1.25, grade: 35, zw: 2.2, qk: 10,
+                soil: 'london_clay', support: 'prop'
+            },
+            deep: {
+                H: 7.5, d: 6.4, diaMm: 900, spacing: 1.45, grade: 40, zw: 2.5, qk: 15,
+                soil: 'layered_sand_clay', support: 'anchor'
+            }
+        };
+
+        const UK_NA_CODES = {
+            // BS EN 1997-1 UK National Annex Partial Factors
+            gammaG_C1: 1.35,
+            gammaQ_C1: 1.50,
+            gammaPhi_C1: 1.00,
+            gammaCu_C1: 1.00,
+
+            gammaG_C2: 1.00,
+            gammaQ_C2: 1.30,
+            gammaPhi_C2: 1.25,
+            gammaCu_C2: 1.40,
+
+            // BS EN 1992-1-1 UK NA
+            alphaCC: 0.85,
+            gammaC: 1.50,
+            gammaS: 1.15,
+            fyk: 500.0,
+            gammaWater: 9.81
+        };
+
+        const SECANT_FAILURE_MODES = {
+            toe_kickout: {
+                id: 'toe_kickout',
+                clause: 'BS EN 1997-1 CL. 9.7.3 (DA1-C2) &amp; BS 8002:2015 — TOE KICK-OUT / PASSIVE ROTATION',
+                ductility: 'Passive Soil Mobilization Collapse',
+                ductilityColor: 'text-rose-400',
+                title: 'Toe Kick-Out &amp; Passive Rotational Failure Below Excavation Base',
+                sliderLabel: 'M<sub>Ed,act</sub> / M<sub>Rd,pas</sub>',
+                equation: 'M<sub>Ed,active</sub> &le; M<sub>Rd,passive</sub> = 0.5 &gamma;&prime; K<sub>p,d</sub> d&sup2; (L<sub>arm</sub>) &nbsp;|&nbsp; d &ge; d<sub>req</sub> (DA1-C2: &gamma;<sub>&phi;&prime;</sub> = 1.25)',
+                eqVars: 'BS EN 1997-1 Cl. 9.7.3 &amp; BS 8002:2015 Cl. 5.3 | Passive mobilization factor &delta;<sub>p</sub> = &minus;0.5 &phi;&prime;<sub>d</sub> below dredge level',
+                desc: 'Insufficient embedment depth d below formation level allows active soil and groundwater thrust behind the secant wall to overcome passive soil resistance in front of the toe, causing the pile toes to kick inward into the cut and rotate about the prop or lower pivot.',
+                mitigation: 'Increase pile embedment depth d beyond d<sub>req</sub> (typically d &ge; 0.85H for propped walls or 1.35H for cantilevers), avoid over-digging below formation level, and maintain a sacrificial passive berm during prop installation.'
+            },
+            bending_yield: {
+                id: 'bending_yield',
+                clause: 'BS EN 1992-1-1 CL. 6.1 &amp; BS EN 1997-1 (DA1-C1) — HARD PILE BENDING',
+                ductility: 'Ductile B500B Cage Yielding &amp; Flexural Cracking',
+                ductilityColor: 'text-emerald-400',
+                title: 'Bending Moment &amp; Rebar Yielding in Hard Reinforced Secant Piles',
+                sliderLabel: 'M<sub>Ed</sub> / M<sub>Rd</sub>',
+                equation: 'M<sub>Ed</sub> (DA1-C1: 1.35 G + 1.50 Q) &le; M<sub>Rd,pile</sub> / s &nbsp;|&nbsp; M<sub>Rd,pile</sub> = &Sigma; A<sub>si</sub> f<sub>yd</sub> z<sub>i</sub>',
+                eqVars: 'BS EN 1992-1-1 Cl. 6.1 &amp; BS EN 1536 | Primary "Firm" unreinforced piles carry zero bending; secondary "Hard" reinforced piles resist full wall moment at spacing s',
+                desc: 'Peak excavation-zone bending moment M<sub>Ed</sub> exceeds the circular reinforced concrete moment resistance M<sub>Rd</sub> of the secondary hard piles, initiating horizontal flexural cracks on the excavation tension face and yielding the B500B longitudinal cage bars.',
+                mitigation: 'Increase hard pile diameter D (750&rarr;900 mm), reduce hard pile center-to-center spacing s, increase longitudinal B500B cage steel ratio (12H25&rarr;16H32), or upgrade concrete grade to C40/50.'
+            },
+            shear_piping: {
+                id: 'shear_piping',
+                clause: 'BS EN 1992-1-1 CL. 6.2.2 &amp; BS EN 1997-1 SEC. 10 — SHEAR &amp; INTERLOCK PIPING',
+                ductility: 'Diagonal Shear / Hydraulic Seepage Piping',
+                ductilityColor: 'text-rose-400',
+                title: 'Transverse Shear Failure &amp; Interlock Seepage / Piping Under Water Head',
+                sliderLabel: 'E<sub>d</sub> / R<sub>d</sub> (Shear/Seep)',
+                equation: 'V<sub>Ed</sub> &le; V<sub>Rd</sub> = V<sub>Rd,c</sub> + V<sub>Rd,s</sub> &nbsp;|&nbsp; i<sub>exit</sub> = &Delta;h<sub>w</sub> / (H &minus; z<sub>w</sub> + 2d) &le; i<sub>crit</sub> / &gamma;<sub>G,dst</sub>',
+                eqVars: 'BS EN 1992-1-1 Cl. 6.2.2/6.2.3 &amp; BS EN 1997-1 Cl. 10.3 | Minimum BS EN 1536 pile overcut &ge; 100 mm required for watertightness',
+                desc: 'High transverse shear V<sub>Ed</sub> near prop/excavation level exceeds hard pile shear resistance V<sub>Rd</sub>, or verticality deviation reduces female-male interlock overcut under high differential water head &Delta;h<sub>w</sub>, triggering internal erosion piping.',
+                mitigation: 'Ensure verticality tolerance &le; 1:200 with rigid guide walls to preserve &ge; 120 mm pile overcut, tighten B500B helical shear links (H12@150), and extend embedment d to lengthen the seepage flow path.'
+            },
+            support_failure: {
+                id: 'support_failure',
+                clause: 'BS EN 1997-1 SEC. 8 &amp; BS EN 1537 — PROP BUCKLING / ANCHOR PULL-OUT',
+                ductility: 'Brittle Strut Buckling or Grout-Bond Pull-Out',
+                ductilityColor: 'text-rose-400',
+                title: 'Steel Tubular Prop Buckling or Ground Anchor Pull-Out Failure',
+                sliderLabel: 'T<sub>Ed</sub> / R<sub>d,sup</sub>',
+                equation: 'T<sub>Ed</sub> &le; N<sub>b,Rd</sub> = &chi; A f<sub>y</sub> / &gamma;<sub>M1</sub> (Prop) &nbsp;|&nbsp; T<sub>Ed</sub> &le; R<sub>a,d</sub> = &pi; D<sub>grout</sub> L<sub>fixed</sub> &tau;<sub>b,d</sub> (Anchor)',
+                eqVars: 'BS EN 1993-1-1 Cl. 6.3.1 (S355 CHS Prop) &amp; BS EN 1997-1 Cl. 8.5 / BS EN 1537 (Ground Anchor fixed length behind active wedge)',
+                desc: 'The lateral reaction T<sub>Ed</sub> transferred via the RC/steel waler beam exceeds either the flexural buckling resistance N<sub>b,Rd</sub> of the CHS steel prop strut or the grout-to-soil bond pull-out capacity R<sub>a,d</sub> of the inclined ground anchor.',
+                mitigation: 'Upsize steel CHS prop section and add intermediate lacing/restraint to reduce buckling length L<sub>cr</sub>, or extend grouted anchor fixed bond length L<sub>fixed</sub> further behind the Rankine active failure plane and proof-test to BS EN 1537.'
+            },
+            basal_heave: {
+                id: 'basal_heave',
+                clause: 'BS EN 1997-1 CL. 10.2 &amp; BJERRUM-EIDE — BASAL HEAVE / HYDRAULIC UPLIFT',
+                ductility: 'Subgrade Bearing Heave / Floor Uplift',
+                ductilityColor: 'text-amber-400',
+                title: 'Soft Clay Basal Heave or Confined Aquifer Hydraulic Uplift (UPL)',
+                sliderLabel: 'E<sub>d,heave</sub> / R<sub>d,heave</sub>',
+                equation: '&gamma;<sub>G,dst</sub> (&gamma; H + q<sub>k</sub>) &le; (c<sub>u,d</sub> N<sub>c</sub>) + &gamma;<sub>G,stb</sub> &gamma; d &nbsp;|&nbsp; u<sub>w,base</sub> &gamma;<sub>G,dst</sub> &le; &gamma;<sub>soil</sub> d &gamma;<sub>G,stb</sub>',
+                eqVars: 'BS EN 1997-1 Cl. 10.2 (UPL) &amp; Bjerrum-Eide Basal Stability (N<sub>c</sub> &approx; 5.7&ndash;6.5) | Critical in soft alluvial clay or high piezometric head',
+                desc: 'Overburden weight (&gamma;H + q<sub>k</sub>) outside the excavation pushes soft clay beneath the pile toes upward into the cut (basal heave), or high upward pore-water pressure u<sub>w</sub> exceeds the submerged weight of the soil plug inside the embedment zone.',
+                mitigation: 'Extend secant piles deeper into stiff underlying strata, install pressure-relief dewatering wells inside the excavation, or excavate in narrow cellular bays with a blinding concrete slab.'
+            },
+            sls_deflection: {
+                id: 'sls_deflection',
+                clause: 'BS EN 1997-1 CL. 9.8 &amp; CIRIA C760 — SLS DEFLECTION &amp; SETTLEMENT',
+                ductility: 'Serviceability Movement &amp; Adjacent Building Distortion',
+                ductilityColor: 'text-sky-400',
+                title: 'Serviceability Lateral Wall Bulging &amp; Behind-Wall Ground Settlement',
+                sliderLabel: '&delta;<sub>h</sub> / &delta;<sub>SLS,lim</sub>',
+                equation: '&delta;<sub>h,max</sub> &le; min(L / 250, 25 mm) &nbsp;|&nbsp; &delta;<sub>v,max</sub> &approx; (0.5&ndash;0.8) &delta;<sub>h,max</sub> (CIRIA C760)',
+                eqVars: 'BS EN 1997-1 Cl. 9.8 &amp; CIRIA Report C760 (Embedded Retaining Walls) | Settlement trough extends 2.0H&ndash;3.0H behind wall',
+                desc: 'Excavation stress relief induces inward lateral bulging &delta;<sub>h,max</sub> of the secant pile wall and an associated ground surface settlement trough &delta;<sub>v</sub> behind the capping beam, risking angular distortion (&gt; 1/500) in adjacent buildings and utilities.',
+                mitigation: 'Pre-load steel props or pre-stress ground anchors to 50&ndash;70% working load prior to bulk excavation, increase pile stiffness EI (900/1050 mm diameter), and construct in top-down slab sequence.'
+            }
+        };
+
+        // =========================================================================
+        // 2. APPLICATION STATE & LIVE BS EN 1997-1 / BS 8002 / BS EN 1992-1-1 SOLVER
+        // =========================================================================
+        const state = {
+            currentMode: 'toe_kickout',
+            soilKey: 'london_clay',
+            supportType: 'prop', // 'cantilever' | 'prop' | 'anchor'
+            H: 5.5,
+            d: 4.8,
+            diaMm: 750,
+            spacing: 1.25,
+            grade: 35,
+            zw: 2.2,
+            qk: 10.0,
+            loadPercent: 0,     // 0% to 125%
+            isPlaying: true,
+            speedMultiplier: 1.0,
+            showXray: true,
+            showArrows: true,
+            showSlip: true,
+            showHeatmap: true,
+            showGhost: true,
+            activeCam: 'isometric'
+        };
+
+        function getSecantWallCalculations() {
+            const soil = SOIL_PROFILES[state.soilKey];
+            const H = Math.max(2.5, Math.min(9.0, state.H));
+            const d = Math.max(2.0, Math.min(10.0, state.d));
+            const totalL = H + d;
+            const diaMm = state.diaMm;
+            const diaM = diaMm / 1000.0;
+            // Center-to-center spacing between adjacent Hard piles (one Firm pile centered between two Hard piles)
+            const spacing = Math.max(diaM * 1.15, Math.min(diaM * 2.1, state.spacing));
+            // Half-pitch between Hard and Firm pile centers = spacing / 2; geometric interlock overcut = diaM - spacing/2
+            const overcutMm = Math.round((diaM - spacing / 2.0) * 1000.0);
+            const zw = Math.max(0.0, Math.min(H, state.zw));
+            const qk = Math.max(0.0, Math.min(30.0, state.qk));
+
+            // Characteristic & DA1-C2 Design Soil Parameters
+            const phiKRad = (soil.phiK * Math.PI) / 180.0;
+            const KaK = (1.0 - Math.sin(phiKRad)) / (1.0 + Math.sin(phiKRad));
+            const KpK = (1.0 + Math.sin(phiKRad)) / (1.0 - Math.sin(phiKRad)) * 1.18; // Wall friction delta_p = -0.5 phi'
+
+            const phiDRad = Math.atan(Math.tan(phiKRad) / UK_NA_CODES.gammaPhi_C2);
+            const phiDDeg = (phiDRad * 180.0) / Math.PI;
+            const KaD = (1.0 - Math.sin(phiDRad)) / (1.0 + Math.sin(phiDRad));
+            const KpD = ((1.0 + Math.sin(phiDRad)) / (1.0 - Math.sin(phiDRad))) * 1.15;
+            const cuD = soil.cuK / UK_NA_CODES.gammaCu_C2;
+
+            // Hydrostatic Water Thrusts (seepage balanced around toe)
+            const hwBack = Math.max(0.0, totalL - zw);
+            const hwFront = d;
+            const PwBackChar = 0.5 * UK_NA_CODES.gammaWater * hwBack * hwBack;
+            const PwFrontChar = 0.5 * UK_NA_CODES.gammaWater * hwFront * hwFront;
+            const PwNetChar = Math.max(0.0, PwBackChar - PwFrontChar);
+
+            // Active Earth Thrusts (DA1-C2 & DA1-C1)
+            const PaSoilC2 = 0.5 * UK_NA_CODES.gammaG_C2 * soil.gamma * KaD * totalL * totalL;
+            const PaSurC2 = UK_NA_CODES.gammaQ_C2 * qk * KaD * totalL;
+            const PwNetC2 = UK_NA_CODES.gammaG_C2 * PwNetChar;
+            const TotalActiveC2 = PaSoilC2 + PaSurC2 + PwNetC2;
+
+            const PaSoilC1 = 0.5 * UK_NA_CODES.gammaG_C1 * soil.gamma * KaK * totalL * totalL;
+            const PaSurC1 = UK_NA_CODES.gammaQ_C1 * qk * KaK * totalL;
+            const PwNetC1 = UK_NA_CODES.gammaG_C1 * PwNetChar;
+
+            // Passive Soil Resistance in front of Embedment d (DA1-C2)
+            const PpSoilC2 = 0.5 * UK_NA_CODES.gammaG_C2 * soil.gamma * KpD * d * d + (soil.isCohesive ? 2.0 * cuD * d : 0.0);
+
+            // Required Minimum Embedment Depth d_req (DA1-C2)
+            const supFactor = state.supportType === 'cantilever' ? 1.25 : 0.72;
+            const dReq = Math.max(2.1, supFactor * H * Math.sqrt(KaD / Math.max(1.4, KpD * 0.55)) * (1.0 + qk / 140.0) * (zw < 1.5 ? 1.12 : 1.0));
+
+            // -----------------------------------------------------------------
+            // MODE 1: TOE KICK-OUT / PASSIVE ROTATION (BS EN 1997-1 Cl. 9.7.3)
+            // -----------------------------------------------------------------
+            const pivotDepth = state.supportType === 'cantilever' ? (H + 0.75 * d) : 0.85;
+            const armActive = Math.max(1.2, (0.62 * totalL) - pivotDepth);
+            const armPassive = Math.max(1.0, (H + 0.67 * d) - pivotDepth);
+            const MEdActiveC2 = TotalActiveC2 * Math.abs(armActive);
+            const MRdPassiveC2 = PpSoilC2 * Math.abs(armPassive);
+
+            // -----------------------------------------------------------------
+            // MODE 2: HARD PILE BENDING MOMENT & REBAR YIELDING (BS EN 1992-1-1)
+            // -----------------------------------------------------------------
+            const fck = state.grade;
+            const fcd = (UK_NA_CODES.alphaCC * fck) / UK_NA_CODES.gammaC;
+            const fyd = UK_NA_CODES.fyk / UK_NA_CODES.gammaS;
+            // Circular cage reinforcement scaled by pile diameter
+            const nBars = diaMm >= 900 ? 16 : (diaMm >= 750 ? 12 : 10);
+            const barDia = diaMm >= 900 ? 32 : 25;
+            const rebarLabel = `${nBars}H${barDia} (B500B)`;
+            const AsPileMm2 = nBars * (Math.PI * barDia * barDia / 4.0);
+            // Effective lever arm in circular concrete section (~0.62 * D)
+            const zCircMm = 0.62 * diaMm;
+            const MRdSinglePileKNm = (0.52 * AsPileMm2 * fyd * zCircMm) / 1e6;
+            const MRdWallKNm = MRdSinglePileKNm / spacing; // kNm/m
+
+            const spanMomentCoeff = state.supportType === 'cantilever' ? 0.42 : 0.16;
+            const MEdWallC1 = spanMomentCoeff * (PaSoilC1 + PaSurC1 + PwNetC1) * H;
+
+            // -----------------------------------------------------------------
+            // MODE 3: SHEAR & INTERLOCK SEEPAGE / PIPING (BS EN 1992-1-1 & Sec. 10)
+            // -----------------------------------------------------------------
+            const AcPileMm2 = Math.PI * (diaMm * diaMm) / 4.0;
+            const kScale = Math.min(2.0, 1.0 + Math.sqrt(200.0 / (0.8 * diaMm)));
+            const rhoL = Math.min(0.02, (0.5 * AsPileMm2) / AcPileMm2);
+            const vRdc = Math.max(0.45, 0.12 * kScale * Math.pow(100.0 * rhoL * fck, 1.0 / 3.0));
+            // Helical shear link contribution (H12@150)
+            const VRdSinglePileKN = (vRdc * 0.78 * AcPileMm2) / 1000.0 + 185.0;
+            const VRdWallKN = VRdSinglePileKN / spacing; // kN/m
+            const VEdWallC1 = (state.supportType === 'cantilever' ? 0.68 : 0.56) * (PaSoilC1 + PaSurC1 + PwNetC1);
+
+            // Exit hydraulic gradient i_exit vs critical gradient i_crit (~0.95)
+            const deltaHead = Math.max(0.0, H - zw);
+            const flowPath = Math.max(1.0, deltaHead + 2.0 * d);
+            const iExit = deltaHead / flowPath;
+            const overcutPenalty = overcutMm < 75 ? 1.45 : 1.0;
+
+            // -----------------------------------------------------------------
+            // MODE 4: PROP BUCKLING / ANCHOR PULL-OUT (BS EN 1997-1 Sec. 8)
+            // -----------------------------------------------------------------
+            const propSpacingZ = 3.2; // m longitudinal spacing between props / anchors
+            const propEffLen = 7.5;   // m unbraced span across excavation
+            const TRdSingleKN = state.supportType === 'anchor' ? 920.0 : 1080.0; // kN per anchor or CHS 406x12.5 S355 prop
+            const TRdWallKN = state.supportType === 'cantilever' ? 350.0 : (TRdSingleKN / propSpacingZ);
+            const TEdWallC1 = state.supportType === 'cantilever' ? 0.0 : 0.58 * (PaSoilC1 + PaSurC1 + PwNetC1);
+
+            // -----------------------------------------------------------------
+            // MODE 5: BASAL HEAVE / HYDRAULIC UPLIFT (BS EN 1997-1 Cl. 10.2)
+            // -----------------------------------------------------------------
+            const NcBjerrum = 6.2;
+            const heaveDriving = 1.10 * (soil.gamma * H + qk);
+            const heaveResist = soil.isCohesive
+                ? (cuD * NcBjerrum + 0.90 * soil.gamma * d)
+                : (0.90 * soil.gamma * d * 2.35);
+
+            // -----------------------------------------------------------------
+            // MODE 6: SLS LATERAL WALL DEFLECTION & CIRIA C760 SETTLEMENT
+            // -----------------------------------------------------------------
+            const slsLimitMm = Math.min(25.0, (H * 1000.0) / 250.0);
+            const stiffnessFactor = Math.pow(750.0 / diaMm, 2.2) * (spacing / 1.25);
+            const supportStiffMult = state.supportType === 'cantilever' ? 1.85 : (state.supportType === 'anchor' ? 1.12 : 0.92);
+            const baseDeltaH = (12.5 * (H / 5.5) * (55.0 / soil.EuMPa) * stiffnessFactor * supportStiffMult);
+
+            // Active Simulation Load Ratio (0% to 125%)
+            const util = state.loadPercent / 100.0;
+            const postCrit = Math.max(0, (util - 0.90) / 0.35);
+            const deltaHMm = (baseDeltaH * util * 1.45) + 28.0 * Math.pow(postCrit, 1.35);
+            const deltaVMm = deltaHMm * (0.55 + soil.ciriaSettlementFactor * 35.0);
+
+            // Peak bending & shear along wall depth for Chart 1 & HUD
+            const peakMEd = MEdWallC1 * (0.35 + 0.85 * util);
+            const peakVEd = VEdWallC1 * (0.35 + 0.85 * util);
+            const peakConcreteStressMPa = Math.min(fck * 1.15, (peakMEd / Math.max(50, MRdWallKNm)) * fcd * 0.95);
+
+            let label1 = 'K_a / K_p (DA1-C2)';
+            let val1 = `${KaD.toFixed(3)} / ${KpD.toFixed(2)}`;
+            let label2 = 'P_a,d / P_w,d';
+            let val2 = `${Math.round(PaSoilC2 + PaSurC2)} / ${Math.round(PwNetC2)} kN/m`;
+            let label3 = 'M_Ed / V_Ed';
+            let val3 = `${Math.round(peakMEd)} kNm / ${Math.round(peakVEd)} kN`;
+            let label4 = 'Design Resistance R_d';
+            let val4 = '';
+            let label5 = 'Design Action E_d';
+            let val5 = '';
+            let da1c1Mult = 0.85;
+            let da1c2Mult = 1.00;
+            let liveHtml = '';
+
+            if (state.currentMode === 'toe_kickout') {
+                const demandM = MRdPassiveC2 * util;
+                da1c1Mult = 0.78;
+                da1c2Mult = 1.00;
+                val4 = `${Math.round(MRdPassiveC2)} kNm/m`;
+                val5 = `${Math.round(demandM)} kNm/m`;
+                liveHtml = `DA1-C2 (&gamma;<sub>&phi;&prime;</sub>=1.25): M<sub>Rd,pas</sub> = <strong>${Math.round(MRdPassiveC2)} kNm/m</strong> | M<sub>Ed,act</sub> = <strong>${Math.round(demandM)} kNm/m</strong> | d<sub>prov</sub> = ${d.toFixed(2)} m vs d<sub>req</sub> = <strong>${dReq.toFixed(2)} m</strong>`;
+
+            } else if (state.currentMode === 'bending_yield') {
+                const demandM = MRdWallKNm * util;
+                da1c1Mult = 1.00;
+                da1c2Mult = 0.82;
+                val4 = `${Math.round(MRdWallKNm)} kNm/m`;
+                val5 = `${Math.round(demandM)} kNm/m`;
+                liveHtml = `BS EN 1992-1-1 (&Oslash;${diaMm} C${fck}/${fck + 10}, ${rebarLabel} @ s=${spacing.toFixed(2)}m): M<sub>Rd</sub> = <strong>${Math.round(MRdWallKNm)} kNm/m</strong> | M<sub>Ed</sub> (DA1-C1) = <strong>${Math.round(demandM)} kNm/m</strong>`;
+
+            } else if (state.currentMode === 'shear_piping') {
+                const demandV = VRdWallKN * util;
+                const activeI = (iExit * overcutPenalty) * (0.4 + 0.85 * util);
+                da1c1Mult = 1.00;
+                da1c2Mult = 0.88;
+                label1 = 'Overcut / Exit Grad i';
+                val1 = `${overcutMm}mm / i=${activeI.toFixed(2)}`;
+                val4 = `${Math.round(VRdWallKN)} kN/m`;
+                val5 = `${Math.round(demandV)} kN/m`;
+                liveHtml = `V<sub>Rd</sub> = <strong>${Math.round(VRdWallKN)} kN/m</strong> vs V<sub>Ed</sub> = <strong>${Math.round(demandV)} kN/m</strong> | Overcut = <strong>${overcutMm} mm</strong> (BS EN 1536 &ge; 100mm) | i<sub>exit</sub> = <strong>${activeI.toFixed(2)}</strong> (&le; 0.50)`;
+
+            } else if (state.currentMode === 'support_failure') {
+                const demandT = TRdWallKN * util;
+                da1c1Mult = 1.00;
+                da1c2Mult = 0.86;
+                label1 = state.supportType === 'anchor' ? 'Anchor L_fix / Spacing' : 'CHS Prop L_cr / Spacing';
+                val1 = state.supportType === 'anchor' ? `6.5m / ${propSpacingZ}m c/c` : `${propEffLen}m / ${propSpacingZ}m c/c`;
+                val4 = `${Math.round(TRdWallKN)} kN/m`;
+                val5 = `${Math.round(demandT)} kN/m`;
+                liveHtml = state.supportType === 'cantilever'
+                    ? `Wall is currently <strong>Cantilever Unpropped</strong> (no prop/anchor installed). Switch Support Condition to Prop or Anchor to check T<sub>Ed</sub> &le; R<sub>d</sub>.`
+                    : `${state.supportType === 'anchor' ? 'BS EN 1537 Ground Anchor' : 'S355 CHS Steel Prop'} (@ ${propSpacingZ}m c/c): R<sub>d</sub> = <strong>${Math.round(TRdWallKN)} kN/m</strong> (${TRdSingleKN} kN/unit) | T<sub>Ed</sub> = <strong>${Math.round(demandT)} kN/m</strong>`;
+
+            } else if (state.currentMode === 'basal_heave') {
+                const demandH = heaveResist * util;
+                da1c1Mult = 0.74;
+                da1c2Mult = 1.00;
+                label1 = 'c_u,d / Bjerrum N_c';
+                val1 = `${cuD.toFixed(1)} kPa / ${NcBjerrum.toFixed(1)}`;
+                val4 = `${Math.round(heaveResist)} kPa`;
+                val5 = `${Math.round(demandH)} kPa`;
+                liveHtml = `BS EN 1997-1 Cl. 10.2 (DA1-C2): R<sub>d,heave</sub> = <strong>${Math.round(heaveResist)} kPa</strong> | E<sub>d,heave</sub> = <strong>${Math.round(demandH)} kPa</strong> | Overburden &gamma;H+q<sub>k</sub> = ${(soil.gamma * H + qk).toFixed(0)} kPa`;
+
+            } else if (state.currentMode === 'sls_deflection') {
+                const activeDelta = slsLimitMm * util;
+                da1c1Mult = 0.95;
+                da1c2Mult = 0.95;
+                label1 = 'SLS Limit / CIRIA C760';
+                val1 = `${slsLimitMm.toFixed(1)}mm / &delta;v=${(activeDelta * 0.65).toFixed(1)}mm`;
+                val4 = `${slsLimitMm.toFixed(1)} mm`;
+                val5 = `${activeDelta.toFixed(1)} mm`;
+                liveHtml = `BS EN 1997-1 Cl. 9.8 &amp; CIRIA C760: &delta;<sub>h,max</sub> = <strong>${activeDelta.toFixed(1)} mm</strong> vs Limit min(L/250, 25mm) = <strong>${slsLimitMm.toFixed(1)} mm</strong> | Behind-wall &delta;<sub>v,max</sub> = <strong>${(activeDelta * 0.65).toFixed(1)} mm</strong>`;
+            }
+
+            return {
+                soil, H, d, totalL, diaMm, diaM, spacing, overcutMm, zw, qk,
+                KaK, KpK, KaD, KpD, cuD, dReq, rebarLabel,
+                MRdPassiveC2, MRdWallKNm, VRdWallKN, TRdWallKN, heaveResist, slsLimitMm,
+                peakMEd, peakVEd, peakConcreteStressMPa, deltaHMm, deltaVMm, util,
+                label1, val1, label2, val2, label3, val3, label4, val4, label5,
+                da1c1Mult, da1c2Mult, liveHtml
+            };
+        }
+
+        // =========================================================================
+        // 3. THREE.JS 3D SCENE: HARD/FIRM SECANT PILES, REBAR CAGES, PROP/ANCHOR & SOIL
+        // =========================================================================
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x070b14);
+        scene.fog = new THREE.FogExp2(0x070b14, 0.012);
+
+        const camera = new THREE.PerspectiveCamera(42, Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight), 0.1, 140);
+        camera.position.set(6.2, 4.2, 6.8);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(Math.max(1, container.clientWidth), Math.max(1, container.clientHeight));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.target.set(0.0, 2.2, 0);
+        controls.minDistance = 2.2;
+        controls.maxDistance = 26;
+
+        scene.add(new THREE.AmbientLight(0xdbeafe, 0.76));
+
+        const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.94);
+        dirLight1.position.set(8, 14, 9);
+        dirLight1.castShadow = true;
+        dirLight1.shadow.mapSize.width = 1024;
+        dirLight1.shadow.mapSize.height = 1024;
+        scene.add(dirLight1);
+
+        const dirLight2 = new THREE.DirectionalLight(0x38bdf8, 0.45);
+        dirLight2.position.set(-8, 6, -7);
+        scene.add(dirLight2);
+
+        const gridHelper = new THREE.GridHelper(24, 48, 0x1e3a5f, 0x111d33);
+        gridHelper.position.y = 0;
+        scene.add(gridHelper);
+
+        // Groups for 3D Elements
+        const pilesGroup = new THREE.Group();
+        scene.add(pilesGroup);
+
+        const rebarGroup = new THREE.Group();
+        scene.add(rebarGroup);
+
+        const supportGroup = new THREE.Group();
+        scene.add(supportGroup);
+
+        const soilGroup = new THREE.Group();
+        scene.add(soilGroup);
+
+        const arrowsGroup = new THREE.Group();
+        scene.add(arrowsGroup);
+
+        const slipZoneGroup = new THREE.Group();
+        scene.add(slipZoneGroup);
+
+        const ghostGroup = new THREE.Group();
+        scene.add(ghostGroup);
+
+        let pileEntries = [];     // { mesh, basePos, isHard, zCenter }
+        let rebarEntries = [];    // { mesh, basePos, x0, y0, z0, isLink }
+        let cappingBeamMesh = null;
+        let cappingBasePos = null;
+        let supportEntries = [];  // { mesh, basePos, role }
+        let heaveMesh = null;
+        let heaveBasePos = null;
+        let visualMeta = { vH: 2.8, vD: 2.4, vTotalL: 5.2, vRad: 0.22, wallLenZ: 3.6, yToe: 0.35, yDredge: 2.75, yTop: 5.55 };
+
+        function clearGroup(grp) {
+            while (grp.children.length > 0) {
+                const obj = grp.children[0];
+                if (obj.geometry) obj.geometry.dispose();
+                if (obj.material) obj.material.dispose();
+                grp.remove(obj);
+            }
+        }
+
+        function buildSecantPileWall3D() {
+            clearGroup(pilesGroup);
+            clearGroup(rebarGroup);
+            clearGroup(supportGroup);
+            clearGroup(soilGroup);
+            clearGroup(arrowsGroup);
+            clearGroup(slipZoneGroup);
+            clearGroup(ghostGroup);
+
+            pileEntries = [];
+            rebarEntries = [];
+            supportEntries = [];
+
+            const calc = getSecantWallCalculations();
+            const scaleY = 0.52;
+            const vH = calc.H * scaleY;
+            const vD = calc.d * scaleY;
+            const vTotalL = vH + vD;
+            const vDia = Math.max(0.28, Math.min(0.55, calc.diaM * 0.58));
+            const vRad = vDia / 2;
+            const vSpacing = Math.max(vDia * 1.15, Math.min(vDia * 1.95, calc.spacing * 0.58));
+            const halfPitch = vSpacing / 2;
+            const wallLenZ = 3.8;
+            const yToe = 0.35;
+            const yDredge = yToe + vD;
+            const yTop = yDredge + vH;
+
+            visualMeta = { vH, vD, vTotalL, vRad, wallLenZ, yToe, yDredge, yTop };
+
+            // Determine alternating Firm (Primary) and Hard (Secondary) pile centers along Z
+            const zPositions = [];
+            const numHalfSteps = Math.floor((wallLenZ * 0.46) / halfPitch);
+            for (let k = -numHalfSteps; k <= numHalfSteps; k++) {
+                zPositions.push({ z: k * halfPitch, isHard: Math.abs(k) % 2 === 0 });
+            }
+
+            // 1. Alternating Interlocking Firm & Hard Secant Piles
+            zPositions.forEach(item => {
+                const { z, isHard } = item;
+                // Hard piles slightly proud or interlocking with Firm piles
+                const cylGeom = new THREE.CylinderGeometry(
+                    isHard ? vRad : vRad * 0.97,
+                    isHard ? vRad : vRad * 0.97,
+                    vTotalL,
+                    20,
+                    36,
+                    false
+                );
+                cylGeom.translate(0, yToe + vTotalL / 2, z);
+
+                const pos = cylGeom.attributes.position;
+                const cols = new Float32Array(pos.count * 3);
+                for (let i = 0; i < pos.count; i++) {
+                    if (isHard) {
+                        cols[i * 3] = 0.38;
+                        cols[i * 3 + 1] = 0.45;
+                        cols[i * 3 + 2] = 0.55;
+                    } else {
+                        cols[i * 3] = 0.62;
+                        cols[i * 3 + 1] = 0.66;
+                        cols[i * 3 + 2] = 0.72;
+                    }
+                }
+                cylGeom.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+
+                const basePos = new Float32Array(pos.array.length);
+                basePos.set(pos.array);
+
+                const pileMat = new THREE.MeshStandardMaterial({
+                    vertexColors: true,
+                    roughness: isHard ? 0.68 : 0.86,
+                    metalness: 0.06,
+                    transparent: state.showXray && isHard,
+                    opacity: (state.showXray && isHard) ? 0.46 : 1.0,
+                    depthWrite: !(state.showXray && isHard)
+                });
+
+                const pileMesh = new THREE.Mesh(cylGeom, pileMat);
+                pileMesh.castShadow = true;
+                pileMesh.receiveShadow = true;
+                pilesGroup.add(pileMesh);
+                pileEntries.push({ mesh: pileMesh, basePos, isHard, zCenter: z });
+
+                // Undeformed Ghost Outline
+                const gWire = new THREE.Mesh(cylGeom.clone(), new THREE.MeshBasicMaterial({
+                    color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.07
+                }));
+                ghostGroup.add(gWire);
+
+                // Circular B500B Rebar Cage & Helical Shear Links inside Hard Piles
+                if (isHard) {
+                    const cageRad = vRad * 0.72;
+                    const nMainBars = 8;
+                    for (let b = 0; b < nMainBars; b++) {
+                        const ang = (b / nMainBars) * Math.PI * 2;
+                        const bx = Math.cos(ang) * cageRad;
+                        const bz = z + Math.sin(ang) * cageRad;
+                        const barGeom = new THREE.CylinderGeometry(0.0085, 0.0085, vTotalL - 0.08, 6, 28);
+                        const barMesh = new THREE.Mesh(barGeom, new THREE.MeshStandardMaterial({
+                            color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.28, metalness: 0.75, roughness: 0.25
+                        }));
+                        barMesh.position.set(bx, yToe + vTotalL / 2, bz);
+                        rebarGroup.add(barMesh);
+                        rebarEntries.push({
+                            mesh: barMesh,
+                            basePos: new Float32Array(barGeom.attributes.position.array),
+                            x0: bx,
+                            y0: yToe + vTotalL / 2,
+                            z0: bz,
+                            isLink: false
+                        });
+                    }
+
+                    // Helical Shear Links along Hard Pile Cage
+                    const numRings = 14;
+                    for (let r = 0; r < numRings; r++) {
+                        const ry = yToe + 0.14 + (r / (numRings - 1)) * (vTotalL - 0.28);
+                        const ringGeom = new THREE.TorusGeometry(cageRad * 1.03, 0.0055, 6, 18);
+                        ringGeom.rotateX(Math.PI / 2);
+                        const ringMesh = new THREE.Mesh(ringGeom, new THREE.MeshStandardMaterial({
+                            color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.25, metalness: 0.80, roughness: 0.25
+                        }));
+                        ringMesh.position.set(0, ry, z);
+                        rebarGroup.add(ringMesh);
+                        rebarEntries.push({
+                            mesh: ringMesh,
+                            basePos: new Float32Array(ringGeom.attributes.position.array),
+                            x0: 0,
+                            y0: ry,
+                            z0: z,
+                            isLink: true
+                        });
+                    }
+                }
+            });
+
+            // 2. Reinforced Concrete Capping Beam at Top of Secant Wall
+            const capH = 0.28;
+            const capW = vDia + 0.18;
+            const capGeom = new THREE.BoxGeometry(capW, capH, wallLenZ * 0.98, 6, 3, 24);
+            capGeom.translate(0, yTop + capH / 2 - 0.04, 0);
+            const cPos = capGeom.attributes.position;
+            const cCols = new Float32Array(cPos.count * 3);
+            for (let i = 0; i < cPos.count; i++) {
+                cCols[i * 3] = 0.42;
+                cCols[i * 3 + 1] = 0.50;
+                cCols[i * 3 + 2] = 0.62;
+            }
+            capGeom.setAttribute('color', new THREE.BufferAttribute(cCols, 3));
+            cappingBasePos = new Float32Array(cPos.array.length);
+            cappingBasePos.set(cPos.array);
+
+            cappingBeamMesh = new THREE.Mesh(capGeom, new THREE.MeshStandardMaterial({
+                vertexColors: true, roughness: 0.62, metalness: 0.08
+            }));
+            cappingBeamMesh.castShadow = true;
+            pilesGroup.add(cappingBeamMesh);
+
+            // 3. Support Condition: Single Top CHS Steel Prop Strut OR Grouted Ground Anchor Row
+            if (state.supportType === 'prop') {
+                const yProp = yTop - 0.42;
+                // Steel Waler Beam on Excavation Face (+X)
+                const walerGeom = new THREE.BoxGeometry(0.18, 0.22, wallLenZ * 0.96, 4, 2, 20);
+                walerGeom.translate(vRad + 0.09, yProp, 0);
+                const walerMesh = new THREE.Mesh(walerGeom, new THREE.MeshStandardMaterial({
+                    color: 0x38bdf8, metalness: 0.72, roughness: 0.28
+                }));
+                supportGroup.add(walerMesh);
+                supportEntries.push({ mesh: walerMesh, basePos: new Float32Array(walerGeom.attributes.position.array), role: 'waler' });
+
+                // Two CHS Steel Tubular Prop Struts extending to Thrust Block on Right (+X)
+                [-wallLenZ * 0.28, wallLenZ * 0.28].forEach(zProp => {
+                    const propLen = 2.65;
+                    const propGeom = new THREE.CylinderGeometry(0.085, 0.085, propLen, 16, 16);
+                    propGeom.rotateZ(Math.PI / 2);
+                    propGeom.translate(vRad + 0.18 + propLen / 2, yProp, zProp);
+                    const propMesh = new THREE.Mesh(propGeom, new THREE.MeshStandardMaterial({
+                        color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.2, metalness: 0.78, roughness: 0.26
+                    }));
+                    propMesh.castShadow = true;
+                    supportGroup.add(propMesh);
+                    supportEntries.push({ mesh: propMesh, basePos: new Float32Array(propGeom.attributes.position.array), role: 'prop', zProp });
+
+                    // Reaction Thrust Block on Excavation Side
+                    const blk = new THREE.Mesh(
+                        new THREE.BoxGeometry(0.45, 0.45, 0.55),
+                        new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.7 })
+                    );
+                    blk.position.set(vRad + 0.18 + propLen + 0.2, yProp - 0.08, zProp);
+                    supportGroup.add(blk);
+                });
+            } else if (state.supportType === 'anchor') {
+                const yAnc = yTop - 0.55;
+                // Waler Beam on Excavation Face (+X)
+                const walerGeom = new THREE.BoxGeometry(0.18, 0.22, wallLenZ * 0.96, 4, 2, 20);
+                walerGeom.translate(vRad + 0.09, yAnc, 0);
+                const walerMesh = new THREE.Mesh(walerGeom, new THREE.MeshStandardMaterial({
+                    color: 0x38bdf8, metalness: 0.72, roughness: 0.28
+                }));
+                supportGroup.add(walerMesh);
+                supportEntries.push({ mesh: walerMesh, basePos: new Float32Array(walerGeom.attributes.position.array), role: 'waler' });
+
+                // Inclined Grouted Ground Anchors (25 deg downward into retained soil -X)
+                [-wallLenZ * 0.28, wallLenZ * 0.28].forEach(zAnc => {
+                    const ancAng = (25.0 * Math.PI) / 180.0;
+                    const freeLen = 1.65;
+                    const fixedLen = 1.55;
+
+                    // Free Tendon Length
+                    const freeGeom = new THREE.CylinderGeometry(0.022, 0.022, freeLen, 10);
+                    freeGeom.rotateZ(Math.PI / 2 - ancAng);
+                    freeGeom.translate(-(freeLen / 2) * Math.cos(ancAng), yAnc - (freeLen / 2) * Math.sin(ancAng), zAnc);
+                    const freeMesh = new THREE.Mesh(freeGeom, new THREE.MeshStandardMaterial({
+                        color: 0x38bdf8, metalness: 0.85, roughness: 0.2
+                    }));
+                    supportGroup.add(freeMesh);
+                    supportEntries.push({ mesh: freeMesh, basePos: new Float32Array(freeGeom.attributes.position.array), role: 'anchor_free' });
+
+                    // Grouted Fixed Bond Body (BS EN 1537)
+                    const groutedGeom = new THREE.CylinderGeometry(0.085, 0.085, fixedLen, 14);
+                    groutedGeom.rotateZ(Math.PI / 2 - ancAng);
+                    groutedGeom.translate(
+                        -(freeLen + fixedLen / 2) * Math.cos(ancAng),
+                        yAnc - (freeLen + fixedLen / 2) * Math.sin(ancAng),
+                        zAnc
+                    );
+                    const groutedMesh = new THREE.Mesh(groutedGeom, new THREE.MeshStandardMaterial({
+                        color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.25, roughness: 0.75
+                    }));
+                    supportGroup.add(groutedMesh);
+                    supportEntries.push({ mesh: groutedMesh, basePos: new Float32Array(groutedGeom.attributes.position.array), role: 'anchor_grout' });
+                });
+            }
+
+            // 4. Retained Soil Mass on Left (-X) & Excavated Cut Floor on Right (+X)
+            const soilW = 3.4;
+            const retSoilGeom = new THREE.BoxGeometry(soilW, vTotalL + yToe, wallLenZ * 1.15);
+            const retSoilMesh = new THREE.Mesh(retSoilGeom, new THREE.MeshStandardMaterial({
+                color: 0x453526, roughness: 0.92, transparent: true, opacity: 0.36, depthWrite: false
+            }));
+            retSoilMesh.position.set(-vRad - soilW / 2, (vTotalL + yToe) / 2, 0);
+            soilGroup.add(retSoilMesh);
+
+            // Groundwater Table Plane in Retained Soil
+            const vZw = calc.zw * scaleY;
+            const yWater = Math.max(yToe + 0.1, yTop - vZw);
+            const waterH = Math.max(0.05, yWater - yToe);
+            const waterMesh = new THREE.Mesh(
+                new THREE.BoxGeometry(soilW * 0.99, waterH, wallLenZ * 1.14),
+                new THREE.MeshBasicMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.22, depthWrite: false })
+            );
+            waterMesh.position.set(-vRad - soilW / 2, yToe + waterH / 2, 0);
+            soilGroup.add(waterMesh);
+
+            // Excavated Cut Subgrade on Right (+X)
+            const cutW = 3.4;
+            const cutGeom = new THREE.BoxGeometry(cutW, yDredge, wallLenZ * 1.15, 24, 6, 16);
+            cutGeom.translate(vRad + cutW / 2, yDredge / 2, 0);
+            heaveBasePos = new Float32Array(cutGeom.attributes.position.array.length);
+            heaveBasePos.set(cutGeom.attributes.position.array);
+            heaveMesh = new THREE.Mesh(cutGeom, new THREE.MeshStandardMaterial({
+                color: 0x362a1e, roughness: 0.92, transparent: true, opacity: 0.72
+            }));
+            heaveMesh.receiveShadow = true;
+            soilGroup.add(heaveMesh);
+
+            // 5. Active & Passive Earth/Water Pressure Vectors
+            const actMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.32 });
+            for (let i = 0; i < 6; i++) {
+                const frac = (i + 0.5) / 6;
+                const yArr = yTop - frac * vTotalL;
+                const len = 0.22 + frac * 0.75 + (calc.qk / 30.0) * 0.20;
+                const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, len, 8), actMat);
+                shaft.rotation.z = Math.PI / 2;
+                shaft.position.set(-vRad - 0.08 - len / 2, yArr, 0);
+                const head = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.11, 10), actMat);
+                head.rotation.z = -Math.PI / 2;
+                head.position.set(-vRad - 0.06, yArr, 0);
+                arrowsGroup.add(shaft, head);
+            }
+
+            // Passive Resistance Arrows in front of Embedded Toe (+X)
+            const pasMat = new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.32 });
+            for (let j = 0; j < 3; j++) {
+                const frac = (j + 0.5) / 3;
+                const yArr = yDredge - frac * vD;
+                const len = 0.25 + frac * 0.58;
+                const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, len, 8), pasMat);
+                shaft.rotation.z = Math.PI / 2;
+                shaft.position.set(vRad + 0.08 + len / 2, yArr, 0);
+                const head = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.11, 10), pasMat);
+                head.rotation.z = Math.PI / 2;
+                head.position.set(vRad + 0.06, yArr, 0);
+                arrowsGroup.add(shaft, head);
+            }
+
+            // 6. Active & Passive Slip Wedge / Basal Heave Zone Highlights
+            const wedgeShape = new THREE.Shape();
+            wedgeShape.moveTo(-vRad, yToe);
+            wedgeShape.lineTo(-vRad - vTotalL * 0.58, yTop);
+            wedgeShape.lineTo(-vRad, yTop);
+            wedgeShape.closePath();
+            const actWedge = new THREE.Mesh(
+                new THREE.ExtrudeGeometry(wedgeShape, { depth: wallLenZ * 0.96, bevelEnabled: false }),
+                new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.16, depthWrite: false })
+            );
+            actWedge.position.z = -(wallLenZ * 0.96) / 2;
+            slipZoneGroup.add(actWedge);
+
+            const pasShape = new THREE.Shape();
+            pasShape.moveTo(vRad, yToe);
+            pasShape.lineTo(vRad + vD * 1.45, yDredge);
+            pasShape.lineTo(vRad, yDredge);
+            pasShape.closePath();
+            const pasWedge = new THREE.Mesh(
+                new THREE.ExtrudeGeometry(pasShape, { depth: wallLenZ * 0.96, bevelEnabled: false }),
+                new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.22, depthWrite: false })
+            );
+            pasWedge.position.z = -(wallLenZ * 0.96) / 2;
+            slipZoneGroup.add(pasWedge);
+
+            rebarGroup.visible = state.showXray;
+            arrowsGroup.visible = state.showArrows;
+            slipZoneGroup.visible = state.showSlip;
+            ghostGroup.visible = state.showGhost;
+        }
+
+        // =========================================================================
+        // 4. STRESS COLORMAPPER & REAL-TIME 3D KINEMATICS UPDATE
+        // =========================================================================
+        const tmpColor = new THREE.Color();
+        function stressToRGB(ratio, targetArray, idx) {
+            const t = Math.max(0, Math.min(1.25, ratio));
+            if (t < 0.22) {
+                const k = t / 0.22;
+                tmpColor.setRGB(0.11 + k * (0.02 - 0.11), 0.31 + k * (0.71 - 0.31), 0.85 + k * (0.83 - 0.85));
+            } else if (t < 0.46) {
+                const k = (t - 0.22) / 0.24;
+                tmpColor.setRGB(0.02 + k * (0.13 - 0.02), 0.71 + k * (0.77 - 0.71), 0.83 + k * (0.37 - 0.83));
+            } else if (t < 0.72) {
+                const k = (t - 0.46) / 0.26;
+                tmpColor.setRGB(0.13 + k * (0.92 - 0.13), 0.77 + k * (0.70 - 0.77), 0.37 + k * (0.03 - 0.37));
+            } else if (t <= 0.98) {
+                const k = (t - 0.72) / 0.26;
+                tmpColor.setRGB(0.92 + k * (0.96 - 0.92), 0.70 - k * 0.52, 0.03 + k * 0.15);
+            } else {
+                const k = (t - 0.98) / 0.27;
+                tmpColor.setRGB(0.96 + k * 0.02, 0.18 - k * 0.10, 0.18 + k * 0.38);
+            }
+            targetArray[idx] = tmpColor.r;
+            targetArray[idx + 1] = tmpColor.g;
+            targetArray[idx + 2] = tmpColor.b;
+        }
+
+        function updateSecantWallDeformation() {
+            if (pileEntries.length === 0) return;
+
+            const calc = getSecantWallCalculations();
+            const util = calc.util; // 0.0 to 1.25
+            const mode = state.currentMode;
+            const postCrit = Math.max(0, (util - 0.90) / 0.35);
+            const postAmp = Math.pow(postCrit, 1.32);
+            const { vH, vD, vTotalL, vRad, yToe, yDredge, yTop } = visualMeta;
+            const isCantilever = state.supportType === 'cantilever';
+
+            // Evaluate lateral deflection dx(y) of the secant pile wall (+X is into excavation cut)
+            function evalWallDx(y0) {
+                const fracFromToe = Math.max(0, Math.min(1, (y0 - yToe) / vTotalL));
+                const fracFromTop = 1.0 - fracFromToe;
+
+                if (mode === 'toe_kickout') {
+                    // Toe kicks inward (+X) rotating about prop/top pivot
+                    const kick = (0.09 * util + 0.44 * postAmp) * Math.pow(1.0 - fracFromToe, 1.45);
+                    const bow = (0.04 * util) * Math.sin(fracFromToe * Math.PI);
+                    return kick + bow;
+                }
+                if (mode === 'support_failure' && !isCantilever) {
+                    // Top prop/anchor gives way -> top lurches inward (+X)
+                    const topRelease = (0.08 * util + 0.42 * postAmp) * Math.pow(fracFromToe, 1.5);
+                    return topRelease;
+                }
+                if (isCantilever) {
+                    // Cantilever outward rotation & curvature toward excavation (+X)
+                    return (0.10 * util + 0.36 * postAmp) * Math.pow(fracFromToe, 1.85);
+                } else {
+                    // Propped / anchored inward belly bulge centered near excavation base
+                    const bulgePeakY = yDredge + vH * 0.25;
+                    const sigma = vTotalL * 0.32;
+                    const bell = Math.exp(-Math.pow((y0 - bulgePeakY) / sigma, 2));
+                    const topHold = Math.min(1.0, fracFromTop * 3.5);
+                    const toeHold = Math.min(1.0, fracFromToe * 3.0);
+                    return (0.09 * util + 0.32 * postAmp) * bell * topHold * toeHold;
+                }
+            }
+
+            // Update Firm & Hard Secant Piles
+            pileEntries.forEach(entry => {
+                const { mesh, basePos, isHard } = entry;
+                const posAttr = mesh.geometry.attributes.position;
+                const colAttr = mesh.geometry.attributes.color;
+                const arr = posAttr.array;
+                const cols = colAttr.array;
+
+                for (let i = 0; i < posAttr.count; i++) {
+                    const idx = i * 3;
+                    const x0 = basePos[idx];
+                    const y0 = basePos[idx + 1];
+                    const z0 = basePos[idx + 2];
+                    const dx = evalWallDx(y0);
+
+                    arr[idx] = x0 + dx;
+                    arr[idx + 1] = y0;
+                    arr[idx + 2] = z0;
+
+                    if (!state.showHeatmap) {
+                        cols[idx] = isHard ? 0.38 : 0.62;
+                        cols[idx + 1] = isHard ? 0.45 : 0.66;
+                        cols[idx + 2] = isHard ? 0.55 : 0.72;
+                    } else {
+                        const fracFromToe = Math.max(0, Math.min(1, (y0 - yToe) / vTotalL));
+                        let stressRatio = 0.15 * util;
+                        if (mode === 'toe_kickout') {
+                            stressRatio = (1.02 * util + 0.23 * postAmp) * Math.pow(1.0 - fracFromToe, 1.6);
+                        } else if (mode === 'bending_yield') {
+                            const bendZone = Math.exp(-Math.pow((y0 - (yDredge + 0.15 * vH)) / (vTotalL * 0.24), 2));
+                            stressRatio = (1.02 * util + 0.23 * postAmp) * bendZone * (isHard ? 1.0 : 0.48);
+                        } else if (mode === 'shear_piping') {
+                            const shearZone = Math.exp(-Math.pow((y0 - yDredge) / (vTotalL * 0.16), 2));
+                            stressRatio = (1.02 * util + 0.23 * postAmp) * shearZone;
+                        } else if (mode === 'support_failure') {
+                            const topZone = Math.exp(-Math.pow((yTop - 0.45 - y0) / (vTotalL * 0.18), 2));
+                            stressRatio = (1.00 * util + 0.25 * postAmp) * topZone;
+                        } else if (mode === 'basal_heave') {
+                            const toeZone = Math.exp(-Math.pow((y0 - yDredge) / (vTotalL * 0.22), 2));
+                            stressRatio = (0.95 * util + 0.25 * postAmp) * toeZone;
+                        } else {
+                            const midZone = Math.sin(fracFromToe * Math.PI);
+                            stressRatio = (0.88 * util) * midZone;
+                        }
+                        stressToRGB(stressRatio, cols, idx);
+                    }
+                }
+                posAttr.needsUpdate = true;
+                colAttr.needsUpdate = true;
+                mesh.geometry.computeVertexNormals();
+            });
+
+            // Update Capping Beam
+            if (cappingBeamMesh && cappingBasePos) {
+                const cPos = cappingBeamMesh.geometry.attributes.position;
+                const cCol = cappingBeamMesh.geometry.attributes.color;
+                const arr = cPos.array;
+                const cols = cCol.array;
+                const topDx = evalWallDx(yTop);
+                for (let i = 0; i < cPos.count; i++) {
+                    const idx = i * 3;
+                    arr[idx] = cappingBasePos[idx] + topDx;
+                    arr[idx + 1] = cappingBasePos[idx + 1];
+                    arr[idx + 2] = cappingBasePos[idx + 2];
+                    if (state.showHeatmap) {
+                        stressToRGB(0.28 * util, cols, idx);
+                    } else {
+                        cols[idx] = 0.42;
+                        cols[idx + 1] = 0.50;
+                        cols[idx + 2] = 0.62;
+                    }
+                }
+                cPos.needsUpdate = true;
+                cCol.needsUpdate = true;
+            }
+
+            // Update Hard Pile B500B Rebar Cages & Helical Shear Links
+            rebarEntries.forEach(entry => {
+                const { mesh, basePos, y0, isLink } = entry;
+                const pos = mesh.geometry.attributes.position;
+                const arr = pos.array;
+                for (let i = 0; i < pos.count; i++) {
+                    const idx = i * 3;
+                    const worldY = y0 + basePos[idx + 1];
+                    arr[idx] = basePos[idx] + evalWallDx(worldY);
+                    arr[idx + 1] = basePos[idx + 1];
+                    arr[idx + 2] = basePos[idx + 2];
+                }
+                pos.needsUpdate = true;
+
+                const isYield = (mode === 'bending_yield' && !isLink && util >= 0.88)
+                             || (mode === 'shear_piping' && isLink && util >= 0.88);
+                if (isYield) {
+                    mesh.material.color.setHex(0xf43f5e);
+                    mesh.material.emissive.setHex(0xe11d48);
+                } else if (isLink) {
+                    mesh.material.color.setHex(0xf59e0b);
+                    mesh.material.emissive.setHex(0xd97706);
+                } else {
+                    mesh.material.color.setHex(0x38bdf8);
+                    mesh.material.emissive.setHex(0x0284c7);
+                }
+            });
+
+            // Update Prop Strut Buckling or Ground Anchor Pull-Out Deformation
+            supportEntries.forEach(sup => {
+                const { mesh, basePos, role, zProp } = sup;
+                const pos = mesh.geometry.attributes.position;
+                const arr = pos.array;
+                const supDx = evalWallDx(yTop - 0.45);
+                for (let i = 0; i < pos.count; i++) {
+                    const idx = i * 3;
+                    const x0 = basePos[idx];
+                    const y0 = basePos[idx + 1];
+                    const z0 = basePos[idx + 2];
+                    let buckleDz = 0;
+                    if (mode === 'support_failure' && role === 'prop') {
+                        const spanFrac = Math.max(0, Math.min(1, (x0 - vRad) / 2.65));
+                        buckleDz = (0.04 * util + 0.24 * postAmp) * Math.sin(spanFrac * Math.PI) * (zProp >= 0 ? 1 : -1);
+                    }
+                    arr[idx] = x0 + supDx * (role === 'anchor_grout' ? 0.35 : 0.85);
+                    arr[idx + 1] = y0;
+                    arr[idx + 2] = z0 + buckleDz;
+                }
+                pos.needsUpdate = true;
+                if (mode === 'support_failure' && util >= 0.88 && (role === 'prop' || role === 'anchor_grout')) {
+                    mesh.material.color.setHex(0xf43f5e);
+                    mesh.material.emissive.setHex(0xe11d48);
+                } else if (role === 'prop' || role === 'anchor_grout') {
+                    mesh.material.color.setHex(0xf59e0b);
+                    mesh.material.emissive.setHex(0xd97706);
+                }
+            });
+
+            // Update Mode 5 Basal Heave / Floor Uplift Bulge in Excavated Cut
+            if (heaveMesh && heaveBasePos) {
+                const hPos = heaveMesh.geometry.attributes.position;
+                const arr = hPos.array;
+                const heaveAmp = mode === 'basal_heave' ? (0.06 * util + 0.34 * postAmp) : (0.02 * util);
+                for (let i = 0; i < hPos.count; i++) {
+                    const idx = i * 3;
+                    const x0 = heaveBasePos[idx];
+                    const y0 = heaveBasePos[idx + 1];
+                    const z0 = heaveBasePos[idx + 2];
+                    const topFactor = Math.max(0, y0 / yDredge);
+                    const xSpan = Math.max(0, Math.min(1, (x0 - vRad) / 3.4));
+                    const bulgeY = heaveAmp * Math.sin(xSpan * Math.PI) * topFactor;
+                    arr[idx] = x0;
+                    arr[idx + 1] = y0 + bulgeY;
+                    arr[idx + 2] = z0;
+                }
+                hPos.needsUpdate = true;
+                heaveMesh.geometry.computeVertexNormals();
+            }
+
+            // Update HUD & Right Dashboard Cards
+            document.getElementById('stress-peak-badge').textContent = `${calc.peakConcreteStressMPa.toFixed(1)} MPa`;
+            document.getElementById('hud-dims').textContent = `${calc.H.toFixed(2)}m / ${calc.d.toFixed(2)}m / ${calc.totalL.toFixed(2)}m`;
+            document.getElementById('hud-piles').textContent = `${calc.diaMm}mm / ${calc.spacing.toFixed(2)}m / ${calc.overcutMm}mm`;
+            document.getElementById('hud-soil').textContent = `${calc.KaD.toFixed(3)} / ${calc.KpD.toFixed(2)} / ${calc.zw.toFixed(1)}m`;
+            document.getElementById('hud-disp').textContent = `${calc.deltaHMm.toFixed(1)} mm / ${calc.deltaVMm.toFixed(1)} mm`;
+
+            document.getElementById('strip-dreq').textContent = `${calc.dReq.toFixed(2)} m`;
+            document.getElementById('strip-rebar').textContent = calc.rebarLabel;
+            document.getElementById('strip-da1c1').textContent = `${(state.loadPercent * calc.da1c1Mult).toFixed(1)}%`;
+            document.getElementById('strip-da1c2').textContent = `${(state.loadPercent * calc.da1c2Mult).toFixed(1)}%`;
+
+            const interlockPill = document.getElementById('interlock-status-pill');
+            if (calc.overcutMm >= 100) {
+                interlockPill.textContent = `Overcut: ${calc.overcutMm} mm (EN 1536 OK)`;
+                interlockPill.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 tabular-nums';
+            } else {
+                interlockPill.textContent = `Overcut: ${calc.overcutMm} mm (<100mm RISK)`;
+                interlockPill.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 tabular-nums';
+            }
+
+            document.getElementById('ec-label-1').textContent = calc.label1;
+            document.getElementById('ec-val-1').textContent = calc.val1;
+            document.getElementById('ec-label-2').textContent = calc.label2;
+            document.getElementById('ec-val-2').textContent = calc.val2;
+            document.getElementById('ec-label-3').textContent = calc.label3;
+            document.getElementById('ec-val-3').textContent = calc.val3;
+            document.getElementById('ec-label-4').textContent = calc.label4;
+            document.getElementById('ec-val-4').textContent = calc.val4;
+            document.getElementById('ec-label-5').textContent = calc.label5;
+            document.getElementById('ec-val-5').textContent = calc.val5;
+
+            const utilValEl = document.getElementById('ec-val-6');
+            utilValEl.textContent = `${state.loadPercent.toFixed(1)}%`;
+            utilValEl.className = util <= 1.00 ? 'text-sm font-bold text-emerald-400 mt-0.5' : 'text-sm font-bold text-rose-400 mt-0.5';
+
+            document.getElementById('chart-mv-badge').textContent = `M_max = ${Math.round(calc.peakMEd)} kNm/m`;
+            document.getElementById('chart-sls-badge').textContent = `δ_h = ${calc.deltaHMm.toFixed(1)} mm`;
+
+            const liveCalcEl = document.getElementById('info-live-calc');
+            liveCalcEl.innerHTML = calc.liveHtml;
+
+            const headerBadge = document.getElementById('header-util-badge');
+            const cardBadge = document.getElementById('ec-pass-fail-badge');
+            const hudState = document.getElementById('hud-state');
+
+            if (util <= 1.00) {
+                headerBadge.textContent = `PASS • ${state.loadPercent.toFixed(1)}%`;
+                headerBadge.className = 'text-[11px] font-mono font-bold px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 tabular-nums';
+                cardBadge.textContent = `PASS (${state.loadPercent.toFixed(0)}%)`;
+                cardBadge.className = 'text-[11px] font-mono font-bold px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 tabular-nums';
+                liveCalcEl.className = 'text-[11px] text-emerald-300 leading-relaxed bg-emerald-950/20 p-2 rounded border border-emerald-500/20 tabular-nums';
+                hudState.textContent = `PASS • ${state.loadPercent.toFixed(1)}%`;
+                hudState.className = 'text-emerald-400 font-bold';
+            } else {
+                headerBadge.textContent = `FAIL • ${state.loadPercent.toFixed(1)}%`;
+                headerBadge.className = 'text-[11px] font-mono font-bold px-2.5 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/50 tabular-nums';
+                cardBadge.textContent = `FAIL (${state.loadPercent.toFixed(0)}%)`;
+                cardBadge.className = 'text-[11px] font-mono font-bold px-2.5 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/50 tabular-nums';
+                liveCalcEl.className = 'text-[11px] text-rose-300 leading-relaxed bg-rose-950/25 p-2 rounded border border-rose-500/30 tabular-nums';
+                hudState.textContent = `FAIL • ${state.loadPercent.toFixed(1)}%`;
+                hudState.className = 'text-rose-400 font-bold';
+            }
+        }
+
+        // =========================================================================
+        // 5. DUAL 2D HTML5 CANVAS CHARTS (PRESSURE/M/V & SLS CIRIA C760 TROUGH)
+        // =========================================================================
+        const canvasPMV = document.getElementById('chart-pmv');
+        const ctxPMV = canvasPMV.getContext('2d');
+        const canvasSLS = document.getElementById('chart-sls');
+        const ctxSLS = canvasSLS.getContext('2d');
+
+        function drawPressureMomentShearChart() {
+            const rect = canvasPMV.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            const w = rect.width - 12;
+            const h = rect.height - 12;
+            if (w <= 0 || h <= 0) return;
+
+            canvasPMV.width = w * dpr;
+            canvasPMV.height = h * dpr;
+            ctxPMV.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctxPMV.clearRect(0, 0, w, h);
+
+            const calc = getSecantWallCalculations();
+            const topY = 10;
+            const botY = h - 14;
+            const wallH = botY - topY;
+            const hRatio = calc.H / calc.totalL;
+            const dredgeY = topY + wallH * hRatio;
+            const axisX = w * 0.46;
+
+            // Excavation Dredge Level Dashed Line
+            ctxPMV.save();
+            ctxPMV.setLineDash([3, 3]);
+            ctxPMV.strokeStyle = '#64748b';
+            ctxPMV.beginPath();
+            ctxPMV.moveTo(8, dredgeY);
+            ctxPMV.lineTo(w - 8, dredgeY);
+            ctxPMV.stroke();
+            ctxPMV.restore();
+
+            // Vertical Pile Reference Line
+            ctxPMV.strokeStyle = '#94a3b8';
+            ctxPMV.lineWidth = 1.6;
+            ctxPMV.beginPath();
+            ctxPMV.moveTo(axisX, topY);
+            ctxPMV.lineTo(axisX, botY);
+            ctxPMV.stroke();
+
+            const amp = 0.25 + 0.75 * Math.min(1.2, calc.util);
+
+            // 1. Net Earth & Water Pressure Diagram (Amber: left = active, right = passive)
+            ctxPMV.strokeStyle = '#f59e0b';
+            ctxPMV.fillStyle = 'rgba(245, 158, 11, 0.16)';
+            ctxPMV.lineWidth = 1.4;
+            ctxPMV.beginPath();
+            ctxPMV.moveTo(axisX, topY);
+            ctxPMV.lineTo(axisX - 10 * amp, topY);
+            ctxPMV.lineTo(axisX - 36 * amp, dredgeY);
+            ctxPMV.lineTo(axisX + 34 * amp, botY);
+            ctxPMV.lineTo(axisX, botY);
+            ctxPMV.closePath();
+            ctxPMV.fill();
+            ctxPMV.stroke();
+
+            // 2. Bending Moment M(z) Curve (Sky Blue)
+            ctxPMV.strokeStyle = '#38bdf8';
+            ctxPMV.lineWidth = 2.0;
+            ctxPMV.beginPath();
+            for (let s = 0; s <= 32; s++) {
+                const t = s / 32;
+                const y = topY + t * wallH;
+                const mShape = state.supportType === 'cantilever'
+                    ? Math.sin(Math.pow(t, 1.3) * Math.PI) * (t < hRatio ? 0.6 : 1.0)
+                    : Math.sin(t * Math.PI) * Math.exp(-Math.pow((t - hRatio * 0.95) * 2.1, 2));
+                const x = axisX + mShape * 42 * amp;
+                if (s === 0) ctxPMV.moveTo(x, y);
+                else ctxPMV.lineTo(x, y);
+            }
+            ctxPMV.stroke();
+
+            // 3. Shear Force V(z) Curve (Rose)
+            ctxPMV.strokeStyle = '#f43f5e';
+            ctxPMV.lineWidth = 1.4;
+            ctxPMV.beginPath();
+            for (let s = 0; s <= 32; s++) {
+                const t = s / 32;
+                const y = topY + t * wallH;
+                const vShape = Math.cos((t - hRatio * 0.45) * Math.PI * 1.45) * Math.sin(t * Math.PI);
+                const x = axisX + vShape * 28 * amp;
+                if (s === 0) ctxPMV.moveTo(x, y);
+                else ctxPMV.lineTo(x, y);
+            }
+            ctxPMV.stroke();
+
+            ctxPMV.fillStyle = '#94a3b8';
+            ctxPMV.font = '8px "JetBrains Mono", monospace';
+            ctxPMV.fillText('z=0', 4, topY + 6);
+            ctxPMV.fillText('Excav.', 4, dredgeY - 2);
+            ctxPMV.fillText('Toe', 4, botY);
+        }
+
+        function drawDeflectionAndSettlementChart() {
+            const rect = canvasSLS.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            const w = rect.width - 12;
+            const h = rect.height - 12;
+            if (w <= 0 || h <= 0) return;
+
+            canvasSLS.width = w * dpr;
+            canvasSLS.height = h * dpr;
+            ctxSLS.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctxSLS.clearRect(0, 0, w, h);
+
+            const calc = getSecantWallCalculations();
+            const wallX = w * 0.56;
+            const groundY = h * 0.34;
+            const botY = h - 12;
+            const wallH = botY - groundY;
+            const amp = Math.min(1.25, calc.util);
+
+            // Original Ground Surface & Wall Reference
+            ctxSLS.strokeStyle = '#475569';
+            ctxSLS.lineWidth = 1.1;
+            ctxSLS.beginPath();
+            ctxSLS.moveTo(10, groundY);
+            ctxSLS.lineTo(wallX, groundY);
+            ctxSLS.moveTo(wallX, groundY);
+            ctxSLS.lineTo(wallX, botY);
+            ctxSLS.stroke();
+
+            // Behind-Wall CIRIA C760 Ground Settlement Trough (Amber)
+            ctxSLS.strokeStyle = '#f59e0b';
+            ctxSLS.fillStyle = 'rgba(245, 158, 11, 0.16)';
+            ctxSLS.lineWidth = 1.8;
+            ctxSLS.beginPath();
+            ctxSLS.moveTo(10, groundY);
+            for (let i = 0; i <= 30; i++) {
+                const u = i / 30; // 0 = far left (2.5H), 1 = at wall back
+                const x = 10 + u * (wallX - 10);
+                // Spandrel for cantilever vs concave bowl behind propped wall
+                const trough = state.supportType === 'cantilever'
+                    ? Math.pow(u, 2.4)
+                    : Math.sin(u * Math.PI) * 0.85 + Math.pow(u, 3) * 0.35;
+                const dy = trough * 24 * amp;
+                ctxSLS.lineTo(x, groundY + dy);
+            }
+            ctxSLS.lineTo(wallX, groundY);
+            ctxSLS.closePath();
+            ctxSLS.fill();
+            ctxSLS.stroke();
+
+            // Deflected Secant Pile Wall Profile delta_h(z) (Sky Blue)
+            ctxSLS.strokeStyle = '#38bdf8';
+            ctxSLS.lineWidth = 2.2;
+            ctxSLS.beginPath();
+            for (let s = 0; s <= 28; s++) {
+                const t = s / 28; // 0 = top, 1 = toe
+                const y = groundY + t * wallH;
+                let bulge = 0;
+                if (state.currentMode === 'toe_kickout') {
+                    bulge = Math.pow(t, 1.5);
+                } else if (state.supportType === 'cantilever') {
+                    bulge = Math.pow(1.0 - t, 1.8);
+                } else {
+                    bulge = Math.sin(t * Math.PI) * (0.3 + 0.7 * t);
+                }
+                const x = wallX + bulge * 32 * amp;
+                if (s === 0) ctxSLS.moveTo(x, y);
+                else ctxSLS.lineTo(x, y);
+            }
+            ctxSLS.stroke();
+
+            ctxSLS.fillStyle = '#94a3b8';
+            ctxSLS.font = '8px "JetBrains Mono", monospace';
+            ctxSLS.fillText(`δ_v=${calc.deltaVMm.toFixed(1)}mm`, 12, groundY - 4);
+            ctxSLS.fillText(`δ_h=${calc.deltaHMm.toFixed(1)}mm`, wallX + 4, botY - 4);
+        }
+
+        // =========================================================================
+        // 6. CAMERA PRESETS & UI EVENT BINDINGS
+        // =========================================================================
+        const CAMERA_PRESETS = {
+            isometric: { pos: new THREE.Vector3(6.2, 4.2, 6.8),   target: new THREE.Vector3(0.0, 2.2, 0) },
+            section:   { pos: new THREE.Vector3(0.0, 2.5, 7.6),   target: new THREE.Vector3(0.0, 2.3, 0) },
+            front:     { pos: new THREE.Vector3(7.6, 2.8, 0.0),   target: new THREE.Vector3(0.0, 2.3, 0) },
+            plan:      { pos: new THREE.Vector3(0.0, 8.6, 0.01),  target: new THREE.Vector3(0.0, 2.0, 0) }
+        };
+
+        let cameraTransition = null;
+
+        function setCameraPreset(camName) {
+            const preset = CAMERA_PRESETS[camName];
+            if (!preset) return;
+            state.activeCam = camName;
+            document.querySelectorAll('.cam-btn').forEach(btn => {
+                const active = btn.dataset.cam === camName;
+                btn.className = active
+                    ? 'cam-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40 transition'
+                    : 'cam-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition';
+            });
+            cameraTransition = {
+                startPos: camera.position.clone(),
+                endPos: preset.pos.clone(),
+                startTarget: controls.target.clone(),
+                endTarget: preset.target.clone(),
+                progress: 0
+            };
+        }
+
+        function syncModeInfoCard() {
+            const modeObj = SECANT_FAILURE_MODES[state.currentMode];
+            document.getElementById('info-clause').innerHTML = modeObj.clause;
+            document.getElementById('info-title').innerHTML = modeObj.title;
+            const ductEl = document.getElementById('info-ductility');
+            ductEl.innerHTML = modeObj.ductility;
+            ductEl.className = `text-[10px] font-mono font-semibold ${modeObj.ductilityColor}`;
+            document.getElementById('info-equation').innerHTML = modeObj.equation;
+            document.getElementById('info-eq-vars').innerHTML = modeObj.eqVars;
+            document.getElementById('info-desc').innerHTML = modeObj.desc;
+            document.getElementById('info-mitigation').innerHTML = modeObj.mitigation;
+            document.getElementById('slider-action-label').innerHTML = modeObj.sliderLabel;
+
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                const active = btn.dataset.mode === state.currentMode;
+                btn.className = active
+                    ? 'mode-btn px-2.5 py-1 rounded-lg text-xs font-medium transition-all border border-sky-500/50 bg-sky-500/15 text-sky-300 shadow-sm'
+                    : 'mode-btn px-2.5 py-1 rounded-lg text-xs font-medium transition-all border border-[#1e293b] bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white';
+            });
+        }
+
+        function applyPreset(key) {
+            const p = EXCAVATION_PRESETS[key];
+            if (!p) return;
+            state.H = p.H;
+            state.d = p.d;
+            state.diaMm = p.diaMm;
+            state.spacing = p.spacing;
+            state.grade = p.grade;
+            state.zw = p.zw;
+            state.qk = p.qk;
+            state.soilKey = p.soil;
+            state.supportType = p.support;
+
+            document.getElementById('input-h').value = p.H.toFixed(1);
+            document.getElementById('input-d').value = p.d.toFixed(1);
+            document.getElementById('input-dia').value = String(p.diaMm);
+            document.getElementById('input-spacing').value = p.spacing.toFixed(2);
+            document.getElementById('input-grade').value = String(p.grade);
+            document.getElementById('input-zw').value = p.zw.toFixed(1);
+            document.getElementById('input-qk').value = p.qk;
+            document.getElementById('input-soil').value = p.soil;
+            document.getElementById('input-support').value = p.support;
+
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                const active = btn.dataset.preset === key;
+                btn.className = active
+                    ? 'preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40 transition'
+                    : 'preset-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition';
+            });
+
+            rebuildAndRefreshAll();
+        }
+
+        function readInputsAndRebuild() {
+            const hVal = parseFloat(document.getElementById('input-h').value);
+            const dVal = parseFloat(document.getElementById('input-d').value);
+            const diaVal = parseInt(document.getElementById('input-dia').value, 10);
+            const spVal = parseFloat(document.getElementById('input-spacing').value);
+            const grVal = parseInt(document.getElementById('input-grade').value, 10);
+            const zwVal = parseFloat(document.getElementById('input-zw').value);
+            const qVal = parseFloat(document.getElementById('input-qk').value);
+
+            if (!Number.isNaN(hVal)) state.H = Math.max(2.5, Math.min(9.0, hVal));
+            if (!Number.isNaN(dVal)) state.d = Math.max(2.0, Math.min(10.0, dVal));
+            if (!Number.isNaN(diaVal)) state.diaMm = diaVal;
+            if (!Number.isNaN(spVal)) state.spacing = Math.max(0.85, Math.min(2.0, spVal));
+            if (!Number.isNaN(grVal)) state.grade = grVal;
+            if (!Number.isNaN(zwVal)) state.zw = Math.max(0.0, Math.min(9.0, zwVal));
+            if (!Number.isNaN(qVal)) state.qk = Math.max(0.0, Math.min(30.0, qVal));
+
+            state.soilKey = document.getElementById('input-soil').value;
+            state.supportType = document.getElementById('input-support').value;
+
+            rebuildAndRefreshAll();
+        }
+
+        function rebuildAndRefreshAll() {
+            buildSecantPileWall3D();
+            updateSecantWallDeformation();
+            drawPressureMomentShearChart();
+            drawDeflectionAndSettlementChart();
+        }
+
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+        });
+
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.currentMode = btn.dataset.mode;
+                syncModeInfoCard();
+                rebuildAndRefreshAll();
+            });
+        });
+
+        document.querySelectorAll('.cam-btn').forEach(btn => {
+            btn.addEventListener('click', () => setCameraPreset(btn.dataset.cam));
+        });
+
+        ['input-soil', 'input-support', 'input-h', 'input-d', 'input-dia', 'input-spacing', 'input-grade', 'input-zw', 'input-qk'].forEach(id => {
+            document.getElementById(id).addEventListener('input', readInputsAndRebuild);
+            document.getElementById(id).addEventListener('change', readInputsAndRebuild);
+        });
+
+        document.getElementById('toggle-xray').addEventListener('click', (e) => {
+            state.showXray = !state.showXray;
+            rebarGroup.visible = state.showXray;
+            pileEntries.forEach(p => {
+                if (p.isHard) {
+                    p.mesh.material.transparent = state.showXray;
+                    p.mesh.material.opacity = state.showXray ? 0.46 : 1.0;
+                    p.mesh.material.depthWrite = !state.showXray;
+                    p.mesh.material.needsUpdate = true;
+                }
+            });
+            e.currentTarget.className = state.showXray
+                ? 'px-2 py-1 rounded-lg text-xs font-medium bg-slate-800 text-amber-300 border border-amber-500/40 transition flex items-center gap-1'
+                : 'px-2 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 border border-transparent transition flex items-center gap-1';
+        });
+
+        document.getElementById('toggle-arrows').addEventListener('click', (e) => {
+            state.showArrows = !state.showArrows;
+            arrowsGroup.visible = state.showArrows;
+            e.currentTarget.className = state.showArrows
+                ? 'px-2 py-1 rounded-lg text-xs font-medium bg-slate-800 text-sky-300 border border-sky-500/40 transition'
+                : 'px-2 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 border border-transparent transition';
+        });
+
+        document.getElementById('toggle-slip').addEventListener('click', (e) => {
+            state.showSlip = !state.showSlip;
+            slipZoneGroup.visible = state.showSlip;
+            e.currentTarget.className = state.showSlip
+                ? 'px-2 py-1 rounded-lg text-xs font-medium bg-slate-800 text-rose-300 border border-rose-500/40 transition'
+                : 'px-2 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 border border-transparent transition';
+        });
+
+        document.getElementById('toggle-heatmap').addEventListener('click', (e) => {
+            state.showHeatmap = !state.showHeatmap;
+            updateSecantWallDeformation();
+            e.currentTarget.className = state.showHeatmap
+                ? 'px-2 py-1 rounded-lg text-xs font-medium bg-slate-800 text-emerald-300 border border-emerald-500/40 transition'
+                : 'px-2 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 border border-transparent transition';
+        });
+
+        document.getElementById('toggle-ghost').addEventListener('click', (e) => {
+            state.showGhost = !state.showGhost;
+            ghostGroup.visible = state.showGhost;
+            e.currentTarget.className = state.showGhost
+                ? 'px-2 py-1 rounded-lg text-xs font-medium bg-slate-800 text-slate-200 border border-slate-600/60 transition'
+                : 'px-2 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 border border-transparent transition';
+        });
+
+        const btnPlayPause = document.getElementById('btn-play-pause');
+        const iconPlay = document.getElementById('icon-play');
+        const iconPause = document.getElementById('icon-pause');
+        const playPauseLabel = document.getElementById('play-pause-label');
+
+        function setPlayingState(playing) {
+            state.isPlaying = playing;
+            iconPause.classList.toggle('hidden', !playing);
+            iconPlay.classList.toggle('hidden', playing);
+            playPauseLabel.textContent = playing ? 'Pause' : 'Play';
+        }
+
+        btnPlayPause.addEventListener('click', () => {
+            if (!state.isPlaying && state.loadPercent >= 125) state.loadPercent = 0;
+            setPlayingState(!state.isPlaying);
+        });
+
+        const loadSlider = document.getElementById('load-slider');
+        const loadValueEl = document.getElementById('load-value');
+
+        document.getElementById('btn-reset').addEventListener('click', () => {
+            state.loadPercent = 0;
+            loadSlider.value = 0;
+            loadValueEl.textContent = '0.0%';
+            updateSecantWallDeformation();
+            drawPressureMomentShearChart();
+            drawDeflectionAndSettlementChart();
+        });
+
+        const speeds = [1.0, 1.5, 2.0, 0.5];
+        let speedIdx = 0;
+        const btnSpeed = document.getElementById('btn-speed');
+        btnSpeed.addEventListener('click', () => {
+            speedIdx = (speedIdx + 1) % speeds.length;
+            state.speedMultiplier = speeds[speedIdx];
+            btnSpeed.textContent = `${state.speedMultiplier.toFixed(1)}×`;
+        });
+
+        loadSlider.addEventListener('input', (e) => {
+            setPlayingState(false);
+            state.loadPercent = parseFloat(e.target.value);
+            loadValueEl.textContent = `${state.loadPercent.toFixed(1)}%`;
+            updateSecantWallDeformation();
+            drawPressureMomentShearChart();
+            drawDeflectionAndSettlementChart();
+        });
+
+        function handleResize() {
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            if (width > 0 && height > 0) {
+                camera.aspect = width / height;
+                camera.updateProjectionMatrix();
+                renderer.setSize(width, height);
+            }
+            drawPressureMomentShearChart();
+            drawDeflectionAndSettlementChart();
+        }
+        window.addEventListener('resize', handleResize);
+
+        // =========================================================================
+        // 7. MAIN 60FPS ANIMATION LOOP
+        // =========================================================================
+        let lastFrameTime = performance.now();
+        let pauseHoldTimer = 0;
+
+        function animate(now) {
+            requestAnimationFrame(animate);
+            const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+            lastFrameTime = now;
+
+            if (cameraTransition) {
+                cameraTransition.progress += dt * 2.6;
+                const t = Math.min(1, cameraTransition.progress);
+                const ease = 1 - Math.pow(1 - t, 3);
+                camera.position.lerpVectors(cameraTransition.startPos, cameraTransition.endPos, ease);
+                controls.target.lerpVectors(cameraTransition.startTarget, cameraTransition.endTarget, ease);
+                if (t >= 1) cameraTransition = null;
+            }
+
+            if (state.isPlaying) {
+                if (state.loadPercent < 125) {
+                    const baseSpeed = state.loadPercent > 88 ? 14.0 : 24.0;
+                    state.loadPercent = Math.min(125, state.loadPercent + baseSpeed * state.speedMultiplier * dt);
+                    loadSlider.value = state.loadPercent;
+                    loadValueEl.textContent = `${state.loadPercent.toFixed(1)}%`;
+                    updateSecantWallDeformation();
+                    drawPressureMomentShearChart();
+                    drawDeflectionAndSettlementChart();
+                    pauseHoldTimer = 0;
+                } else {
+                    pauseHoldTimer += dt;
+                    if (pauseHoldTimer > 1.5) {
+                        state.loadPercent = 0;
+                        pauseHoldTimer = 0;
+                    }
+                }
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        window.onload = function () {
+            syncModeInfoCard();
+            applyPreset('propped');
+            handleResize();
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html>
